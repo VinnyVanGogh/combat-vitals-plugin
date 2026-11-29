@@ -1,5 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.IntToLongFunction;
+
 /**
  * Pyramid Plunder run state for the skilling badge: which room you are in,
  * what it asks of you, how long is left, and what this room has paid so far.
@@ -31,6 +35,8 @@ final class PyramidPlunder
 	private int roomItems;
 	/** Thieving experience last reported by the client, or -1 before the first report. */
 	private int lastThievingXp = -1;
+	/** The inventory last reported, item id to quantity, or null before the first report. */
+	private Map<Integer, Integer> lastInventory;
 
 	/** Thieving level room {@code room} (1..8) asks for, or -1 out of range. */
 	static int levelForRoom(int room)
@@ -98,6 +104,31 @@ final class PyramidPlunder
 		{
 			roomLoot += Math.max(0, value);
 			roomItems += quantity;
+		}
+	}
+
+	/**
+	 * The inventory after a change, item id to total quantity. The first
+	 * report is a baseline; after it, every item whose count rose while in a
+	 * room is loot from that room, valued at {@code unitPrice} each. Inside
+	 * the pyramid the only things that land in the inventory are the urn,
+	 * chest and sarcophagus rewards, so any rise is counted.
+	 */
+	void inventory(Map<Integer, Integer> now, IntToLongFunction unitPrice)
+	{
+		final Map<Integer, Integer> before = lastInventory;
+		lastInventory = new HashMap<>(now);
+		if (before == null || room <= 0)
+		{
+			return;
+		}
+		for (Map.Entry<Integer, Integer> entry : now.entrySet())
+		{
+			final int gained = entry.getValue() - before.getOrDefault(entry.getKey(), 0);
+			if (gained > 0)
+			{
+				addLoot(Math.max(0L, unitPrice.applyAsLong(entry.getKey())) * gained, gained);
+			}
 		}
 	}
 
@@ -183,8 +214,9 @@ final class PyramidPlunder
 	}
 
 	/**
-	 * {@code Room 3/8 · 4:32 · 1,240 xp} for the badge; the timer only while
-	 * it is showing, the xp only once this room has paid some.
+	 * {@code Room 3/8 · 4:32 · 1,240 xp · 12k gp} for the badge; the timer
+	 * only while it is showing, the xp and loot only once this room has paid
+	 * some (loot with no price shows as an item count).
 	 */
 	String label()
 	{
@@ -201,6 +233,14 @@ final class PyramidPlunder
 		if (roomXp > 0)
 		{
 			sb.append(" · ").append(String.format("%,d", roomXp)).append(" xp");
+		}
+		if (roomLoot > 0)
+		{
+			sb.append(" · ").append(PillarText.compact(roomLoot)).append(" gp");
+		}
+		else if (roomItems > 0)
+		{
+			sb.append(" · ").append(roomItems).append(roomItems == 1 ? " item" : " items");
 		}
 		return sb.toString();
 	}

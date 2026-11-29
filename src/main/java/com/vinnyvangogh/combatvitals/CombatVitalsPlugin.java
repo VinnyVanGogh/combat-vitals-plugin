@@ -97,6 +97,7 @@ import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.game.FishingSpot;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.hiscore.HiscoreEndpoint;
@@ -169,6 +170,10 @@ public class CombatVitalsPlugin extends Plugin
 
 	@Inject
 	private NPCManager npcManager;
+
+	/** Item prices, for the Pyramid Plunder loot tally. */
+	@Inject
+	private ItemManager itemManager;
 
 	@Inject
 	private SkillIconManager skillIconManager;
@@ -1877,6 +1882,7 @@ public class CombatVitalsPlugin extends Plugin
 		}
 		inventoryNow = byId(ids, quantities);
 		agilityLaps.marksHeld(inventoryNow.getOrDefault(ItemID.GRACE, 0));
+		pyramidPlunder.inventory(inventoryNow, itemManager::getItemPrice);
 
 		final int caught = inventoryCatches.observe(ids, quantities);
 		if (caught != -1)

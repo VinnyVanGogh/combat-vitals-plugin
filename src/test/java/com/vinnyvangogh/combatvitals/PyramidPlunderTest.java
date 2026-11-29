@@ -3,6 +3,7 @@ package com.vinnyvangogh.combatvitals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import java.util.Map;
 import org.junit.Test;
 
 public class PyramidPlunderTest
@@ -61,6 +62,79 @@ public class PyramidPlunderTest
 		assertEquals(0L, p.roomLoot());
 		// A negative-value item still counts as one item taken; its value clamps to 0.
 		assertEquals(1, p.roomItems());
+	}
+
+	@Test
+	public void inventoryRisesOutsideARunAreNotLoot()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		p.inventory(Map.of(1, 1), id -> 100);
+		p.inventory(Map.of(1, 1, 2, 3), id -> 100);
+		assertEquals(0L, p.roomLoot());
+		assertEquals(0, p.roomItems());
+	}
+
+	@Test
+	public void firstInventoryReportInARunIsABaselineNotLoot()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		p.setRoom(1);
+		p.inventory(Map.of(1, 5, 2, 9), id -> 100);
+		assertEquals(0L, p.roomLoot());
+		assertEquals(0, p.roomItems());
+	}
+
+	@Test
+	public void inventoryFallsAndSteadyCountsAreNotLoot()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		p.setRoom(1);
+		p.inventory(Map.of(1, 5, 2, 9), id -> 100);
+		p.inventory(Map.of(1, 4, 2, 9), id -> 100);
+		assertEquals(0L, p.roomLoot());
+		assertEquals(0, p.roomItems());
+	}
+
+	@Test
+	public void inventoryRisesInARoomAreValuedAndCounted()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		p.inventory(Map.of(1, 1), id -> id == 7 ? 1_000 : 5);
+		p.setRoom(3);
+		p.inventory(Map.of(1, 1, 7, 2), id -> id == 7 ? 1_000 : 5);
+		assertEquals(2_000L, p.roomLoot());
+		assertEquals(2, p.roomItems());
+		p.inventory(Map.of(1, 3, 7, 2), id -> id == 7 ? 1_000 : 5);
+		assertEquals(2_010L, p.roomLoot());
+		assertEquals(4, p.roomItems());
+		assertEquals("Room 3/8 · " + PillarText.compact(2_010L) + " gp", p.label());
+	}
+
+	@Test
+	public void unpricedLootShowsAsAnItemCountAndNewRoomResetsIt()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		p.inventory(Map.of(), id -> 0);
+		p.setRoom(1);
+		p.inventory(Map.of(9, 1), id -> -1);
+		assertEquals(0L, p.roomLoot());
+		assertEquals("Room 1/8 · 1 item", p.label());
+		p.inventory(Map.of(9, 3), id -> -1);
+		assertEquals("Room 1/8 · 3 items", p.label());
+		p.setRoom(2);
+		assertEquals("Room 2/8", p.label());
+	}
+
+	@Test
+	public void baselineSurvivesLeavingSoFirstLootOfNextRunCounts()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		p.setRoom(1);
+		p.inventory(Map.of(), id -> 10);
+		p.clear();
+		p.setRoom(1);
+		p.inventory(Map.of(4, 1), id -> 10);
+		assertEquals(10L, p.roomLoot());
 	}
 
 	@Test
