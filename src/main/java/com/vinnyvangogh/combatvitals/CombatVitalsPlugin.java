@@ -487,6 +487,10 @@ public class CombatVitalsPlugin extends Plugin
 	private final BoostTracker boosts = new BoostTracker();
 	private final BoostTimer boostTimer = new BoostTimer();
 
+	/** Timers & Buffs parity: running timers, and the varbit rules that start and end them. */
+	private final BuffTimers buffTimers = new BuffTimers();
+	private final BuffVarbits buffVarbits = new BuffVarbits(buffTimers);
+
 	/** Boost levels are seeded from the client once, for a plugin enabled mid-session. */
 	private boolean boostsSeeded;
 
@@ -1045,6 +1049,8 @@ public class CombatVitalsPlugin extends Plugin
 		productionInputs.forget();
 		agilityLaps.clear();
 		pyramidPlunder.clear();
+		buffTimers.clear();
+		buffVarbits.reset();
 		inventoryNow = Collections.emptyMap();
 		inventoryLastTick = Collections.emptyMap();
 		idleBadge.clear();
@@ -1900,6 +1906,8 @@ public class CombatVitalsPlugin extends Plugin
 			log.debug("Pyramid Plunder timer varbit: {}", event.getValue());
 			pyramidPlunder.setElapsedTicks(event.getValue());
 		}
+		buffVarbits.changed(event.getVarbitId(), event.getVarpId(), event.getValue(), client.getTickCount(),
+			client::getVarbitValue, timer -> true);
 		if (event.getVarpId() != VarPlayerID.SA_ENERGY)
 		{
 			return;
@@ -2244,6 +2252,7 @@ public class CombatVitalsPlugin extends Plugin
 		stepXpSkilling();
 		seedBoosts();
 		tickBoostTimer();
+		buffTimers.tick();
 		tickAlerts();
 		final String splashBroke = splashWatcher.tick();
 		final Boolean autoSplash = splashWatcher.takeAutoSwitch();
