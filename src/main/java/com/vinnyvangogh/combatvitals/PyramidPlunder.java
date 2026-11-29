@@ -26,6 +26,8 @@ final class PyramidPlunder
 	private int roomXp;
 	private long roomLoot;
 	private int roomItems;
+	/** Thieving experience last reported by the client, or -1 before the first report. */
+	private int lastThievingXp = -1;
 
 	/** Thieving level room {@code room} (1..8) asks for, or -1 out of range. */
 	static int levelForRoom(int room)
@@ -63,6 +65,19 @@ final class PyramidPlunder
 		}
 	}
 
+	/**
+	 * Total Thieving experience as the client reports it. The first report is
+	 * a baseline; each rise after it counts toward the current room.
+	 */
+	void thievingXp(int total)
+	{
+		if (lastThievingXp >= 0 && total > lastThievingXp)
+		{
+			addXp(total - lastThievingXp);
+		}
+		lastThievingXp = total;
+	}
+
 	/** An item taken from an urn, chest or sarcophagus, worth {@code value} gp in total. */
 	void addLoot(long value, int quantity)
 	{
@@ -81,6 +96,7 @@ final class PyramidPlunder
 		roomXp = 0;
 		roomLoot = 0;
 		roomItems = 0;
+		lastThievingXp = -1;
 	}
 
 	boolean active()
@@ -133,5 +149,15 @@ final class PyramidPlunder
 	String roomText()
 	{
 		return active() ? "Room " + room + "/" + ROOMS : "";
+	}
+
+	/** {@code Room 3/8 · 1,240 xp} for the badge; the xp part only once this room has paid some. */
+	String label()
+	{
+		if (!active())
+		{
+			return "";
+		}
+		return roomXp > 0 ? roomText() + " · " + String.format("%,d", roomXp) + " xp" : roomText();
 	}
 }

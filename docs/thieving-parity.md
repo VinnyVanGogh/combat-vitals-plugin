@@ -36,7 +36,7 @@ debug level for the Board to confirm.
 |---|---|---|
 | Pyramid Plunder: room number, thieving level per room | `PyramidPlunder.roomText/levelForRoom/nextRoomOpen` | **wired** (room text on the Thieving badge via `Varbits.PYRAMID_PLUNDER_ROOM`; level per room not shown; unverified in game) |
 | Pyramid Plunder: timer + urgent warning | `PyramidPlunder.timerText/urgent` | **done** (logic + tests, not yet wired) |
-| Pyramid Plunder: per-room loot and xp | `PyramidPlunder.roomLoot/roomXp/roomItems` | **done** (logic + tests, not yet wired) |
+| Pyramid Plunder: per-room loot and xp | `PyramidPlunder.roomLoot/roomXp/roomItems` | **partly wired** (room xp shown on the Thieving badge as "Room 3/8 · 240 xp", from Thieving xp rises while in a room; loot and items not wired; unverified in game) |
 | Pyramid Plunder: highlight spear traps, urns, chests, sarcophagus | scene overlay on `NTK_*` objects | todo |
 | Rogues' Den: obstacle highlights and overlays | scene overlay | todo |
 | Timers & Buffs: stamina, antifire, antipoison/venom, divine, overload, prayer enhance, teleblock, freeze, vengeance, thralls, cannon, home/minigame teleport, imbued heart | timer catalogue feeding pillar sources, merged with `BoostTimer` | todo |

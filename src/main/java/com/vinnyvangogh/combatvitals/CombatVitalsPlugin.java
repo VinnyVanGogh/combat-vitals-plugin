@@ -1322,6 +1322,12 @@ public class CombatVitalsPlugin extends Plugin
 			announceGoals(goalsHub.onStat(skill, event.getXp()));
 		}
 
+		// Fed through the login sync too: the sync sets the baseline, so the first real drop counts.
+		if (skill == Skill.THIEVING)
+		{
+			pyramidPlunder.thievingXp(event.getXp());
+		}
+
 		// The login sync is nobody's experience drop: seedBoosts takes the
 		// baselines from the client once it is over.
 		if (!loginSync.syncing())
@@ -2862,7 +2868,7 @@ public class CombatVitalsPlugin extends Plugin
 			return null;
 		}
 		final String own = skill == Skill.AGILITY ? agilityLaps.label()
-			: skill == Skill.THIEVING && pyramidPlunder.active() ? pyramidPlunder.roomText()
+			: skill == Skill.THIEVING && pyramidPlunder.active() ? pyramidPlunder.label()
 			: productionInputs.label(skill, inventoryNow);
 		return own != null ? own : ContainerRow.inventoryLabel(free, config.skillingInventoryCount(), containers,
 			config.skillingContainersAsInventory());

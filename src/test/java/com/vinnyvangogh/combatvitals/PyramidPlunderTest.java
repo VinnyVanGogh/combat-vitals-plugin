@@ -92,6 +92,49 @@ public class PyramidPlunderTest
 	}
 
 	@Test
+	public void thievingXpCountsRisesAfterTheBaselineIntoTheRoom()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		// Baseline outside the pyramid: nothing counted, and gains outside a run are ignored.
+		p.thievingXp(1000);
+		p.thievingXp(1100);
+		assertEquals(0, p.roomXp());
+		p.setRoom(1);
+		p.thievingXp(1160);
+		p.thievingXp(1160);
+		assertEquals(60, p.roomXp());
+		// A lower total (another account, a bad read) re-baselines instead of counting.
+		p.thievingXp(500);
+		p.thievingXp(520);
+		assertEquals(80, p.roomXp());
+	}
+
+	@Test
+	public void clearDropsTheXpBaseline()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		p.thievingXp(1000);
+		p.clear();
+		p.setRoom(1);
+		// First report after clear is a new baseline, not a 5000 xp gain.
+		p.thievingXp(6000);
+		assertEquals(0, p.roomXp());
+	}
+
+	@Test
+	public void labelAddsRoomXpOnceThereIsSome()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		assertEquals("", p.label());
+		p.setRoom(2);
+		assertEquals("Room 2/8", p.label());
+		p.addXp(240);
+		assertEquals("Room 2/8 · 240 xp", p.label());
+		p.setRoom(3);
+		assertEquals("Room 3/8", p.label());
+	}
+
+	@Test
 	public void clearEndsTheRun()
 	{
 		final PyramidPlunder p = new PyramidPlunder();
