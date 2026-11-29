@@ -208,7 +208,10 @@ final class PanelLayout
 			Group.more("Forestry highlights", "forestryHighlights", "forestryHighlightColour", "highlightRisingRoots",
 				"highlightStrugglingSapling", "highlightFloweringBush", "highlightLeprechaun", "highlightPoachers",
 				"highlightPheasantControl", "highlightBeeHive", "highlightEnchantmentRitual", "highlightFriendlyEnt",
-				"forestryCorrectColour", "forestryLabels", "forestryHighlightAll"));
+				"forestryCorrectColour", "forestryLabels", "forestryHighlightAll"),
+			Group.more("Pyramid Plunder highlights", "plunderHighlights", "plunderDoors", "plunderDoorColour",
+				"plunderSpeartraps", "plunderSpeartrapColour", "plunderContainerColour", "plunderUrnsFromRoom",
+				"plunderChestFromRoom", "plunderSarcophagusFromRoom"));
 	}
 
 	private static List<Group> lookGroups()

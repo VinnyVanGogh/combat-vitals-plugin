@@ -264,3 +264,13 @@ forestryLabels boolean
 forestryHighlightAll boolean
 # 2026-11-20: one-time clear of stale default-on Follow game volume (RUNELITE-481).
 followGameVolumeReset boolean
+# 2026-11-29: Pyramid Plunder highlights (RUNELITE-464).
+plunderHighlights boolean
+plunderDoors boolean
+plunderDoorColour Color
+plunderSpeartraps boolean
+plunderSpeartrapColour Color
+plunderContainerColour Color
+plunderUrnsFromRoom int
+plunderChestFromRoom int
+plunderSarcophagusFromRoom int

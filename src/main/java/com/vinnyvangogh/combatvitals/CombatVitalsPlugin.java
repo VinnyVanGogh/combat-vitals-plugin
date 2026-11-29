@@ -52,6 +52,8 @@ import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
+import net.runelite.api.events.WallObjectDespawned;
+import net.runelite.api.events.WallObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
@@ -293,6 +295,13 @@ public class CombatVitalsPlugin extends Plugin
 
 	@Inject
 	private ForestryHighlightOverlay forestryHighlightOverlay;
+
+	@Inject
+	private PyramidPlunderOverlay pyramidPlunderOverlay;
+
+	/** The Pyramid Plunder doors, traps and containers on the scene, for the highlight overlay. Client thread only. */
+	@Getter
+	private final PyramidPlunderMarks pyramidPlunderMarks = new PyramidPlunderMarks();
 
 	/** The Forestry event parts on the scene, for the highlight overlay. Client thread only. */
 	@Getter
@@ -549,6 +558,7 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.add(pillarOverlay);
 		overlayManager.add(nextSpotOverlay);
 		overlayManager.add(forestryHighlightOverlay);
+		overlayManager.add(pyramidPlunderOverlay);
 		overlayManager.add(aggressionOverlay);
 		overlayManager.add(aggressionAreaOverlay);
 		overlayManager.add(gameHealthBarOverlay);
@@ -762,6 +772,8 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.remove(pillarOverlay);
 		overlayManager.remove(nextSpotOverlay);
 		overlayManager.remove(forestryHighlightOverlay);
+		overlayManager.remove(pyramidPlunderOverlay);
+		pyramidPlunderMarks.clear();
 		forestryMarks.clear();
 		overlayManager.remove(aggressionOverlay);
 		overlayManager.remove(aggressionAreaOverlay);
@@ -989,6 +1001,8 @@ public class CombatVitalsPlugin extends Plugin
 				skillingEvents.sceneLoading();
 				// The caves seen belong to the old scene; the new one's arrive as it loads.
 				gemstoneCrabWatcher.clearCaves();
+				// Likewise the pyramid's doors and urns: the new scene spawns them again.
+				pyramidPlunderMarks.clear();
 				break;
 			default:
 				break;
@@ -1789,6 +1803,7 @@ public class CombatVitalsPlugin extends Plugin
 			stove = event.getGameObject();
 		}
 		forestryMarks.objectSpawned(event.getGameObject(), event.getGameObject().getId());
+		pyramidPlunderMarks.objectSpawned(event.getGameObject(), event.getGameObject().getId());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryObject(event.getGameObject().getId());
 		if (kind != null)
 		{
@@ -1806,11 +1821,25 @@ public class CombatVitalsPlugin extends Plugin
 			stove = null;
 		}
 		forestryMarks.despawned(event.getGameObject());
+		pyramidPlunderMarks.despawned(event.getGameObject());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryObject(event.getGameObject().getId());
 		if (kind != null)
 		{
 			skillingEvents.forestryDespawned(kind, event.getGameObject(), client.getTickCount());
 		}
+	}
+
+	/** The Pyramid Plunder tomb doors are wall objects. */
+	@Subscribe
+	public void onWallObjectSpawned(WallObjectSpawned event)
+	{
+		pyramidPlunderMarks.objectSpawned(event.getWallObject(), event.getWallObject().getId());
+	}
+
+	@Subscribe
+	public void onWallObjectDespawned(WallObjectDespawned event)
+	{
+		pyramidPlunderMarks.despawned(event.getWallObject());
 	}
 
 	@Subscribe

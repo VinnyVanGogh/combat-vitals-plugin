@@ -2144,6 +2144,121 @@ public interface CombatVitalsConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(
+		keyName = "plunderHighlights",
+		name = "Highlight Pyramid Plunder",
+		description = "Outline the tomb doors, spear traps, urns, golden chest and sarcophagus inside the "
+			+ "Pyramid Plunder, as RuneLite's Pyramid Plunder plugin does.",
+		section = skillingSection,
+		position = 56
+	)
+	default boolean plunderHighlights()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "plunderDoors",
+		name = "Plunder doors",
+		description = "Outline the tomb door you have not opened yet.",
+		section = skillingSection,
+		position = 57
+	)
+	default boolean plunderDoors()
+	{
+		return true;
+	}
+
+	@Alpha
+	@ConfigItem(
+		keyName = "plunderDoorColour",
+		name = "Plunder door colour",
+		description = "The outline colour for tomb doors.",
+		section = skillingSection,
+		position = 58
+	)
+	default Color plunderDoorColour()
+	{
+		return Color.GREEN;
+	}
+
+	@ConfigItem(
+		keyName = "plunderSpeartraps",
+		name = "Plunder spear traps",
+		description = "Outline the spear traps at the entrance of a room, until you are past them.",
+		section = skillingSection,
+		position = 59
+	)
+	default boolean plunderSpeartraps()
+	{
+		return true;
+	}
+
+	@Alpha
+	@ConfigItem(
+		keyName = "plunderSpeartrapColour",
+		name = "Plunder trap colour",
+		description = "The outline colour for spear traps.",
+		section = skillingSection,
+		position = 60
+	)
+	default Color plunderSpeartrapColour()
+	{
+		return Color.ORANGE;
+	}
+
+	@Alpha
+	@ConfigItem(
+		keyName = "plunderContainerColour",
+		name = "Plunder loot colour",
+		description = "The outline colour for urns, the golden chest and the sarcophagus.",
+		section = skillingSection,
+		position = 61
+	)
+	default Color plunderContainerColour()
+	{
+		return Color.YELLOW;
+	}
+
+	@Range(min = 1, max = 9)
+	@ConfigItem(
+		keyName = "plunderUrnsFromRoom",
+		name = "Plunder urns from",
+		description = "Outline unopened urns from this room and up. 9: never, as in RuneLite's plugin.",
+		section = skillingSection,
+		position = 62
+	)
+	default int plunderUrnsFromRoom()
+	{
+		return 9;
+	}
+
+	@Range(min = 1, max = 9)
+	@ConfigItem(
+		keyName = "plunderChestFromRoom",
+		name = "Plunder chest from",
+		description = "Outline the unopened golden chest from this room and up. 9: never, as in RuneLite's plugin.",
+		section = skillingSection,
+		position = 63
+	)
+	default int plunderChestFromRoom()
+	{
+		return 9;
+	}
+
+	@Range(min = 1, max = 9)
+	@ConfigItem(
+		keyName = "plunderSarcophagusFromRoom",
+		name = "Sarcophagus from",
+		description = "Outline the unopened sarcophagus from this room and up. 9: never, as in RuneLite's plugin.",
+		section = skillingSection,
+		position = 64
+	)
+	default int plunderSarcophagusFromRoom()
+	{
+		return 9;
+	}
+
 	String SOUND_HELP =" RuneLite: your RuneLite notification sound, as before. Soft chime, Music box, Retro blip: "
 		+ "bundled sounds. Voice line: says what happened. My sounds: your own WAV in "
 		+ ".runelite/plugin-data/combat-vitals/sounds/";
