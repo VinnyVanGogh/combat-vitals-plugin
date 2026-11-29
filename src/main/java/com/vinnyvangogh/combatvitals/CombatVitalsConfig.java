@@ -2259,6 +2259,20 @@ public interface CombatVitalsConfig extends Config
 		return 9;
 	}
 
+	@ConfigItem(
+		keyName = "buffTimers",
+		name = "Show buff timers",
+		description = "Show a corner panel of running potion, spell and teleblock timers (stamina, antifire, "
+			+ "antipoison, divine potions, overload, imbued heart, vengeance and more), as RuneLite's "
+			+ "Timers & Buffs plugin does. Off by default so the two do not show the same timers twice.",
+		section = skillingSection,
+		position = 65
+	)
+	default boolean buffTimers()
+	{
+		return false;
+	}
+
 	String SOUND_HELP =" RuneLite: your RuneLite notification sound, as before. Soft chime, Music box, Retro blip: "
 		+ "bundled sounds. Voice line: says what happened. My sounds: your own WAV in "
 		+ ".runelite/plugin-data/combat-vitals/sounds/";

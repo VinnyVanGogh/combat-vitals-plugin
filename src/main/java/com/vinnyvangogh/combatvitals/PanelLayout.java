@@ -211,7 +211,8 @@ final class PanelLayout
 				"forestryCorrectColour", "forestryLabels", "forestryHighlightAll"),
 			Group.more("Pyramid Plunder highlights", "plunderHighlights", "plunderDoors", "plunderDoorColour",
 				"plunderSpeartraps", "plunderSpeartrapColour", "plunderContainerColour", "plunderUrnsFromRoom",
-				"plunderChestFromRoom", "plunderSarcophagusFromRoom"));
+				"plunderChestFromRoom", "plunderSarcophagusFromRoom"),
+			new Group("Timers & buffs", "buffTimers"));
 	}
 
 	private static List<Group> lookGroups()

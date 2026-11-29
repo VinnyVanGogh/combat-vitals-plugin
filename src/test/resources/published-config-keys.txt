@@ -274,3 +274,5 @@ plunderContainerColour Color
 plunderUrnsFromRoom int
 plunderChestFromRoom int
 plunderSarcophagusFromRoom int
+# 2026-11-29: Timers & Buffs panel (RUNELITE-464).
+buffTimers boolean

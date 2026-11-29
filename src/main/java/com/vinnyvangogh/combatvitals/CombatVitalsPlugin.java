@@ -299,6 +299,12 @@ public class CombatVitalsPlugin extends Plugin
 	@Inject
 	private PyramidPlunderOverlay pyramidPlunderOverlay;
 
+	@Inject
+	private BuffTimersOverlay buffTimersOverlay;
+
+	/** The running buff timers as of the last game tick, for the overlay on the render thread. */
+	private volatile List<BuffTimers.Active> buffSnapshot = Collections.emptyList();
+
 	/** The Pyramid Plunder doors, traps and containers on the scene, for the highlight overlay. Client thread only. */
 	@Getter
 	private final PyramidPlunderMarks pyramidPlunderMarks = new PyramidPlunderMarks();
@@ -563,6 +569,7 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.add(nextSpotOverlay);
 		overlayManager.add(forestryHighlightOverlay);
 		overlayManager.add(pyramidPlunderOverlay);
+		overlayManager.add(buffTimersOverlay);
 		overlayManager.add(aggressionOverlay);
 		overlayManager.add(aggressionAreaOverlay);
 		overlayManager.add(gameHealthBarOverlay);
@@ -777,6 +784,7 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.remove(nextSpotOverlay);
 		overlayManager.remove(forestryHighlightOverlay);
 		overlayManager.remove(pyramidPlunderOverlay);
+		overlayManager.remove(buffTimersOverlay);
 		pyramidPlunderMarks.clear();
 		forestryMarks.clear();
 		overlayManager.remove(aggressionOverlay);
@@ -1050,6 +1058,7 @@ public class CombatVitalsPlugin extends Plugin
 		agilityLaps.clear();
 		pyramidPlunder.clear();
 		buffTimers.clear();
+		buffSnapshot = Collections.emptyList();
 		buffVarbits.reset();
 		inventoryNow = Collections.emptyMap();
 		inventoryLastTick = Collections.emptyMap();
@@ -1172,6 +1181,12 @@ public class CombatVitalsPlugin extends Plugin
 	}
 
 	/** The countdown text, or null while the timer is idle. */
+	/** The running buff timers as of the last game tick. Safe from the render thread. */
+	List<BuffTimers.Active> buffTimersSnapshot()
+	{
+		return buffSnapshot;
+	}
+
 	String aggressionText()
 	{
 		return aggression.text(client.getTickCount());
@@ -1907,7 +1922,7 @@ public class CombatVitalsPlugin extends Plugin
 			pyramidPlunder.setElapsedTicks(event.getValue());
 		}
 		buffVarbits.changed(event.getVarbitId(), event.getVarpId(), event.getValue(), client.getTickCount(),
-			client::getVarbitValue, timer -> true);
+			client::getVarbitValue, timer -> config.buffTimers());
 		if (event.getVarpId() != VarPlayerID.SA_ENERGY)
 		{
 			return;
@@ -2253,6 +2268,7 @@ public class CombatVitalsPlugin extends Plugin
 		seedBoosts();
 		tickBoostTimer();
 		buffTimers.tick();
+		buffSnapshot = buffTimers.active();
 		tickAlerts();
 		final String splashBroke = splashWatcher.tick();
 		final Boolean autoSplash = splashWatcher.takeAutoSwitch();
