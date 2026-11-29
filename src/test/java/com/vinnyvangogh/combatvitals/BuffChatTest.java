@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import java.util.function.Predicate;
+import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
 public class BuffChatTest
@@ -119,6 +120,38 @@ public class BuffChatTest
 
 		say("Your protection fades away.");
 		assertFalse(timers.isActive(BuffTimer.STAFF_OF_THE_DEAD));
+	}
+
+	@Test
+	public void keepingAStaffOfTheDeadKeepsTheProtection()
+	{
+		for (int staff : new int[]{ItemID.SOTD, ItemID.BR_SOTD, ItemID.TOXIC_SOTD, ItemID.TOXIC_SOTD_CHARGED,
+			ItemID.TOXIC_SOTD_CHARGED_DEADMAN, ItemID.STAFF_OF_LIGHT, ItemID.STAFF_OF_BALANCE})
+		{
+			say("Spirits of deceased evildoers offer you their protection.");
+			chat.weapon(staff);
+			assertTrue("staff " + staff, timers.isActive(BuffTimer.STAFF_OF_THE_DEAD));
+		}
+	}
+
+	@Test
+	public void unwieldingTheStaffEndsTheProtection()
+	{
+		say("Spirits of deceased evildoers offer you their protection.");
+		chat.weapon(ItemID.ABYSSAL_WHIP);
+		assertFalse(timers.isActive(BuffTimer.STAFF_OF_THE_DEAD));
+
+		say("Spirits of deceased evildoers offer you their protection.");
+		chat.weapon(-1);
+		assertFalse(timers.isActive(BuffTimer.STAFF_OF_THE_DEAD));
+	}
+
+	@Test
+	public void aWeaponChangeLeavesOtherTimersAlone()
+	{
+		say("You fail to pick the man's pocket.");
+		chat.weapon(-1);
+		assertTrue(timers.isActive(BuffTimer.PICKPOCKET_STUN));
 	}
 
 	@Test

@@ -1824,6 +1824,10 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			// A worn forestry basket or fish sack barrel, or a Smithing cape for the coal bag.
 			scanContainers();
+			// Unwielding the staff ends the Staff of the Dead protection.
+			final ItemContainer worn = event.getItemContainer();
+			final Item weapon = worn == null ? null : worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+			buffChat.weapon(weapon == null ? -1 : weapon.getId());
 			return;
 		}
 

@@ -1,6 +1,11 @@
 package com.vinnyvangogh.combatvitals;
 
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Predicate;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.client.game.ItemVariationMapping;
 
 /**
  * Turns game chat lines into {@link BuffTimers} starts and stops, for the
@@ -48,6 +53,23 @@ final class BuffChat
 
 	/** The Purging staff makes Mark of Darkness last five times as long. */
 	static final int PURGING_STAFF_MARK_MULTIPLIER = 5;
+
+	/**
+	 * Weapons that keep the Staff of the Dead protection: every variant of the
+	 * Staff of the Dead and the toxic staff, plus the Staff of Light and Staff
+	 * of Balance. Same set as the stock plugin.
+	 */
+	static final Set<Integer> STAVES_OF_THE_DEAD = stavesOfTheDead();
+
+	private static Set<Integer> stavesOfTheDead()
+	{
+		final Set<Integer> staves = new HashSet<>();
+		staves.addAll(ItemVariationMapping.getVariations(ItemID.SOTD));
+		staves.addAll(ItemVariationMapping.getVariations(ItemID.TOXIC_SOTD));
+		staves.add(ItemID.STAFF_OF_LIGHT);
+		staves.add(ItemID.STAFF_OF_BALANCE);
+		return Collections.unmodifiableSet(staves);
+	}
 
 	private final BuffTimers timers;
 
@@ -111,6 +133,20 @@ final class BuffChat
 		fixed(message, SILK_DRESSING, BuffTimer.SILK_DRESSING, shown);
 		fixed(message, BLESSED_CRYSTAL_SCARAB, BuffTimer.BLESSED_CRYSTAL_SCARAB, shown);
 		fixed(message, LIQUID_ADRENALINE, BuffTimer.LIQUID_ADRENALINE, shown);
+	}
+
+	/**
+	 * The worn equipment changed: unwielding the staff ends the Staff of the
+	 * Dead protection, as in the stock plugin's {@code onItemContainerChanged}.
+	 *
+	 * @param weaponId the wielded weapon's item id, or -1 for none
+	 */
+	void weapon(int weaponId)
+	{
+		if (!STAVES_OF_THE_DEAD.contains(weaponId))
+		{
+			timers.remove(BuffTimer.STAFF_OF_THE_DEAD);
+		}
 	}
 
 	private void cannon(String message, Predicate<BuffTimer> shown)
