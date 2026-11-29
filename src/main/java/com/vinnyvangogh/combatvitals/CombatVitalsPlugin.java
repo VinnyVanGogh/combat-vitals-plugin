@@ -496,6 +496,7 @@ public class CombatVitalsPlugin extends Plugin
 	/** Timers & Buffs parity: running timers, and the varbit rules that start and end them. */
 	private final BuffTimers buffTimers = new BuffTimers();
 	private final BuffVarbits buffVarbits = new BuffVarbits(buffTimers);
+	private final BuffChat buffChat = new BuffChat(buffTimers);
 
 	/** Boost levels are seeded from the client once, for a plugin enabled mid-session. */
 	private boolean boostsSeeded;
@@ -1180,13 +1181,33 @@ public class CombatVitalsPlugin extends Plugin
 		}
 	}
 
-	/** The countdown text, or null while the timer is idle. */
 	/** The running buff timers as of the last game tick. Safe from the render thread. */
 	List<BuffTimers.Active> buffTimersSnapshot()
 	{
 		return buffSnapshot;
 	}
 
+	/** A chat line, for the timers the game only announces in chat. */
+	private void buffChatLine(String message)
+	{
+		if (!config.buffTimers())
+		{
+			return;
+		}
+
+		boolean purgingStaff = false;
+		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		if (worn != null)
+		{
+			final Item weapon = worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+			purgingStaff = weapon != null && weapon.getId() == ItemID.PURGING_STAFF;
+		}
+
+		buffChat.chat(message, client.getRealSkillLevel(Skill.MAGIC), client.getBoostedSkillLevel(Skill.MAGIC),
+			client.getVarbitValue(VarbitID.CA_TIER_STATUS_MASTER) == 2, purgingStaff, timer -> true);
+	}
+
+	/** The countdown text, or null while the timer is idle. */
 	String aggressionText()
 	{
 		return aggression.text(client.getTickCount());
@@ -1702,6 +1723,7 @@ public class CombatVitalsPlugin extends Plugin
 
 		final String message = Text.removeTags(event.getMessage());
 		forestryMarks.chat(message, this::forestryObjectName);
+		buffChatLine(message);
 		if (ActivityAlerts.isStunMessage(message))
 		{
 			activityAlerts.stunned();
