@@ -906,6 +906,14 @@ public class CombatVitalsPlugin extends Plugin
 			}
 			clientThread.invoke(this::syncBuffTeleports);
 		}
+		else if (event.getKey() != null && event.getKey().startsWith("buffShow"))
+		{
+			clientThread.invoke(() ->
+			{
+				dropHiddenBuffTimers();
+				syncBuffTeleports();
+			});
+		}
 		splashOverlay.showMode(config.splashMode());
 		if ("splashMode".equals(event.getKey()) && !autoSwitching)
 		{
@@ -1205,7 +1213,25 @@ public class CombatVitalsPlugin extends Plugin
 			buffTeleports.stop();
 			return;
 		}
-		buffTeleports.sync(client::getVarpValue, System.currentTimeMillis() / 1000, timer -> true);
+		buffTeleports.sync(client::getVarpValue, System.currentTimeMillis() / 1000, this::buffShown);
+	}
+
+	/** Whether a buff timer is switched on: the master switch and the timer's own. */
+	private boolean buffShown(BuffTimer timer)
+	{
+		return BuffToggle.shown(config, timer);
+	}
+
+	/** Ends the running timers whose switch has been turned off. */
+	private void dropHiddenBuffTimers()
+	{
+		for (BuffTimer timer : BuffTimer.values())
+		{
+			if (!buffShown(timer))
+			{
+				buffTimers.remove(timer);
+			}
+		}
 	}
 
 	/** The local player died: ends the timers the stock plugin ends on death. */
@@ -1241,8 +1267,8 @@ public class CombatVitalsPlugin extends Plugin
 		}
 
 		buffChat.chat(message, client.getRealSkillLevel(Skill.MAGIC), client.getBoostedSkillLevel(Skill.MAGIC),
-			client.getVarbitValue(VarbitID.CA_TIER_STATUS_MASTER) == 2, purgingStaff, timer -> true);
-		buffFreeze.chat(message, client.getTickCount(), timer -> true);
+			client.getVarbitValue(VarbitID.CA_TIER_STATUS_MASTER) == 2, purgingStaff, this::buffShown);
+		buffFreeze.chat(message, client.getTickCount(), this::buffShown);
 	}
 
 	/** A spot animation on the local player: bind, snare, entangle, and which ice spell froze them. */
@@ -1253,7 +1279,7 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			return;
 		}
-		buffFreeze.graphic(event.getActor().getGraphic(), client.getTickCount(), timer -> true);
+		buffFreeze.graphic(event.getActor().getGraphic(), client.getTickCount(), this::buffShown);
 	}
 
 	/** The countdown text, or null while the timer is idle. */
@@ -1997,9 +2023,9 @@ public class CombatVitalsPlugin extends Plugin
 			pyramidPlunder.setElapsedTicks(event.getValue());
 		}
 		buffVarbits.changed(event.getVarbitId(), event.getVarpId(), event.getValue(), client.getTickCount(),
-			client::getVarbitValue, timer -> config.buffTimers());
+			client::getVarbitValue, this::buffShown);
 		buffTeleports.changed(event.getVarbitId(), event.getVarpId(), event.getValue(),
-			System.currentTimeMillis() / 1000, timer -> config.buffTimers());
+			System.currentTimeMillis() / 1000, this::buffShown);
 		if (event.getVarpId() != VarPlayerID.SA_ENERGY)
 		{
 			return;

@@ -2273,6 +2273,367 @@ public interface CombatVitalsConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(
+		keyName = "buffShowTeleports",
+		name = "Teleport cooldowns",
+		description = "Buff timers: show the home and minigame teleport cooldowns.",
+		section = skillingSection,
+		position = 66
+	)
+	default boolean buffShowTeleports()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowAntipoison",
+		name = "Antipoison/venom",
+		description = "Buff timers: show the antipoison and anti-venom timer.",
+		section = skillingSection,
+		position = 67
+	)
+	default boolean buffShowAntipoison()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowAntifire",
+		name = "Antifire",
+		description = "Buff timers: show the antifire and super antifire timer.",
+		section = skillingSection,
+		position = 68
+	)
+	default boolean buffShowAntifire()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowStamina",
+		name = "Stamina",
+		description = "Buff timers: show the stamina timer.",
+		section = skillingSection,
+		position = 69
+	)
+	default boolean buffShowStamina()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowOverload",
+		name = "Overload",
+		description = "Buff timers: show the overload timer.",
+		section = skillingSection,
+		position = 70
+	)
+	default boolean buffShowOverload()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowLiquidAdrenaline",
+		name = "Liquid adrenaline",
+		description = "Buff timers: show the liquid adrenaline timer.",
+		section = skillingSection,
+		position = 71
+	)
+	default boolean buffShowLiquidAdrenaline()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowMenaphiteRemedy",
+		name = "Menaphite remedy",
+		description = "Buff timers: show the Menaphite remedy timer.",
+		section = skillingSection,
+		position = 72
+	)
+	default boolean buffShowMenaphiteRemedy()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowSilkDressing",
+		name = "Silk dressing",
+		description = "Buff timers: show the silk dressing timer.",
+		section = skillingSection,
+		position = 73
+	)
+	default boolean buffShowSilkDressing()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowBlessedCrystalScarab",
+		name = "Blessed crystal scarab",
+		description = "Buff timers: show the blessed crystal scarab timer.",
+		section = skillingSection,
+		position = 74
+	)
+	default boolean buffShowBlessedCrystalScarab()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowPrayerEnhance",
+		name = "Prayer enhance",
+		description = "Buff timers: show the prayer enhance timer.",
+		section = skillingSection,
+		position = 75
+	)
+	default boolean buffShowPrayerEnhance()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowGoading",
+		name = "Goading potion",
+		description = "Buff timers: show the goading potion timer.",
+		section = skillingSection,
+		position = 76
+	)
+	default boolean buffShowGoading()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowPrayerRegeneration",
+		name = "Prayer regeneration",
+		description = "Buff timers: show the prayer regeneration potion timer.",
+		section = skillingSection,
+		position = 77
+	)
+	default boolean buffShowPrayerRegeneration()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowDivine",
+		name = "Divine potions",
+		description = "Buff timers: show the divine potion timers.",
+		section = skillingSection,
+		position = 78
+	)
+	default boolean buffShowDivine()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowCannon",
+		name = "Cannon",
+		description = "Buff timers: show the cannon timer.",
+		section = skillingSection,
+		position = 79
+	)
+	default boolean buffShowCannon()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowMagicImbue",
+		name = "Magic imbue",
+		description = "Buff timers: show the Magic imbue timer.",
+		section = skillingSection,
+		position = 80
+	)
+	default boolean buffShowMagicImbue()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowCharge",
+		name = "Charge",
+		description = "Buff timers: show the Charge spell timer.",
+		section = skillingSection,
+		position = 81
+	)
+	default boolean buffShowCharge()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowImbuedHeart",
+		name = "Imbued heart",
+		description = "Buff timers: show the imbued heart timer.",
+		section = skillingSection,
+		position = 82
+	)
+	default boolean buffShowImbuedHeart()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowVengeance",
+		name = "Vengeance",
+		description = "Buff timers: show the Vengeance cooldown.",
+		section = skillingSection,
+		position = 83
+	)
+	default boolean buffShowVengeance()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowHealGroup",
+		name = "Heal group",
+		description = "Buff timers: show the Heal group cooldown.",
+		section = skillingSection,
+		position = 84
+	)
+	default boolean buffShowHealGroup()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowTeleblock",
+		name = "Teleblock",
+		description = "Buff timers: show the teleblock timer.",
+		section = skillingSection,
+		position = 85
+	)
+	default boolean buffShowTeleblock()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowFreezes",
+		name = "Freezes",
+		description = "Buff timers: show the freeze timers (bind, snare, entangle and the ice spells).",
+		section = skillingSection,
+		position = 86
+	)
+	default boolean buffShowFreezes()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowGodWarsAltar",
+		name = "God wars altar",
+		description = "Buff timers: show the God Wars altar timer.",
+		section = skillingSection,
+		position = 87
+	)
+	default boolean buffShowGodWarsAltar()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowStaffOfTheDead",
+		name = "Staff of the Dead",
+		description = "Buff timers: show the Staff of the Dead special attack timer.",
+		section = skillingSection,
+		position = 88
+	)
+	default boolean buffShowStaffOfTheDead()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowDfsSpecial",
+		name = "Dragonfire shield special",
+		description = "Buff timers: show the dragonfire shield special attack recharge.",
+		section = skillingSection,
+		position = 89
+	)
+	default boolean buffShowDfsSpecial()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowArceuus",
+		name = "Arceuus spells",
+		description = "Buff timers: show the Arceuus spell timers (Shadow veil, Ward of Arceuus, Death charge, "
+			+ "Mark of Darkness, thralls).",
+		section = skillingSection,
+		position = 90
+	)
+	default boolean buffShowArceuus()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowPickpocketStun",
+		name = "Pickpocket stun",
+		description = "Buff timers: show the stun timer after a failed pickpocket.",
+		section = skillingSection,
+		position = 91
+	)
+	default boolean buffShowPickpocketStun()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowFarmersAffinity",
+		name = "Farmer's affinity",
+		description = "Buff timers: show the Farmer's affinity timer.",
+		section = skillingSection,
+		position = 92
+	)
+	default boolean buffShowFarmersAffinity()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowSpellbookSwap",
+		name = "Spellbook swap",
+		description = "Buff timers: show the spellbook swap timer.",
+		section = skillingSection,
+		position = 93
+	)
+	default boolean buffShowSpellbookSwap()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowMoonlightPotion",
+		name = "Moonlight potion",
+		description = "Buff timers: show the moonlight potion timer.",
+		section = skillingSection,
+		position = 94
+	)
+	default boolean buffShowMoonlightPotion()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "buffShowSurgePotion",
+		name = "Surge potion",
+		description = "Buff timers: show the surge potion timer.",
+		section = skillingSection,
+		position = 95
+	)
+	default boolean buffShowSurgePotion()
+	{
+		return true;
+	}
+
 	String SOUND_HELP =" RuneLite: your RuneLite notification sound, as before. Soft chime, Music box, Retro blip: "
 		+ "bundled sounds. Voice line: says what happened. My sounds: your own WAV in "
 		+ ".runelite/plugin-data/combat-vitals/sounds/";

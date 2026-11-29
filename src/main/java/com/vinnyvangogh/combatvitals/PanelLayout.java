@@ -212,7 +212,15 @@ final class PanelLayout
 			Group.more("Pyramid Plunder highlights", "plunderHighlights", "plunderDoors", "plunderDoorColour",
 				"plunderSpeartraps", "plunderSpeartrapColour", "plunderContainerColour", "plunderUrnsFromRoom",
 				"plunderChestFromRoom", "plunderSarcophagusFromRoom"),
-			new Group("Timers & buffs", "buffTimers"));
+			new Group("Timers & buffs", "buffTimers"),
+			Group.more("Buff timers shown", "buffShowTeleports", "buffShowAntipoison", "buffShowAntifire",
+				"buffShowStamina", "buffShowOverload", "buffShowLiquidAdrenaline", "buffShowMenaphiteRemedy",
+				"buffShowSilkDressing", "buffShowBlessedCrystalScarab", "buffShowPrayerEnhance", "buffShowGoading",
+				"buffShowPrayerRegeneration", "buffShowDivine", "buffShowCannon", "buffShowMagicImbue",
+				"buffShowCharge", "buffShowImbuedHeart", "buffShowVengeance", "buffShowHealGroup",
+				"buffShowTeleblock", "buffShowFreezes", "buffShowGodWarsAltar", "buffShowStaffOfTheDead",
+				"buffShowDfsSpecial", "buffShowArceuus", "buffShowPickpocketStun", "buffShowFarmersAffinity",
+				"buffShowSpellbookSwap", "buffShowMoonlightPotion", "buffShowSurgePotion"));
 	}
 
 	private static List<Group> lookGroups()
