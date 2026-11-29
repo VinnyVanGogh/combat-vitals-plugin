@@ -154,6 +154,26 @@ public class PyramidPlunderTest
 	}
 
 	@Test
+	public void timerFillRisesAndGoesFullWhenUrgent()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		assertEquals(-1, p.timerFill(), 0.0);
+		p.setRoom(2);
+		assertEquals(-1, p.timerFill(), 0.0);
+		p.setElapsedTicks(1);
+		assertEquals(0.0033, p.timerFill(), 0.001);
+		p.setElapsedTicks(250);
+		assertEquals(0.5, p.timerFill(), 0.001);
+		p.setElapsedTicks(440);
+		assertFalse(p.urgent());
+		assertTrue(p.timerFill() < 1.0);
+		p.setElapsedTicks(450);
+		assertEquals(1.0, p.timerFill(), 0.0);
+		p.setElapsedTicks(0);
+		assertEquals(-1, p.timerFill(), 0.0);
+	}
+
+	@Test
 	public void labelShowsTimerBetweenRoomAndXp()
 	{
 		final PyramidPlunder p = new PyramidPlunder();

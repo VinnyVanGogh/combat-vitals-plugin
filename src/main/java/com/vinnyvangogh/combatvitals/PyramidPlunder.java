@@ -142,6 +142,24 @@ final class PyramidPlunder
 		return active() && secondsLeft >= 0 && secondsLeft <= URGENT_SECONDS;
 	}
 
+	/**
+	 * Share of the run used up, 0 at the start to 1 at time up, for the
+	 * badge's bar (green to red as it fills); full once urgent, so the last
+	 * 30 seconds read solid red. -1 while the timer is not showing.
+	 */
+	double timerFill()
+	{
+		if (!active() || secondsLeft < 0)
+		{
+			return -1;
+		}
+		if (urgent())
+		{
+			return 1.0;
+		}
+		return Math.max(0.0, 1.0 - secondsLeft / (DURATION_TICKS * 0.6));
+	}
+
 	/** Whether the player's Thieving level opens the next room. */
 	boolean nextRoomOpen(int thievingLevel)
 	{

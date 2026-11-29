@@ -2829,7 +2829,7 @@ public class CombatVitalsPlugin extends Plugin
 			? Collections.emptyList() : containerRows(skill);
 		return builder
 			.gearText(skill == gearWarningSkill ? gearWarning(now) : null)
-			.inventoryFill(free < 0 ? -1 : InventoryFill.fraction(inventoryFilling, inventoryEmpty))
+			.inventoryFill(inventoryFill(skill, free))
 			.inventoryLabel(inventoryLabel(skill, free, containers))
 			.inventoryFree(free)
 			.containers(containers);
@@ -2859,6 +2859,20 @@ public class CombatVitalsPlugin extends Plugin
 			.inventoryFill(stopTicks < 0 || autoStop <= 0 ? 0 : 1 - (double) stopTicks / autoStop)
 			.inventoryLabel(SkillingText.methodTimers(trainingSession.reclickMillis(), trainingSession.active(),
 				method.stopNoun(), stopTicks, pump ? pumpChecks.cokeText() : null));
+	}
+
+	/**
+	 * The inventory line's bar: in a Pyramid Plunder run the time used up
+	 * (red in the last 30 seconds), otherwise how full the inventory is.
+	 */
+	private double inventoryFill(Skill skill, int free)
+	{
+		if (free < 0)
+		{
+			return -1;
+		}
+		final double plunder = skill == Skill.THIEVING ? pyramidPlunder.timerFill() : -1;
+		return plunder >= 0 ? plunder : InventoryFill.fraction(inventoryFilling, inventoryEmpty);
 	}
 
 	/**

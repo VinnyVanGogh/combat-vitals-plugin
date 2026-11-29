@@ -35,7 +35,7 @@ debug level for the Board to confirm.
 | Original feature | Our equivalent | Status |
 |---|---|---|
 | Pyramid Plunder: room number, thieving level per room | `PyramidPlunder.roomText/levelForRoom/nextRoomOpen` | **wired** (room text on the Thieving badge via `Varbits.PYRAMID_PLUNDER_ROOM`; level per room not shown; unverified in game) |
-| Pyramid Plunder: timer + urgent warning | `PyramidPlunder.timerText/urgent` | **wired** (`VarbitID.NTK_PLAYER_TIMER_COUNT`, read as game ticks elapsed of a 500-tick run, shown as `Room 3/8 · 4:32` on the Thieving badge; the varbit id is test-checked equal to the stock plugin's `Varbits.PYRAMID_PLUNDER_TIMER`, but the elapsed-ticks reading and the 500-tick length are **unverified in game**; urgent colour/alert not wired) |
+| Pyramid Plunder: timer + urgent warning | `PyramidPlunder.timerText/urgent` | **wired** (`VarbitID.NTK_PLAYER_TIMER_COUNT`, read as game ticks elapsed of a 500-tick run, shown as `Room 3/8 · 4:32` on the Thieving badge; the varbit id is test-checked equal to the stock plugin's `Varbits.PYRAMID_PLUNDER_TIMER`, but the elapsed-ticks reading and the 500-tick length are **unverified in game**; the badge's bar fills with time used, green to red, solid red in the last 30 s (`PyramidPlunder.timerFill`); no sound alert wired) |
 | Pyramid Plunder: per-room loot and xp | `PyramidPlunder.roomLoot/roomXp/roomItems` | **partly wired** (room xp shown on the Thieving badge as "Room 3/8 · 240 xp", from Thieving xp rises while in a room; loot and items not wired; unverified in game) |
 | Pyramid Plunder: highlight spear traps, urns, chests, sarcophagus | scene overlay on `NTK_*` objects | todo |
 | Rogues' Den: obstacle highlights and overlays | scene overlay | todo |
