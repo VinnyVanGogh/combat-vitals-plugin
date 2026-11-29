@@ -140,7 +140,8 @@ final class PanelLayout
 
 	/** In the settings list only: the panel says where to find them. */
 	static final List<String> ADVANCED = Collections.unmodifiableList(Arrays.asList(
-		"opponentTimeout", "hideWhenHpHud", "hideWhenStockEnabled", "showUpdateNotes"));
+		"opponentTimeout", "hideWhenHpHud", "hideWhenStockEnabled", "showUpdateNotes",
+		"replayUpdateNotes"));
 
 	private static AlertRow row(ActivityAlerts.Type type, String label, String suffix, String toggle, String extra)
 	{
@@ -167,11 +168,13 @@ final class PanelLayout
 					new Group("Big targets", "bigTargetDisplay", "otherTargetDisplay", "bigTargetRule",
 						"bigTargetMaxHp"),
 					new Group("Splashing (AFK Magic)", "splashMode", "splashMaxChance", "splashAlertBroke"),
-					new Group("Casts left", "castsLeft", "castsWarnAt", "castsAlertLow"),
+					new Group("Casts left", "castsLeft", "castsAlways", "castsSpell", "castsOnlyBelow",
+						"castsMerge", "castsWarnAt", "castsAlertLow"),
 					new Group("Splash card and AFK timer", "splashLingerSeconds", "splashLingerForever",
 						"splashAlertStopSoon", "splashWarnSeconds", "splashAlertStopped"),
 					new Group("Gemstone Crab", "gemstoneCrab", "gemstoneCrabWarnSeconds", "gemstoneCrabArrow",
-						"gemstoneCrabAlertSpawn", "gemstoneCrabAlertBurrow", "gemstoneCrabAlertGo"));
+						"gemstoneCrabAlertSpawn", "gemstoneCrabAlertBurrow", "gemstoneCrabAlertGo"),
+						new Group("Auto-detect splashing", "autoSplash", "autoSplashThreshold"));
 			case SKILLING:
 				return skillingGroups();
 			case LOOK:
@@ -192,7 +195,8 @@ final class PanelLayout
 				"skillingCatches", "skillingLockedFish", "skillingGearWarning"),
 			new Group("Inventory", "skillingInventoryBar", "skillingInventoryCount", "skillingContainers",
 				"skillingContainersAsInventory"),
-			new Group("Session", "skillingSessionCount", "skillingRates", "skillingSessionReset"),
+			new Group("Session", "skillingSessionCount", "skillingRates", "skillingSessionReset",
+				"pauseAfterIdleSeconds"),
 			Group.more("Boosts", "skillingBoostTimer", "skillingBoostSource", "skillingSpecEnergy",
 				"skillingBoostNotify"),
 			new Group("Once you stop", "skillingIdleMode", "skillingIdleSeconds"),
@@ -200,7 +204,11 @@ final class PanelLayout
 			Group.more("More skills", "skillingHerblore", "skillingCooking", "skillingFletching", "skillingCrafting",
 				"skillingSmithing", "skillingFiremaking", "skillingPrayer", "skillingMagic", "skillingAgility",
 				"skillingConstruction", "skillingSailing"),
-			new Group("New activity", "autoResetSession"));
+			new Group("New activity", "autoResetSession"),
+			Group.more("Forestry highlights", "forestryHighlights", "forestryHighlightColour", "highlightRisingRoots",
+				"highlightStrugglingSapling", "highlightFloweringBush", "highlightLeprechaun", "highlightPoachers",
+				"highlightPheasantControl", "highlightBeeHive", "highlightEnchantmentRitual", "highlightFriendlyEnt",
+				"forestryCorrectColour", "forestryLabels", "forestryHighlightAll"));
 	}
 
 	private static List<Group> lookGroups()

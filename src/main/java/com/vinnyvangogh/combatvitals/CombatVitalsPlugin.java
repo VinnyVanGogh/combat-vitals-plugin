@@ -22,6 +22,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.swing.SwingUtilities;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +55,7 @@ import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.InteractingChanged;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.ItemSpawned;
@@ -68,6 +70,7 @@ import net.runelite.api.events.OverheadTextChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.Varbits;
+import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -280,8 +283,20 @@ public class CombatVitalsPlugin extends Plugin
 	/** Whether this start found the player logged in: with no stored version, a fresh install (UpdateNotes). */
 	private boolean startedLoggedIn;
 
+	/** RuneLite's developer mode (a dev build started with --developer-mode): update notes show every login. */
+	@Inject
+	@Named("developerMode")
+	private boolean developerMode;
+
 	@Inject
 	private NextSpotOverlay nextSpotOverlay;
+
+	@Inject
+	private ForestryHighlightOverlay forestryHighlightOverlay;
+
+	/** The Forestry event parts on the scene, for the highlight overlay. Client thread only. */
+	@Getter
+	private final ForestryMarks forestryMarks = new ForestryMarks();
 
 	@Inject
 	private AggressionOverlay aggressionOverlay;
@@ -305,10 +320,10 @@ public class CombatVitalsPlugin extends Plugin
 	@Inject
 	private SplashWatcher splashWatcher;
 
-	/** Gemstone Crab mode: its card, the cave arrow, and the watcher that feeds both. */
-	@Inject
-	private GemstoneCrabOverlay gemstoneCrabOverlay;
+	/** True while auto-detect itself flips splashMode, so onConfigChanged does not read it as a hand switch. */
+	private boolean autoSwitching;
 
+	/** Gemstone Crab mode: its cave arrow and the watcher that feeds it and the combat card's crab section. */
 	@Inject
 	private GemstoneCrabArrowOverlay gemstoneCrabArrowOverlay;
 
@@ -453,6 +468,8 @@ public class CombatVitalsPlugin extends Plugin
 
 	/** This login's counts and rates; outlives a hop, not a logout. */
 	private final SkillingSession session = new SkillingSession();
+	/** The same gains, never reset by an activity change or Reset session: the Total next to This session. Cleared at logout. */
+	private final SkillingSession totalSession = new SkillingSession();
 
 	/** Status Bars as last read, refreshed each tick for the pillar overlay. */
 	private volatile SidePillars.StatusBars statusBars = SidePillars.StatusBars.OFF;
@@ -531,13 +548,13 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.add(skillingBadgeOverlay);
 		overlayManager.add(pillarOverlay);
 		overlayManager.add(nextSpotOverlay);
+		overlayManager.add(forestryHighlightOverlay);
 		overlayManager.add(aggressionOverlay);
 		overlayManager.add(aggressionAreaOverlay);
 		overlayManager.add(gameHealthBarOverlay);
 		overlayManager.add(splashOverlay);
 		splashOverlay.showMode(config.splashMode());
 		splashWatcher.warm();
-		overlayManager.add(gemstoneCrabOverlay);
 		overlayManager.add(gemstoneCrabArrowOverlay);
 
 		knownSpots = KnownFishingSpots.load();
@@ -592,13 +609,29 @@ public class CombatVitalsPlugin extends Plugin
 	 */
 	private void startSidePanel()
 	{
+		if (!config.followGameVolumeReset())
+		{
+			AlertSounds.resetStaleFollowGameVolume(ConfigStore.of(configManager, Runnable::run));
+		}
 		final Map<String, ConfigItemDescriptor> items = new HashMap<>();
 		for (ConfigItemDescriptor d : configManager.getConfigDescriptor(config).getItems())
 		{
 			items.put(d.key(), d);
 		}
 		sidePanel = new VitalsSidePanel(ConfigStore.of(configManager, executor), items, colorPickerManager,
-			type -> clientThread.invoke(() -> testAlert(type)), alertMute, goalsHub.book(), goalsHub.source());
+			type -> clientThread.invoke(() -> testAlert(type)), alertMute, goalsHub.book(), goalsHub.source(),
+			skill -> skillIconManager.getSkillImage(skill, true));
+		goalsHub.book().actionXp(name ->
+		{
+			for (Skill s : Skill.values())
+			{
+				if (s.getName().equals(name))
+				{
+					return session.xpPerAction(s);
+				}
+			}
+			return 0;
+		});
 		navButton = NavigationButton.builder()
 			.tooltip(VitalsSidePanel.TITLE)
 			.icon(VitalsSidePanel.icon())
@@ -668,13 +701,39 @@ public class CombatVitalsPlugin extends Plugin
 	 */
 	private void postUpdateNotes()
 	{
+		// A development build keeps the version it was first run at, so the stored
+		// version would hide the notes for good: show them on every login there.
+		if (developerMode && config.showUpdateNotes())
+		{
+			postLines(UpdateNotes.all());
+			return;
+		}
 		final String lastSeen = config.lastSeenVersion();
 		if (!UpdateNotes.needsRecord(lastSeen))
 		{
 			return;
 		}
 		configManager.setConfiguration(CombatVitalsConfig.GROUP, CombatVitalsConfig.LAST_SEEN_VERSION, UpdateNotes.VERSION);
-		final List<String> lines = UpdateNotes.toShow(lastSeen, config.showUpdateNotes(), startedLoggedIn);
+		postLines(UpdateNotes.toShow(lastSeen, config.showUpdateNotes(), startedLoggedIn));
+	}
+
+	/** The "Show what's new again" setting: posts the notes now when logged in, and switches itself off. Client thread. */
+	private void replayUpdateNotes()
+	{
+		configManager.setConfiguration(CombatVitalsConfig.GROUP, "replayUpdateNotes", false);
+		if (client.getGameState() == GameState.LOGGED_IN)
+		{
+			postLines(UpdateNotes.all());
+		}
+		else
+		{
+			// Not logged in: nothing can be posted yet, so make the next login do it.
+			configManager.setConfiguration(CombatVitalsConfig.GROUP, CombatVitalsConfig.LAST_SEEN_VERSION, "");
+		}
+	}
+
+	private void postLines(List<String> lines)
+	{
 		for (int i = 0; i < lines.size(); i++)
 		{
 			consoleLine(i == 0 ? ChatColorType.HIGHLIGHT : ChatColorType.NORMAL, lines.get(i));
@@ -702,14 +761,16 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.remove(skillingBadgeOverlay);
 		overlayManager.remove(pillarOverlay);
 		overlayManager.remove(nextSpotOverlay);
+		overlayManager.remove(forestryHighlightOverlay);
+		forestryMarks.clear();
 		overlayManager.remove(aggressionOverlay);
 		overlayManager.remove(aggressionAreaOverlay);
 		overlayManager.remove(gameHealthBarOverlay);
 		overlayManager.remove(splashOverlay);
-		overlayManager.remove(gemstoneCrabOverlay);
 		overlayManager.remove(gemstoneCrabArrowOverlay);
 		gemstoneCrabWatcher.reset();
 		splashWatcher.reset();
+		splashWatcher.resetAuto();
 		mouseManager.unregisterMouseListener(backOnClick);
 		keyManager.unregisterKeyListener(backOnKey);
 		alertRepeat.stop();
@@ -747,6 +808,7 @@ public class CombatVitalsPlugin extends Plugin
 		combat.clear();
 		clearSkilling();
 		session.clear();
+		totalSession.clear();
 		stockPlugin = null;
 		badgeBounds = null;
 		statusBarsPlugin = null;
@@ -801,7 +863,15 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			return;
 		}
+		if ("replayUpdateNotes".equals(event.getKey()) && config.replayUpdateNotes())
+		{
+			clientThread.invoke(this::replayUpdateNotes);
+		}
 		splashOverlay.showMode(config.splashMode());
+		if ("splashMode".equals(event.getKey()) && !autoSwitching)
+		{
+			splashWatcher.manualSwitch();
+		}
 		if (config.skillingSessionReset())
 		{
 			session.reset();
@@ -820,6 +890,12 @@ public class CombatVitalsPlugin extends Plugin
 			final boolean hidden = config.sidebarGuidesHidden();
 			final String closed = config.sidebarGuidesClosed();
 			SwingUtilities.invokeLater(() -> panel.guides(hidden, closed));
+			return;
+		}
+		if (VitalsSidePanel.TAB_KEY.equals(event.getKey()) || LiveSection.VIEW_KEY.equals(event.getKey()))
+		{
+			// The panel wrote its own tab choice; nothing to redraw.
+			log.debug("Sidebar tab {} view {}", config.sidebarTab(), config.sidebarLiveView());
 			return;
 		}
 		SwingUtilities.invokeLater(panel::refresh);
@@ -874,6 +950,7 @@ public class CombatVitalsPlugin extends Plugin
 			case LOGIN_SCREEN:
 				// Logging out ends the session's counts; a hop does not.
 				session.clear();
+				totalSession.clear();
 				sessionActivity.clear();
 				goalsHub.loggedOut();
 				goalsChanged();
@@ -887,6 +964,8 @@ public class CombatVitalsPlugin extends Plugin
 				pouchesCarried.clear();
 				// fall through
 			case HOPPING:
+				gemstoneCrabWatcher.reset();
+				forestryMarks.clear();
 				loginSync.loggingIn();
 				aggression.clear();
 				opponent = null;
@@ -908,6 +987,8 @@ public class CombatVitalsPlugin extends Plugin
 			case LOADING:
 				// Every object in view despawns and spawns again: not new Forestry events.
 				skillingEvents.sceneLoading();
+				// The caves seen belong to the old scene; the new one's arrive as it loads.
+				gemstoneCrabWatcher.clearCaves();
 				break;
 			default:
 				break;
@@ -979,6 +1060,10 @@ public class CombatVitalsPlugin extends Plugin
 	{
 		randomEventTurnedTo(event.getSource(), event.getTarget());
 		npcTurnedOnPlayer(event.getSource(), event.getTarget());
+		if (event.getSource() == client.getLocalPlayer())
+		{
+			forestryMarks.flowerClicked(event.getTarget());
+		}
 
 		// The single gate the whole compliance argument rests on: this plugin
 		// only ever tracks the target the user themselves engaged.
@@ -1266,7 +1351,11 @@ public class CombatVitalsPlugin extends Plugin
 	{
 		activityAlerts.xp(skill, xp);
 		skillingEvents.stat(skill, xp, level, tick);
+		final long idle = config.pauseAfterIdleSeconds() * 1000L;
+		session.setIdleMillis(idle);
+		totalSession.setIdleMillis(idle);
 		session.xp(skill, xp, System.currentTimeMillis());
+		totalSession.xp(skill, xp, System.currentTimeMillis());
 		xpSkilling.xp(skill, xp);
 		trainingSession.xp(skill, xp);
 		recentGain.xp(skill, xp, tick);
@@ -1562,6 +1651,7 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			// The base Woodcutting plugin reads the nest line from MESBOX too.
 			skillingEvents.chat(Text.removeTags(event.getMessage()));
+			forestryMarks.chat(Text.removeTags(event.getMessage()), this::forestryObjectName);
 			return;
 		}
 		if (event.getType() != ChatMessageType.GAMEMESSAGE && event.getType() != ChatMessageType.SPAM)
@@ -1570,6 +1660,7 @@ public class CombatVitalsPlugin extends Plugin
 		}
 
 		final String message = Text.removeTags(event.getMessage());
+		forestryMarks.chat(message, this::forestryObjectName);
 		if (ActivityAlerts.isStunMessage(message))
 		{
 			activityAlerts.stunned();
@@ -1691,6 +1782,7 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			stove = event.getGameObject();
 		}
+		forestryMarks.objectSpawned(event.getGameObject(), event.getGameObject().getId());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryObject(event.getGameObject().getId());
 		if (kind != null)
 		{
@@ -1707,6 +1799,7 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			stove = null;
 		}
+		forestryMarks.despawned(event.getGameObject());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryObject(event.getGameObject().getId());
 		if (kind != null)
 		{
@@ -1717,6 +1810,7 @@ public class CombatVitalsPlugin extends Plugin
 	@Subscribe
 	public void onNpcSpawned(NpcSpawned event)
 	{
+		forestryMarks.npcSpawned(event.getNpc(), event.getNpc().getId());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryNpc(event.getNpc().getId());
 		if (kind != null)
 		{
@@ -1802,6 +1896,7 @@ public class CombatVitalsPlugin extends Plugin
 			spotPathing.despawned(event.getNpc());
 		}
 
+		forestryMarks.despawned(event.getNpc());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryNpc(event.getNpc().getId());
 		if (kind != null)
 		{
@@ -2004,11 +2099,37 @@ public class CombatVitalsPlugin extends Plugin
 	@Subscribe
 	public void onOverheadTextChanged(OverheadTextChanged event)
 	{
+		if (event.getActor() instanceof NPC)
+		{
+			forestryMarks.entlingSaid(event.getActor(), event.getOverheadText());
+		}
 		final OverheadChatHolder<Actor> holder = chatHolder;
 		if (holder != null && hidingChat() && chatCovered.contains(event.getActor()))
 		{
 			holder.hold(event.getActor(), event.getOverheadText());
 		}
+	}
+
+	/** A player picking from a flowering bush: the base Woodcutting plugin's pair rule. */
+	@Subscribe
+	public void onAnimationChanged(AnimationChanged event)
+	{
+		final Actor actor = event.getActor();
+		if (actor != null && actor.getAnimation() == AnimationID.HUMAN_PICKUPTABLE)
+		{
+			forestryMarks.flowerTended(actor.getInteracting());
+		}
+	}
+
+	/** A Forestry object's name, for matching the sapling's "loves X" line. */
+	private String forestryObjectName(Object thing)
+	{
+		if (thing instanceof GameObject)
+		{
+			final ObjectComposition def = client.getObjectDefinition(((GameObject) thing).getId());
+			return def == null ? null : def.getName();
+		}
+		return null;
 	}
 
 	private boolean hidingChat()
@@ -2070,7 +2191,10 @@ public class CombatVitalsPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick tick)
 	{
-		goalsHub.tick(tick == null ? 0 : client.getTickCount());
+		if (goalsHub.tick(tick == null ? 0 : client.getTickCount()))
+		{
+			goalsChanged();
+		}
 		tickAggression();
 		tickSkillingEventSummaries();
 		loginSync.tick();
@@ -2082,6 +2206,20 @@ public class CombatVitalsPlugin extends Plugin
 		tickBoostTimer();
 		tickAlerts();
 		final String splashBroke = splashWatcher.tick();
+		final Boolean autoSplash = splashWatcher.takeAutoSwitch();
+		if (autoSplash != null)
+		{
+			// Not a hand-made switch: onConfigChanged must not count it as an override.
+			autoSwitching = true;
+			try
+			{
+				configManager.setConfiguration(CombatVitalsConfig.GROUP, "splashMode", autoSplash);
+			}
+			finally
+			{
+				autoSwitching = false;
+			}
+		}
 		if (splashBroke != null && !alertMute.muted())
 		{
 			notifier.notify(muted(config.splashAlertBroke()), splashBroke);
@@ -2121,19 +2259,24 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			return;
 		}
-		if (crab.spawned)
+		// Gated by Gemstone Crab mode itself, not the combat half: the Board hears
+		// them while fighting the crab. See CrabAlerts for what is due and the sound.
+		for (CrabAlerts.Due due : CrabAlerts.due(crab, config))
 		{
-			notifier.notify(muted(config.gemstoneCrabAlertSpawn()), "A Gemstone Crab has appeared.");
+			crabAlert(due);
 		}
-		if (crab.aboutToBurrow)
-		{
-			notifier.notify(muted(config.gemstoneCrabAlertBurrow()), "The Gemstone Crab is about to burrow.");
-		}
-		if (crab.goNow)
-		{
-			notifier.notify(muted(config.gemstoneCrabAlertGo()),
-				"The Gemstone Crab has burrowed: crawl through the cave now.");
-		}
+	}
+
+	/**
+	 * One crab alert. RuneLite's notification alone is silent while the game
+	 * is focused, so the plugin's own sound plays too (see {@link CrabAlerts#sound}).
+	 */
+	private void crabAlert(CrabAlerts.Due due)
+	{
+		final AlertSounds.Plan plan = AlertSounds.plan(CrabAlerts.sound(config),
+			new ActivityAlerts.Alert(ActivityAlerts.Type.STUNNED, null), null, voiceLines, BUNDLED, name -> false);
+		notifier.notify(AlertSettings.quiet(due.notification, runeLiteConfig), due.message);
+		play(plan, CrabAlerts.volume(config));
 	}
 
 	/**
@@ -2161,15 +2304,24 @@ public class CombatVitalsPlugin extends Plugin
 		final long now = System.currentTimeMillis();
 		return new LiveVitals(true,
 			VitalsHalves.combat(config) ? liveCombat(now) : null,
-			VitalsHalves.skilling(config) ? liveSkilling() : null,
-			LiveVitals.session(session, now, this::skillColour));
+			VitalsHalves.skilling(config) ? liveSkilling(now) : null,
+			LiveVitals.session(session, now, this::skillColour),
+			LiveVitals.session(totalSession, now, this::skillColour));
 	}
 
+	/** Every skill a fight trains, Hitpoints included, by the game's names: the Combat card's goal skills. */
+	private static final Skill[] COMBAT_GOAL_SKILLS = {Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED,
+		Skill.MAGIC, Skill.HITPOINTS, Skill.PRAYER};
+
 	/** The badge's readout for the Skilling card, with the skill's small icon for its title. */
-	private LiveVitals.Skilling liveSkilling()
+	private LiveVitals.Skilling liveSkilling(long now)
 	{
 		final SkillingReadout r = skillingReadout;
-		return LiveVitals.skilling(r, r == null ? null : skillIconManager.getSkillImage(r.getSkill(), true));
+		return LiveVitals.skilling(r, r == null ? null : skillIconManager.getSkillImage(r.getSkill(), true),
+			r == null ? java.util.Collections.emptyList()
+				: goalsHub.book().skillLines(r.getSkill().getName(), now / 1000))
+			.withPeriods(r == null ? java.util.Collections.emptyList()
+				: LiveVitals.periods(session, totalSession, new Skill[]{r.getSkill()}, now));
 	}
 
 	/** Your vitals, the target as the overhead readout has it, and the combat skill gained in last. */
@@ -2183,11 +2335,24 @@ public class CombatVitalsPlugin extends Plugin
 				client.getRealSkillLevel(Skill.HITPOINTS), LiveVitals.HITPOINTS),
 			LiveVitals.level("Prayer", client.getBoostedSkillLevel(Skill.PRAYER),
 				client.getRealSkillLevel(Skill.PRAYER), LiveVitals.PRAYER),
-			LiveVitals.energy(client.getEnergy(), client.getVarpValue(VarPlayerID.SA_ENERGY)),
+			LiveVitals.energy(client.getEnergy(), client.getVarpValue(VarPlayerID.SA_ENERGY),
+				client.getVarpValue(VarPlayerID.OPTION_RUN) == 1),
 			target == null ? null : target.getName(),
 			LiveVitals.target(target, config.percentageDecimals()),
 			skill == null ? null : LiveVitals.training(skill, xp, skillColour(skill)),
-			skill == null ? null : LiveVitals.trainingRate(xp, session.xpPerHour(skill, now)));
+			skill == null ? null : LiveVitals.trainingRate(xp, session.xpPerHour(skill, now)))
+			.with(goalsHub.book().skillLines(combatGoalNames(), now / 1000),
+				LiveVitals.periods(session, totalSession, LiveVitals.COMBAT_SKILLS, now));
+	}
+
+	private static java.util.List<String> combatGoalNames()
+	{
+		final java.util.List<String> names = new java.util.ArrayList<>();
+		for (Skill s : COMBAT_GOAL_SKILLS)
+		{
+			names.add(s.getName());
+		}
+		return names;
 	}
 
 	/**
@@ -3148,10 +3313,15 @@ public class CombatVitalsPlugin extends Plugin
 			return;
 		}
 		// Read here, on the client thread: preferences are the game's own.
-		final int effective = AlertSounds.effectiveVolume(volume, config.alertFollowGameVolume(),
-			client.getPreferences().getSoundEffectVolume());
+		final boolean follow = config.alertFollowGameVolume();
+		final int gameVolume = client.getPreferences().getSoundEffectVolume();
+		final int effective = AlertSounds.effectiveVolume(volume, follow, gameVolume);
 		if (effective <= 0)
 		{
+			if (alertSounds.shouldHintSilent(follow, gameVolume))
+			{
+				consoleLine(ChatColorType.HIGHLIGHT, AlertSounds.SILENT_HINT);
+			}
 			return;
 		}
 		final float gain = AlertSounds.gain(effective);
