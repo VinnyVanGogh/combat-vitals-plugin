@@ -57,6 +57,7 @@ import net.runelite.api.events.WallObjectDespawned;
 import net.runelite.api.events.WallObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.InteractingChanged;
@@ -77,6 +78,7 @@ import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
@@ -499,6 +501,7 @@ public class CombatVitalsPlugin extends Plugin
 	private final BuffVarbits buffVarbits = new BuffVarbits(buffTimers);
 	private final BuffChat buffChat = new BuffChat(buffTimers);
 	private final BuffTeleports buffTeleports = new BuffTeleports(buffTimers);
+	private final BuffFreeze buffFreeze = new BuffFreeze(buffTimers);
 
 	/** Boost levels are seeded from the client once, for a plugin enabled mid-session. */
 	private boolean boostsSeeded;
@@ -897,6 +900,10 @@ public class CombatVitalsPlugin extends Plugin
 		}
 		if ("buffTimers".equals(event.getKey()))
 		{
+			if (!config.buffTimers())
+			{
+				clientThread.invoke(buffFreeze::stop);
+			}
 			clientThread.invoke(this::syncBuffTeleports);
 		}
 		splashOverlay.showMode(config.splashMode());
@@ -1069,6 +1076,7 @@ public class CombatVitalsPlugin extends Plugin
 		buffTimers.clear();
 		buffSnapshot = Collections.emptyList();
 		buffVarbits.reset();
+		buffFreeze.reset();
 		inventoryNow = Collections.emptyMap();
 		inventoryLastTick = Collections.emptyMap();
 		idleBadge.clear();
@@ -1234,6 +1242,18 @@ public class CombatVitalsPlugin extends Plugin
 
 		buffChat.chat(message, client.getRealSkillLevel(Skill.MAGIC), client.getBoostedSkillLevel(Skill.MAGIC),
 			client.getVarbitValue(VarbitID.CA_TIER_STATUS_MASTER) == 2, purgingStaff, timer -> true);
+		buffFreeze.chat(message, client.getTickCount(), timer -> true);
+	}
+
+	/** A spot animation on the local player: bind, snare, entangle, and which ice spell froze them. */
+	@Subscribe
+	public void onGraphicChanged(GraphicChanged event)
+	{
+		if (!config.buffTimers() || event.getActor() != client.getLocalPlayer())
+		{
+			return;
+		}
+		buffFreeze.graphic(event.getActor().getGraphic(), client.getTickCount(), timer -> true);
 	}
 
 	/** The countdown text, or null while the timer is idle. */
@@ -2012,6 +2032,12 @@ public class CombatVitalsPlugin extends Plugin
 			spotPathing.despawned(event.getNpc());
 		}
 
+		if (config.buffTimers()
+			&& (event.getNpc().getId() == NpcID.VORKATH_SPAWN_QUEST || event.getNpc().getId() == NpcID.VORKATH_SPAWN))
+		{
+			buffFreeze.vorkathGone();
+		}
+
 		forestryMarks.despawned(event.getNpc());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryNpc(event.getNpc().getId());
 		if (kind != null)
@@ -2320,6 +2346,11 @@ public class CombatVitalsPlugin extends Plugin
 		stepXpSkilling();
 		seedBoosts();
 		tickBoostTimer();
+		final Player buffPlayer = client.getLocalPlayer();
+		if (buffPlayer != null)
+		{
+			buffFreeze.tick(client.getTickCount(), buffPlayer.getWorldLocation());
+		}
 		buffTimers.tick();
 		buffSnapshot = buffTimers.active();
 		tickAlerts();

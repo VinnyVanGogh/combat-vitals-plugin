@@ -4,8 +4,9 @@ import java.util.function.Predicate;
 
 /**
  * Turns game chat lines into {@link BuffTimers} starts and stops, for the
- * timers the game only announces in chat: cannon, pickpocket stun, freezes,
- * the Arceuus spells, prayer enhance, Staff of the Dead and a few potions.
+ * timers the game only announces in chat: cannon, pickpocket stun, the
+ * Arceuus spells, prayer enhance, Staff of the Dead and a few potions. The
+ * freeze line is handled by {@link BuffFreeze}, which needs the game tick.
  *
  * The message texts and rules follow the stock RuneLite Timers &amp; Buffs
  * plugin's {@code onChatMessage} (BSD-2); this plugin's code is its own. The
@@ -103,13 +104,6 @@ final class BuffChat
 		if (message.contains(STAFF_OF_THE_DEAD_EXPIRED))
 		{
 			timers.remove(BuffTimer.STAFF_OF_THE_DEAD);
-		}
-
-		if (message.endsWith(FROZEN) && shown.test(BuffTimer.ICE_BARRAGE))
-		{
-			// The stock plugin starts the longest freeze here and corrects it
-			// from the spot animation; this plugin does not read that yet.
-			timers.start(BuffTimer.ICE_BARRAGE);
 		}
 
 		arceuus(message, realMagic, boostedMagic, masterCaDone, purgingStaff, shown);

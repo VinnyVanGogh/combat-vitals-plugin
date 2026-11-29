@@ -122,15 +122,6 @@ public class BuffChatTest
 	}
 
 	@Test
-	public void beingFrozenStartsTheLongestFreezeAndReplacesAShorterOne()
-	{
-		timers.start(BuffTimer.BIND);
-		say("You have been frozen!");
-		assertEquals(BuffTimer.ICE_BARRAGE.fixedTicks(), timers.remaining(BuffTimer.ICE_BARRAGE));
-		assertFalse(timers.isActive(BuffTimer.BIND));
-	}
-
-	@Test
 	public void shadowVeilAndWardLastARealMagicLevelInTicks()
 	{
 		say("Your thieving abilities have been enhanced.");
@@ -179,7 +170,6 @@ public class BuffChatTest
 		shown = t -> false;
 		say(BuffChat.CANNON_BASE);
 		say("Spirits of deceased evildoers offer you their protection.");
-		say("You have been frozen!");
 		say("Your thieving abilities have been enhanced.");
 		say(BuffChat.SILK_DRESSING);
 		assertTrue(timers.isEmpty());
