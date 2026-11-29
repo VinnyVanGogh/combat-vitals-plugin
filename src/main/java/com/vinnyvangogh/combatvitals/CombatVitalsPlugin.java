@@ -48,6 +48,7 @@ import net.runelite.api.SpritePixels;
 import net.runelite.api.WorldType;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameObjectDespawned;
@@ -497,6 +498,7 @@ public class CombatVitalsPlugin extends Plugin
 	private final BuffTimers buffTimers = new BuffTimers();
 	private final BuffVarbits buffVarbits = new BuffVarbits(buffTimers);
 	private final BuffChat buffChat = new BuffChat(buffTimers);
+	private final BuffTeleports buffTeleports = new BuffTeleports(buffTimers);
 
 	/** Boost levels are seeded from the client once, for a plugin enabled mid-session. */
 	private boolean boostsSeeded;
@@ -621,6 +623,7 @@ public class CombatVitalsPlugin extends Plugin
 		if (startedLoggedIn)
 		{
 			clientThread.invoke(this::postUpdateNotes);
+			clientThread.invoke(this::syncBuffTeleports);
 		}
 	}
 
@@ -892,6 +895,10 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			clientThread.invoke(this::replayUpdateNotes);
 		}
+		if ("buffTimers".equals(event.getKey()))
+		{
+			clientThread.invoke(this::syncBuffTeleports);
+		}
 		splashOverlay.showMode(config.splashMode());
 		if ("splashMode".equals(event.getKey()) && !autoSwitching)
 		{
@@ -959,6 +966,7 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			case LOGGED_IN:
 				hiscoreEndpoint = HiscoreEndpoint.fromWorldTypes(client.getWorldType());
+				clientThread.invoke(this::syncBuffTeleports);
 				goalsHub.loggedIn();
 				goalsChanged();
 				// Logging in restarts the drain segment (OSRS wiki, "Temporary
@@ -1178,6 +1186,27 @@ public class CombatVitalsPlugin extends Plugin
 		if (at != null)
 		{
 			aggression.tick(at.getX(), at.getY(), at.getPlane(), client.getWorld());
+		}
+	}
+
+	/** Reads the home and minigame teleport cooldowns from the varps, or ends them when the setting is off. */
+	private void syncBuffTeleports()
+	{
+		if (!config.buffTimers() || client.getGameState() != GameState.LOGGED_IN)
+		{
+			buffTeleports.stop();
+			return;
+		}
+		buffTeleports.sync(client::getVarpValue, System.currentTimeMillis() / 1000, timer -> true);
+	}
+
+	/** The local player died: ends the timers the stock plugin ends on death. */
+	@Subscribe
+	public void onActorDeath(ActorDeath event)
+	{
+		if (event.getActor() == client.getLocalPlayer())
+		{
+			buffTimers.died();
 		}
 	}
 
@@ -1945,6 +1974,8 @@ public class CombatVitalsPlugin extends Plugin
 		}
 		buffVarbits.changed(event.getVarbitId(), event.getVarpId(), event.getValue(), client.getTickCount(),
 			client::getVarbitValue, timer -> config.buffTimers());
+		buffTeleports.changed(event.getVarbitId(), event.getVarpId(), event.getValue(),
+			System.currentTimeMillis() / 1000, timer -> config.buffTimers());
 		if (event.getVarpId() != VarPlayerID.SA_ENERGY)
 		{
 			return;
