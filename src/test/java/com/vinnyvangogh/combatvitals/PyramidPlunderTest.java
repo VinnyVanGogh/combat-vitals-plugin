@@ -135,6 +135,45 @@ public class PyramidPlunderTest
 	}
 
 	@Test
+	public void elapsedTicksCountDownFromFiveMinutes()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		p.setRoom(1);
+		p.setElapsedTicks(0);
+		assertEquals("", p.timerText());
+		p.setElapsedTicks(1);
+		assertEquals("4:59", p.timerText());
+		p.setElapsedTicks(100);
+		assertEquals("4:00", p.timerText());
+		assertFalse(p.urgent());
+		p.setElapsedTicks(450);
+		assertEquals("0:30", p.timerText());
+		assertTrue(p.urgent());
+		p.setElapsedTicks(600);
+		assertEquals("0:00", p.timerText());
+	}
+
+	@Test
+	public void labelShowsTimerBetweenRoomAndXp()
+	{
+		final PyramidPlunder p = new PyramidPlunder();
+		p.setRoom(3);
+		p.setElapsedTicks(100);
+		assertEquals("Room 3/8 · 4:00", p.label());
+		p.addXp(1240);
+		assertEquals("Room 3/8 · 4:00 · 1,240 xp", p.label());
+		p.setElapsedTicks(0);
+		assertEquals("Room 3/8 · 1,240 xp", p.label());
+	}
+
+	@Test
+	public void gamevalVarbitsAreTheOnesTheStockPluginReads()
+	{
+		assertEquals(net.runelite.api.Varbits.PYRAMID_PLUNDER_ROOM, net.runelite.api.gameval.VarbitID.NTK_ROOM_NUMBER);
+		assertEquals(net.runelite.api.Varbits.PYRAMID_PLUNDER_TIMER, net.runelite.api.gameval.VarbitID.NTK_PLAYER_TIMER_COUNT);
+	}
+
+	@Test
 	public void clearEndsTheRun()
 	{
 		final PyramidPlunder p = new PyramidPlunder();

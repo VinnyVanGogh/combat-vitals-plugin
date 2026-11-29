@@ -21,6 +21,9 @@ final class PyramidPlunder
 	/** Seconds left at or under which the timer is urgent. */
 	static final int URGENT_SECONDS = 30;
 
+	/** Length of a run in game ticks (5 minutes); a tick is 0.6 s. */
+	static final int DURATION_TICKS = 500;
+
 	private int room;
 	private int secondsLeft = -1;
 	private int roomXp;
@@ -55,6 +58,16 @@ final class PyramidPlunder
 	void setSecondsLeft(int seconds)
 	{
 		secondsLeft = seconds;
+	}
+
+	/**
+	 * The run timer as the game counts it: game ticks elapsed since the run
+	 * began (the varbit the stock plugin reads). Zero or less means no run is
+	 * timing, so the timer hides.
+	 */
+	void setElapsedTicks(int ticks)
+	{
+		secondsLeft = ticks <= 0 ? -1 : Math.max(0, DURATION_TICKS - ticks) * 3 / 5;
 	}
 
 	void addXp(int xp)
@@ -151,13 +164,26 @@ final class PyramidPlunder
 		return active() ? "Room " + room + "/" + ROOMS : "";
 	}
 
-	/** {@code Room 3/8 · 1,240 xp} for the badge; the xp part only once this room has paid some. */
+	/**
+	 * {@code Room 3/8 · 4:32 · 1,240 xp} for the badge; the timer only while
+	 * it is showing, the xp only once this room has paid some.
+	 */
 	String label()
 	{
 		if (!active())
 		{
 			return "";
 		}
-		return roomXp > 0 ? roomText() + " · " + String.format("%,d", roomXp) + " xp" : roomText();
+		final StringBuilder sb = new StringBuilder(roomText());
+		final String timer = timerText();
+		if (!timer.isEmpty())
+		{
+			sb.append(" · ").append(timer);
+		}
+		if (roomXp > 0)
+		{
+			sb.append(" · ").append(String.format("%,d", roomXp)).append(" xp");
+		}
+		return sb.toString();
 	}
 }

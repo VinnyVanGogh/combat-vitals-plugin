@@ -1866,6 +1866,11 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			pyramidPlunder.setRoom(event.getValue());
 		}
+		else if (event.getVarbitId() == VarbitID.NTK_PLAYER_TIMER_COUNT)
+		{
+			log.debug("Pyramid Plunder timer varbit: {}", event.getValue());
+			pyramidPlunder.setElapsedTicks(event.getValue());
+		}
 		if (event.getVarpId() != VarPlayerID.SA_ENERGY)
 		{
 			return;
