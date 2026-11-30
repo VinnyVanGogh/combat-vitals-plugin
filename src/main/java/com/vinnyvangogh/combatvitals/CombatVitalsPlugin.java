@@ -47,12 +47,16 @@ import net.runelite.api.SpritePixels;
 import net.runelite.api.WorldType;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
+import net.runelite.api.events.WallObjectDespawned;
+import net.runelite.api.events.WallObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.InteractingChanged;
@@ -68,10 +72,12 @@ import net.runelite.client.ui.overlay.OverlayMenuEntry;
 import net.runelite.api.events.OverheadTextChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.Varbits;
 import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
@@ -89,6 +95,7 @@ import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.game.FishingSpot;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.hiscore.HiscoreEndpoint;
@@ -161,6 +168,10 @@ public class CombatVitalsPlugin extends Plugin
 
 	@Inject
 	private NPCManager npcManager;
+
+	/** Item prices, for the Pyramid Plunder loot tally. */
+	@Inject
+	private ItemManager itemManager;
 
 	@Inject
 	private SkillIconManager skillIconManager;
@@ -284,6 +295,19 @@ public class CombatVitalsPlugin extends Plugin
 
 	@Inject
 	private ForestryHighlightOverlay forestryHighlightOverlay;
+
+	@Inject
+	private PyramidPlunderOverlay pyramidPlunderOverlay;
+
+	@Inject
+	private BuffTimersOverlay buffTimersOverlay;
+
+	/** The running buff timers as of the last game tick, for the overlay on the render thread. */
+	private volatile List<BuffTimers.Active> buffSnapshot = Collections.emptyList();
+
+	/** The Pyramid Plunder doors, traps and containers on the scene, for the highlight overlay. Client thread only. */
+	@Getter
+	private final PyramidPlunderMarks pyramidPlunderMarks = new PyramidPlunderMarks();
 
 	/** The Forestry event parts on the scene, for the highlight overlay. Client thread only. */
 	@Getter
@@ -441,6 +465,7 @@ public class CombatVitalsPlugin extends Plugin
 	private final ProductionInputs productionInputs = new ProductionInputs();
 
 	private final AgilityLaps agilityLaps = new AgilityLaps();
+	private final PyramidPlunder pyramidPlunder = new PyramidPlunder();
 
 	/** The inventory as item id to quantity: now, and as it stood at the end of the last tick. */
 	private Map<Integer, Integer> inventoryNow = Collections.emptyMap();
@@ -497,6 +522,13 @@ public class CombatVitalsPlugin extends Plugin
 	private final InventoryCatches inventoryCatches = new InventoryCatches();
 	private final BoostTracker boosts = new BoostTracker();
 	private final BoostTimer boostTimer = new BoostTimer();
+
+	/** Timers & Buffs parity: running timers, and the varbit rules that start and end them. */
+	private final BuffTimers buffTimers = new BuffTimers();
+	private final BuffVarbits buffVarbits = new BuffVarbits(buffTimers);
+	private final BuffChat buffChat = new BuffChat(buffTimers);
+	private final BuffTeleports buffTeleports = new BuffTeleports(buffTimers);
+	private final BuffFreeze buffFreeze = new BuffFreeze(buffTimers);
 
 	/** Boost levels are seeded from the client once, for a plugin enabled mid-session. */
 	private boolean boostsSeeded;
@@ -568,6 +600,8 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.add(skillingBadgeOverlay);
 		overlayManager.add(pillarOverlay);
 		overlayManager.add(forestryHighlightOverlay);
+		overlayManager.add(pyramidPlunderOverlay);
+		overlayManager.add(buffTimersOverlay);
 		overlayManager.add(aggressionOverlay);
 		overlayManager.add(aggressionAreaOverlay);
 		overlayManager.add(gameHealthBarOverlay);
@@ -617,6 +651,7 @@ public class CombatVitalsPlugin extends Plugin
 		if (startedLoggedIn)
 		{
 			clientThread.invoke(this::postUpdateNotes);
+			clientThread.invoke(this::syncBuffTeleports);
 		}
 	}
 
@@ -779,6 +814,9 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.remove(skillingBadgeOverlay);
 		overlayManager.remove(pillarOverlay);
 		overlayManager.remove(forestryHighlightOverlay);
+		overlayManager.remove(pyramidPlunderOverlay);
+		overlayManager.remove(buffTimersOverlay);
+		pyramidPlunderMarks.clear();
 		forestryMarks.clear();
 		overlayManager.remove(aggressionOverlay);
 		overlayManager.remove(aggressionAreaOverlay);
@@ -882,6 +920,22 @@ public class CombatVitalsPlugin extends Plugin
 		if ("replayUpdateNotes".equals(event.getKey()) && config.replayUpdateNotes())
 		{
 			clientThread.invoke(this::replayUpdateNotes);
+		}
+		if ("buffTimers".equals(event.getKey()))
+		{
+			if (!config.buffTimers())
+			{
+				clientThread.invoke(buffFreeze::stop);
+			}
+			clientThread.invoke(this::syncBuffTeleports);
+		}
+		else if (event.getKey() != null && event.getKey().startsWith("buffShow"))
+		{
+			clientThread.invoke(() ->
+			{
+				dropHiddenBuffTimers();
+				syncBuffTeleports();
+			});
 		}
 		splashOverlay.showMode(config.splashMode());
 		if ("splashMode".equals(event.getKey()) && !autoSwitching)
@@ -990,6 +1044,7 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			case LOGGED_IN:
 				hiscoreEndpoint = HiscoreEndpoint.fromWorldTypes(client.getWorldType());
+				clientThread.invoke(this::syncBuffTeleports);
 				goalsHub.loggedIn();
 				goalsChanged();
 				// Logging in restarts the drain segment (OSRS wiki, "Temporary
@@ -1044,6 +1099,8 @@ public class CombatVitalsPlugin extends Plugin
 				skillingEvents.sceneLoading();
 				// The caves seen belong to the old scene; the new one's arrive as it loads.
 				gemstoneCrabWatcher.clearCaves();
+				// Likewise the pyramid's doors and urns: the new scene spawns them again.
+				pyramidPlunderMarks.clear();
 				break;
 			default:
 				break;
@@ -1085,6 +1142,11 @@ public class CombatVitalsPlugin extends Plugin
 		xpBadge = false;
 		productionInputs.forget();
 		agilityLaps.clear();
+		pyramidPlunder.clear();
+		buffTimers.clear();
+		buffSnapshot = Collections.emptyList();
+		buffVarbits.reset();
+		buffFreeze.reset();
 		inventoryNow = Collections.emptyMap();
 		inventoryLastTick = Collections.emptyMap();
 		idleBadge.clear();
@@ -1209,6 +1271,83 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			aggression.tick(at.getX(), at.getY(), at.getPlane(), client.getWorld());
 		}
+	}
+
+	/** Reads the home and minigame teleport cooldowns from the varps, or ends them when the setting is off. */
+	private void syncBuffTeleports()
+	{
+		if (!config.buffTimers() || client.getGameState() != GameState.LOGGED_IN)
+		{
+			buffTeleports.stop();
+			return;
+		}
+		buffTeleports.sync(client::getVarpValue, System.currentTimeMillis() / 1000, this::buffShown);
+	}
+
+	/** Whether a buff timer is switched on: the master switch and the timer's own. */
+	private boolean buffShown(BuffTimer timer)
+	{
+		return BuffToggle.shown(config, timer);
+	}
+
+	/** Ends the running timers whose switch has been turned off. */
+	private void dropHiddenBuffTimers()
+	{
+		for (BuffTimer timer : BuffTimer.values())
+		{
+			if (!buffShown(timer))
+			{
+				buffTimers.remove(timer);
+			}
+		}
+	}
+
+	/** The local player died: ends the timers the stock plugin ends on death. */
+	@Subscribe
+	public void onActorDeath(ActorDeath event)
+	{
+		if (event.getActor() == client.getLocalPlayer())
+		{
+			buffTimers.died();
+		}
+	}
+
+	/** The running buff timers as of the last game tick. Safe from the render thread. */
+	List<BuffTimers.Active> buffTimersSnapshot()
+	{
+		return buffSnapshot;
+	}
+
+	/** A chat line, for the timers the game only announces in chat. */
+	private void buffChatLine(String message)
+	{
+		if (!config.buffTimers())
+		{
+			return;
+		}
+
+		boolean purgingStaff = false;
+		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		if (worn != null)
+		{
+			final Item weapon = worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+			purgingStaff = weapon != null && weapon.getId() == ItemID.PURGING_STAFF;
+		}
+
+		buffChat.chat(message, client.getRealSkillLevel(Skill.MAGIC), client.getBoostedSkillLevel(Skill.MAGIC),
+			client.getVarbitValue(VarbitID.CA_TIER_STATUS_MASTER) == 2, purgingStaff, this::buffShown);
+		buffFreeze.chat(message, client.getTickCount(), this::buffShown);
+	}
+
+	/** A spot animation on the local player: bind, snare, entangle, and which ice spell froze them. */
+	@Subscribe
+	public void onGraphicChanged(GraphicChanged event)
+	{
+		if (!config.buffTimers() || event.getActor() != client.getLocalPlayer())
+		{
+			return;
+		}
+		buffFreeze.graphic(event.getActor().getGraphic(), client.getTickCount(), this::buffShown);
 	}
 
 	/** The countdown text, or null while the timer is idle. */
@@ -1380,6 +1519,12 @@ public class CombatVitalsPlugin extends Plugin
 		if (skill != Skill.OVERALL)
 		{
 			announceGoals(goalsHub.onStat(skill, event.getXp()));
+		}
+
+		// Fed through the login sync too: the sync sets the baseline, so the first real drop counts.
+		if (skill == Skill.THIEVING)
+		{
+			pyramidPlunder.thievingXp(event.getXp());
 		}
 
 		// The login sync is nobody's experience drop: seedBoosts takes the
@@ -1733,6 +1878,7 @@ public class CombatVitalsPlugin extends Plugin
 
 		final String message = Text.removeTags(event.getMessage());
 		forestryMarks.chat(message, this::forestryObjectName);
+		buffChatLine(message);
 		if (ActivityAlerts.isStunMessage(message))
 		{
 			activityAlerts.stunned();
@@ -1784,6 +1930,10 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			// A worn forestry basket or fish sack barrel, or a Smithing cape for the coal bag.
 			scanContainers();
+			// Unwielding the staff ends the Staff of the Dead protection.
+			final ItemContainer worn = event.getItemContainer();
+			final Item weapon = worn == null ? null : worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+			buffChat.weapon(weapon == null ? -1 : weapon.getId());
 			return;
 		}
 
@@ -1807,6 +1957,7 @@ public class CombatVitalsPlugin extends Plugin
 		}
 		inventoryNow = byId(ids, quantities);
 		agilityLaps.marksHeld(inventoryNow.getOrDefault(ItemID.GRACE, 0));
+		pyramidPlunder.inventory(inventoryNow, itemManager::getItemPrice);
 
 		final int caught = inventoryCatches.observe(ids, quantities);
 		if (caught != -1)
@@ -1860,6 +2011,7 @@ public class CombatVitalsPlugin extends Plugin
 			stove = event.getGameObject();
 		}
 		forestryMarks.objectSpawned(event.getGameObject(), event.getGameObject().getId());
+		pyramidPlunderMarks.objectSpawned(event.getGameObject(), event.getGameObject().getId());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryObject(event.getGameObject().getId());
 		if (kind != null)
 		{
@@ -1882,11 +2034,25 @@ public class CombatVitalsPlugin extends Plugin
 			stove = null;
 		}
 		forestryMarks.despawned(event.getGameObject());
+		pyramidPlunderMarks.despawned(event.getGameObject());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryObject(event.getGameObject().getId());
 		if (kind != null)
 		{
 			skillingEvents.forestryDespawned(kind, event.getGameObject(), client.getTickCount());
 		}
+	}
+
+	/** The Pyramid Plunder tomb doors are wall objects. */
+	@Subscribe
+	public void onWallObjectSpawned(WallObjectSpawned event)
+	{
+		pyramidPlunderMarks.objectSpawned(event.getWallObject(), event.getWallObject().getId());
+	}
+
+	@Subscribe
+	public void onWallObjectDespawned(WallObjectDespawned event)
+	{
+		pyramidPlunderMarks.despawned(event.getWallObject());
 	}
 
 	@Subscribe
@@ -1938,6 +2104,19 @@ public class CombatVitalsPlugin extends Plugin
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event)
 	{
+		if (event.getVarbitId() == Varbits.PYRAMID_PLUNDER_ROOM)
+		{
+			pyramidPlunder.setRoom(event.getValue());
+		}
+		else if (event.getVarbitId() == VarbitID.NTK_PLAYER_TIMER_COUNT)
+		{
+			log.debug("Pyramid Plunder timer varbit: {}", event.getValue());
+			pyramidPlunder.setElapsedTicks(event.getValue());
+		}
+		buffVarbits.changed(event.getVarbitId(), event.getVarpId(), event.getValue(), client.getTickCount(),
+			client::getVarbitValue, this::buffShown);
+		buffTeleports.changed(event.getVarbitId(), event.getVarpId(), event.getValue(),
+			System.currentTimeMillis() / 1000, this::buffShown);
 		if (event.getVarpId() != VarPlayerID.SA_ENERGY)
 		{
 			return;
@@ -1972,6 +2151,12 @@ public class CombatVitalsPlugin extends Plugin
 		if (spotPathing != null && client.getGameState() == GameState.LOGGED_IN)
 		{
 			spotPathing.despawned(event.getNpc());
+		}
+
+		if (config.buffTimers()
+			&& (event.getNpc().getId() == NpcID.VORKATH_SPAWN_QUEST || event.getNpc().getId() == NpcID.VORKATH_SPAWN))
+		{
+			buffFreeze.vorkathGone();
 		}
 
 		forestryMarks.despawned(event.getNpc());
@@ -2284,6 +2469,13 @@ public class CombatVitalsPlugin extends Plugin
 		tickIdleReset();
 		seedBoosts();
 		tickBoostTimer();
+		final Player buffPlayer = client.getLocalPlayer();
+		if (buffPlayer != null)
+		{
+			buffFreeze.tick(client.getTickCount(), buffPlayer.getWorldLocation());
+		}
+		buffTimers.tick();
+		buffSnapshot = buffTimers.active();
 		tickAlerts();
 		final String splashBroke = splashWatcher.tick();
 		final Boolean autoSplash = splashWatcher.takeAutoSwitch();
@@ -3085,7 +3277,7 @@ public class CombatVitalsPlugin extends Plugin
 			? Collections.emptyList() : containerRows(skill);
 		return builder
 			.gearText(skill == gearWarningSkill ? gearWarning(now) : null)
-			.inventoryFill(free < 0 ? -1 : InventoryFill.fraction(inventoryFilling, inventoryEmpty))
+			.inventoryFill(inventoryFill(skill, free))
 			.inventoryLabel(inventoryLabel(skill, free, containers))
 			.inventoryFree(free)
 			.containers(containers);
@@ -3118,6 +3310,20 @@ public class CombatVitalsPlugin extends Plugin
 	}
 
 	/**
+	 * The inventory line's bar: in a Pyramid Plunder run the time used up
+	 * (red in the last 30 seconds), otherwise how full the inventory is.
+	 */
+	private double inventoryFill(Skill skill, int free)
+	{
+		if (free < 0)
+		{
+			return -1;
+		}
+		final double plunder = skill == Skill.THIEVING ? pyramidPlunder.timerFill() : -1;
+		return plunder >= 0 ? plunder : InventoryFill.fraction(inventoryFilling, inventoryEmpty);
+	}
+
+	/**
 	 * The inventory line: for Agility its laps and marks, for a skill that
 	 * uses things up what is left ("14 left, done in ~25s"), otherwise the
 	 * free slots. Null with the line off or the inventory unread.
@@ -3128,7 +3334,9 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			return null;
 		}
-		final String own = skill == Skill.AGILITY ? agilityLaps.label() : productionInputs.label(skill, inventoryNow);
+		final String own = skill == Skill.AGILITY ? agilityLaps.label()
+			: skill == Skill.THIEVING && pyramidPlunder.active() ? pyramidPlunder.label()
+			: productionInputs.label(skill, inventoryNow);
 		return own != null ? own : ContainerRow.inventoryLabel(free, config.skillingInventoryCount(), containers,
 			config.skillingContainersAsInventory());
 	}

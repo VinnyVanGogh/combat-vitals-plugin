@@ -269,3 +269,46 @@ forestryLabels boolean
 forestryHighlightAll boolean
 # 2026-11-20: one-time clear of stale default-on Follow game volume (RUNELITE-481).
 followGameVolumeReset boolean
+# 2026-11-29: Pyramid Plunder highlights (RUNELITE-464).
+plunderHighlights boolean
+plunderDoors boolean
+plunderDoorColour Color
+plunderSpeartraps boolean
+plunderSpeartrapColour Color
+plunderContainerColour Color
+plunderUrnsFromRoom int
+plunderChestFromRoom int
+plunderSarcophagusFromRoom int
+# 2026-11-29: Timers & Buffs panel (RUNELITE-464).
+buffTimers boolean
+# 2026-11-29: per-timer switches for the buff timers (RUNELITE-464).
+buffShowTeleports boolean
+buffShowAntipoison boolean
+buffShowAntifire boolean
+buffShowStamina boolean
+buffShowOverload boolean
+buffShowLiquidAdrenaline boolean
+buffShowMenaphiteRemedy boolean
+buffShowSilkDressing boolean
+buffShowBlessedCrystalScarab boolean
+buffShowPrayerEnhance boolean
+buffShowGoading boolean
+buffShowPrayerRegeneration boolean
+buffShowDivine boolean
+buffShowCannon boolean
+buffShowMagicImbue boolean
+buffShowCharge boolean
+buffShowImbuedHeart boolean
+buffShowVengeance boolean
+buffShowHealGroup boolean
+buffShowTeleblock boolean
+buffShowFreezes boolean
+buffShowGodWarsAltar boolean
+buffShowStaffOfTheDead boolean
+buffShowDfsSpecial boolean
+buffShowArceuus boolean
+buffShowPickpocketStun boolean
+buffShowFarmersAffinity boolean
+buffShowSpellbookSwap boolean
+buffShowMoonlightPotion boolean
+buffShowSurgePotion boolean

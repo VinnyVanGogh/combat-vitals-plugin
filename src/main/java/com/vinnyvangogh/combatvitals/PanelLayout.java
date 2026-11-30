@@ -208,7 +208,19 @@ final class PanelLayout
 			Group.more("Forestry highlights", "forestryHighlights", "forestryHighlightColour", "highlightRisingRoots",
 				"highlightStrugglingSapling", "highlightFloweringBush", "highlightLeprechaun", "highlightPoachers",
 				"highlightPheasantControl", "highlightBeeHive", "highlightEnchantmentRitual", "highlightFriendlyEnt",
-				"forestryCorrectColour", "forestryLabels", "forestryHighlightAll"));
+				"forestryCorrectColour", "forestryLabels", "forestryHighlightAll"),
+			Group.more("Pyramid Plunder highlights", "plunderHighlights", "plunderDoors", "plunderDoorColour",
+				"plunderSpeartraps", "plunderSpeartrapColour", "plunderContainerColour", "plunderUrnsFromRoom",
+				"plunderChestFromRoom", "plunderSarcophagusFromRoom"),
+			new Group("Timers & buffs", "buffTimers"),
+			Group.more("Buff timers shown", "buffShowTeleports", "buffShowAntipoison", "buffShowAntifire",
+				"buffShowStamina", "buffShowOverload", "buffShowLiquidAdrenaline", "buffShowMenaphiteRemedy",
+				"buffShowSilkDressing", "buffShowBlessedCrystalScarab", "buffShowPrayerEnhance", "buffShowGoading",
+				"buffShowPrayerRegeneration", "buffShowDivine", "buffShowCannon", "buffShowMagicImbue",
+				"buffShowCharge", "buffShowImbuedHeart", "buffShowVengeance", "buffShowHealGroup",
+				"buffShowTeleblock", "buffShowFreezes", "buffShowGodWarsAltar", "buffShowStaffOfTheDead",
+				"buffShowDfsSpecial", "buffShowArceuus", "buffShowPickpocketStun", "buffShowFarmersAffinity",
+				"buffShowSpellbookSwap", "buffShowMoonlightPotion", "buffShowSurgePotion"));
 	}
 
 	private static List<Group> lookGroups()
