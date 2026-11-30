@@ -48,6 +48,4 @@ third-party notices in [NOTICE](../NOTICE)).
   [XP Goalz](https://runelite.net/plugin-hub/show/xp-goalz),
   [Goal Tracker](https://runelite.net/plugin-hub/show/goal-tracker),
   [Max Hit](https://runelite.net/plugin-hub/show/maxhitplugin),
-  RuneLite's built-in **NPC Aggression Timer**, and `PluginMessage` routing to
-  [Shortest Path](https://runelite.net/plugin-hub/show/shortest-path)
-  (`Skretzo`, BSD 2-Clause).
+  and RuneLite's built-in **NPC Aggression Timer**.
