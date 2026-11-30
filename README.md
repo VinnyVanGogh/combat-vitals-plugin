@@ -28,4 +28,9 @@ Setup, every setting and default, troubleshooting and build commands are in
 [docs/features.md](docs/features.md). Credits and licences are in
 [docs/credits.md](docs/credits.md).
 
+**Covers these plugins: replaces 45 plugins (30 Hub, 15 built-in, 33 partial);
+adds 18 features** at launch. The list is in
+[docs/features.md](docs/features.md#covers-these-plugins) and the code-checked
+inventory in [docs/inventory.md](docs/inventory.md).
+
 Licensed under the BSD 2-Clause License ([LICENSE](LICENSE)).

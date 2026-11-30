@@ -24,6 +24,12 @@ full list.
 
 ## Covers these plugins
 
+**Replaces 45 plugins (30 Hub, 15 built-in, 33 partial); adds 18 features** at
+launch, counting the two open launch pull requests (#81 side-pillar sources and
+presets, #78 live cards). On `main` today it is 41 plugins (27 Hub, 14 built-in,
+30 partial) and 17 features. Every plugin and feature, checked against the
+code, is in [inventory.md](inventory.md).
+
 Everything runs in one matching style, and plays nicely if you keep any of these
 enabled alongside it.
 
