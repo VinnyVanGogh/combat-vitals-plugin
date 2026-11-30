@@ -24,6 +24,12 @@ full list.
 
 ## Covers these plugins
 
+**Replaces 45 plugins (30 Hub, 15 built-in, 33 partial); adds 18 features** at
+launch, counting the two open launch pull requests (#81 side-pillar sources and
+presets, #78 live cards). On `main` today it is 41 plugins (27 Hub, 14 built-in,
+30 partial) and 17 features. Every plugin and feature, checked against the
+code, is in [inventory.md](inventory.md).
+
 Everything runs in one matching style, and plays nicely if you keep any of these
 enabled alongside it.
 
@@ -118,7 +124,14 @@ enabled alongside it.
 - **Fishing:** icons for every fish the clicked method can land (higher-level
   fish dimmed or hidden), a `Needs: ...` flash when you click a spot without the
   right tool, bait or level, and a marker for the nearest active spot of the same
-  kind with an optional **Shortest Path** route (*Next spot path*).
+  kind with an optional **Shortest Path** route (*Next spot path*). **After
+  1.2.0:** the marker and the Shortest Path route are replaced by the game's own
+  hint arrow (*Next spot arrow*, on by default), pointing at the nearest fishing
+  spot of the same kind, tree or rock of the kind you were working when yours
+  moves or runs out, or from `Point to next spot` on the fishing, woodcutting or
+  mining badge's right-click menu. It comes down when you click it or start
+  working it, walk more than *Arrow distance* tiles away (15 by default), change
+  activity or log out, and never replaces an arrow a quest or clue has set.
 - **Inventory fill:** a green-to-red bar (`Inv 26/28 free`). Tools, bait, worn
   gear and stackables hold their slot without counting as filling.
 - **Containers (coming in 1.2.0):** rows for a log or forestry basket, fish or

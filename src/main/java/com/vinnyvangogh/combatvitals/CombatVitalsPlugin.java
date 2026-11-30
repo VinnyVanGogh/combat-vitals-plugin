@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.BooleanSupplier;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.swing.SwingUtilities;
@@ -48,12 +47,16 @@ import net.runelite.api.SpritePixels;
 import net.runelite.api.WorldType;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
+import net.runelite.api.events.WallObjectDespawned;
+import net.runelite.api.events.WallObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.InteractingChanged;
@@ -69,10 +72,12 @@ import net.runelite.client.ui.overlay.OverlayMenuEntry;
 import net.runelite.api.events.OverheadTextChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.Varbits;
 import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
@@ -87,10 +92,10 @@ import net.runelite.client.config.ConfigItemDescriptor;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.Notification;
 import net.runelite.client.config.RuneLiteConfig;
-import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.game.FishingSpot;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.hiscore.HiscoreEndpoint;
@@ -164,6 +169,10 @@ public class CombatVitalsPlugin extends Plugin
 	@Inject
 	private NPCManager npcManager;
 
+	/** Item prices, for the Pyramid Plunder loot tally. */
+	@Inject
+	private ItemManager itemManager;
+
 	@Inject
 	private SkillIconManager skillIconManager;
 
@@ -190,9 +199,6 @@ public class CombatVitalsPlugin extends Plugin
 
 	@Inject
 	private Notifier notifier;
-
-	@Inject
-	private EventBus eventBus;
 
 	@Inject
 	private ChatMessageManager chatMessageManager;
@@ -288,10 +294,20 @@ public class CombatVitalsPlugin extends Plugin
 	private boolean developerMode;
 
 	@Inject
-	private NextSpotOverlay nextSpotOverlay;
+	private ForestryHighlightOverlay forestryHighlightOverlay;
 
 	@Inject
-	private ForestryHighlightOverlay forestryHighlightOverlay;
+	private PyramidPlunderOverlay pyramidPlunderOverlay;
+
+	@Inject
+	private BuffTimersOverlay buffTimersOverlay;
+
+	/** The running buff timers as of the last game tick, for the overlay on the render thread. */
+	private volatile List<BuffTimers.Active> buffSnapshot = Collections.emptyList();
+
+	/** The Pyramid Plunder doors, traps and containers on the scene, for the highlight overlay. Client thread only. */
+	@Getter
+	private final PyramidPlunderMarks pyramidPlunderMarks = new PyramidPlunderMarks();
 
 	/** The Forestry event parts on the scene, for the highlight overlay. Client thread only. */
 	@Getter
@@ -340,19 +356,37 @@ public class CombatVitalsPlugin extends Plugin
 	/** A repaint of the Goals page is already queued on the Swing thread. */
 	private final AtomicBoolean goalsRepaintQueued = new AtomicBoolean();
 
-	/** Finds the next fishing spot and paths to or highlights it. Client thread only; null until started. */
+	/** Finds the next fishing spot and points the hint arrow at it. Client thread only; null until started. */
 	private SpotPathing spotPathing;
+
+	/** The hint arrow this plugin sets, and the only one it ever clears. Client thread only; null until started. */
+	private NextSpotArrow nextSpotArrow;
 
 	/** The bundled fishing spot locations, read once at start-up. */
 	private List<NextFishingSpot.Spot> knownSpots = Collections.emptyList();
 
-	/**
-	 * The next fishing spot to mark, until the player fishes again. Marked
-	 * whether or not it also went to Shortest Path, which drops its own path
-	 * once the player is within its finish distance (5 tiles by default).
-	 */
-	@Getter
-	private volatile NextFishingSpot.Spot nextSpot;
+	/** Loaded trees and rocks the player can chop or mine, by tile, kept from spawn and despawn events. */
+	private final Map<WorldPoint, WorkableObject> workableObjects = new HashMap<>();
+
+	/** The tree or rock being worked: what the next one has to match. Null when none. */
+	private WorkableObject workedObject;
+	private WorldPoint workedAt;
+
+	/** The skill the arrow is pointing for, so another skill's badge takes it down. */
+	private Skill arrowSkill;
+
+	/** A loaded tree or rock: its skill and its name, so "Oak tree" is followed by another oak. */
+	private static final class WorkableObject
+	{
+		private final Skill skill;
+		private final String name;
+
+		private WorkableObject(Skill skill, String name)
+		{
+			this.skill = skill;
+			this.name = name;
+		}
+	}
 
 	/** Where the overlay drew the skilling badge in the latest frame, or null. */
 	private volatile Rectangle badgeBounds;
@@ -435,6 +469,7 @@ public class CombatVitalsPlugin extends Plugin
 	private final ProductionInputs productionInputs = new ProductionInputs();
 
 	private final AgilityLaps agilityLaps = new AgilityLaps();
+	private final PyramidPlunder pyramidPlunder = new PyramidPlunder();
 
 	/** The inventory as item id to quantity: now, and as it stood at the end of the last tick. */
 	private Map<Integer, Integer> inventoryNow = Collections.emptyMap();
@@ -472,6 +507,18 @@ public class CombatVitalsPlugin extends Plugin
 	private final SkillingSession session = new SkillingSession();
 	/** The same gains, never reset by an activity change or Reset session: the Total next to This session. Cleared at logout. */
 	private final SkillingSession totalSession = new SkillingSession();
+	/** Time trained, XP and actions across logins: the All time row. Kept in the account's profile config. */
+	private final AllTime allTime = new AllTime();
+	/** The skill the sidebar's Skilling card stays on after the work stops, until the user clears it. */
+	private final LiveCardHold cardHold = new LiveCardHold();
+	/** The profile's All time numbers were read ({@link #keepAllTime}); false again at logout. */
+	private boolean allTimeLoaded;
+	private long allTimeSavedAt;
+
+	/** The profile config key All time is kept under. */
+	static final String ALL_TIME_KEY = "allTimeStats";
+	/** How often changed All time numbers are written to the profile. */
+	private static final long ALL_TIME_SAVE_MILLIS = 30_000;
 
 	/** Status Bars as last read, refreshed each tick for the pillar overlay. */
 	private volatile SidePillars.StatusBars statusBars = SidePillars.StatusBars.OFF;
@@ -479,6 +526,13 @@ public class CombatVitalsPlugin extends Plugin
 	private final InventoryCatches inventoryCatches = new InventoryCatches();
 	private final BoostTracker boosts = new BoostTracker();
 	private final BoostTimer boostTimer = new BoostTimer();
+
+	/** Timers & Buffs parity: running timers, and the varbit rules that start and end them. */
+	private final BuffTimers buffTimers = new BuffTimers();
+	private final BuffVarbits buffVarbits = new BuffVarbits(buffTimers);
+	private final BuffChat buffChat = new BuffChat(buffTimers);
+	private final BuffTeleports buffTeleports = new BuffTeleports(buffTimers);
+	private final BuffFreeze buffFreeze = new BuffFreeze(buffTimers);
 
 	/** Boost levels are seeded from the client once, for a plugin enabled mid-session. */
 	private boolean boostsSeeded;
@@ -549,8 +603,9 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.add(overheadOverlay);
 		overlayManager.add(skillingBadgeOverlay);
 		overlayManager.add(pillarOverlay);
-		overlayManager.add(nextSpotOverlay);
 		overlayManager.add(forestryHighlightOverlay);
+		overlayManager.add(pyramidPlunderOverlay);
+		overlayManager.add(buffTimersOverlay);
 		overlayManager.add(aggressionOverlay);
 		overlayManager.add(aggressionAreaOverlay);
 		overlayManager.add(gameHealthBarOverlay);
@@ -563,11 +618,10 @@ public class CombatVitalsPlugin extends Plugin
 		voiceLines = VoiceLines.load();
 		mouseManager.registerMouseListener(backOnClick);
 		keyManager.registerKeyListener(backOnKey);
-		final ShortestPathBridge bridge = new ShortestPathBridge(
-			() -> pluginManager.getPlugins(),
-			p -> pluginManager.isPluginEnabled((Plugin) p),
-			ShortestPathBridge.clientThreadEventPoster(clientThread::invoke, eventBus::post));
-		spotPathing = new SpotPathing(() -> VitalsHalves.fishingSpotPath(config),router(bridge, config::fishingSpotShortestPath));
+		nextSpotArrow = new NextSpotArrow(hintArrow(), () -> VitalsHalves.nextSpotArrow(config),
+			config::nextSpotArrowDistance);
+		spotPathing = new SpotPathing(() -> VitalsHalves.nextSpotArrow(config), nextSpotArrow);
+		workableObjects.clear();
 
 		stockPlugin = findPlugin(STOCK_PLUGIN_NAME);
 		statusBarsPlugin = findPlugin(STATUS_BARS_NAME);
@@ -601,6 +655,7 @@ public class CombatVitalsPlugin extends Plugin
 		if (startedLoggedIn)
 		{
 			clientThread.invoke(this::postUpdateNotes);
+			clientThread.invoke(this::syncBuffTeleports);
 		}
 	}
 
@@ -762,8 +817,10 @@ public class CombatVitalsPlugin extends Plugin
 		overlayManager.remove(overheadOverlay);
 		overlayManager.remove(skillingBadgeOverlay);
 		overlayManager.remove(pillarOverlay);
-		overlayManager.remove(nextSpotOverlay);
 		overlayManager.remove(forestryHighlightOverlay);
+		overlayManager.remove(pyramidPlunderOverlay);
+		overlayManager.remove(buffTimersOverlay);
+		pyramidPlunderMarks.clear();
 		forestryMarks.clear();
 		overlayManager.remove(aggressionOverlay);
 		overlayManager.remove(aggressionAreaOverlay);
@@ -810,8 +867,7 @@ public class CombatVitalsPlugin extends Plugin
 		opponent = null;
 		combat.clear();
 		clearSkilling();
-		session.clear();
-		totalSession.clear();
+		endLogin();
 		stockPlugin = null;
 		badgeBounds = null;
 		statusBarsPlugin = null;
@@ -871,6 +927,22 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			clientThread.invoke(this::replayUpdateNotes);
 		}
+		if ("buffTimers".equals(event.getKey()))
+		{
+			if (!config.buffTimers())
+			{
+				clientThread.invoke(buffFreeze::stop);
+			}
+			clientThread.invoke(this::syncBuffTeleports);
+		}
+		else if (event.getKey() != null && event.getKey().startsWith("buffShow"))
+		{
+			clientThread.invoke(() ->
+			{
+				dropHiddenBuffTimers();
+				syncBuffTeleports();
+			});
+		}
 		splashOverlay.showMode(config.splashMode());
 		if ("splashMode".equals(event.getKey()) && !autoSwitching)
 		{
@@ -878,9 +950,26 @@ public class CombatVitalsPlugin extends Plugin
 		}
 		if (config.skillingSessionReset())
 		{
-			session.reset();
-			agilityLaps.clear();
+			// On the client thread, where the tick reads the session.
+			clientThread.invoke(() ->
+			{
+				session.reset();
+				agilityLaps.clear();
+			});
 			configManager.setConfiguration(CombatVitalsConfig.GROUP, "skillingSessionReset", false);
+		}
+		if (config.liveCardClear())
+		{
+			// The Live cards' right-click Clear: the session is zeroed and the Skilling card lets go of its skill.
+			// On the client thread, where the tick reads all of these.
+			clientThread.invoke(() ->
+			{
+				cardHold.clear();
+				idleBadge.clear();
+				session.reset();
+				agilityLaps.clear();
+			});
+			configManager.setConfiguration(CombatVitalsConfig.GROUP, LiveSection.CLEAR_KEY, false);
 		}
 		final VitalsSidePanel panel = sidePanel;
 		if (panel == null)
@@ -905,28 +994,46 @@ public class CombatVitalsPlugin extends Plugin
 		SwingUtilities.invokeLater(panel::refresh);
 	}
 
-	/** Shortest Path as the pather sees it: unavailable while the user has it switched off here. */
-	private static SpotPathing.Router router(ShortestPathBridge bridge, BooleanSupplier wanted)
+	/** The game's hint arrow, as {@link NextSpotArrow} drives it. */
+	private NextSpotArrow.Pointer hintArrow()
 	{
-		return new SpotPathing.Router()
+		return new NextSpotArrow.Pointer()
 		{
 			@Override
-			public boolean available()
+			public boolean hasArrow()
 			{
-				return wanted.getAsBoolean() && bridge.availability() == ShortestPathBridge.Availability.AVAILABLE;
+				return client.hasHintArrow();
 			}
 
 			@Override
-			public boolean route(NextFishingSpot.Spot spot)
+			public boolean showing(NextSpotArrow.Target target)
 			{
-				final WorldPoint target = new WorldPoint(spot.getX(), spot.getY(), spot.getPlane());
-				return bridge.route(target) == ShortestPathBridge.RouteOutcome.SENT;
+				if (target.npc() != null)
+				{
+					return client.getHintArrowNpc() == target.npc();
+				}
+				final WorldPoint at = client.getHintArrowPoint();
+				return at != null && at.getX() == target.x() && at.getY() == target.y()
+					&& at.getPlane() == target.plane();
 			}
 
 			@Override
-			public void clear()
+			public void show(NextSpotArrow.Target target)
 			{
-				bridge.clear();
+				if (target.npc() != null)
+				{
+					client.setHintArrow((NPC) target.npc());
+				}
+				else
+				{
+					client.setHintArrow(new WorldPoint(target.x(), target.y(), target.plane()));
+				}
+			}
+
+			@Override
+			public void hide()
+			{
+				client.clearHintArrow();
 			}
 		};
 	}
@@ -934,10 +1041,16 @@ public class CombatVitalsPlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
+		if (event.getGameState() == GameState.LOADING)
+		{
+			// The scene is rebuilt: its objects spawn again.
+			workableObjects.clear();
+		}
 		switch (event.getGameState())
 		{
 			case LOGGED_IN:
 				hiscoreEndpoint = HiscoreEndpoint.fromWorldTypes(client.getWorldType());
+				clientThread.invoke(this::syncBuffTeleports);
 				goalsHub.loggedIn();
 				goalsChanged();
 				// Logging in restarts the drain segment (OSRS wiki, "Temporary
@@ -953,8 +1066,7 @@ public class CombatVitalsPlugin extends Plugin
 				break;
 			case LOGIN_SCREEN:
 				// Logging out ends the session's counts; a hop does not.
-				session.clear();
-				totalSession.clear();
+				endLogin();
 				sessionActivity.clear();
 				goalsHub.loggedOut();
 				goalsChanged();
@@ -993,6 +1105,8 @@ public class CombatVitalsPlugin extends Plugin
 				skillingEvents.sceneLoading();
 				// The caves seen belong to the old scene; the new one's arrive as it loads.
 				gemstoneCrabWatcher.clearCaves();
+				// Likewise the pyramid's doors and urns: the new scene spawns them again.
+				pyramidPlunderMarks.clear();
 				break;
 			default:
 				break;
@@ -1034,6 +1148,11 @@ public class CombatVitalsPlugin extends Plugin
 		xpBadge = false;
 		productionInputs.forget();
 		agilityLaps.clear();
+		pyramidPlunder.clear();
+		buffTimers.clear();
+		buffSnapshot = Collections.emptyList();
+		buffVarbits.reset();
+		buffFreeze.reset();
 		inventoryNow = Collections.emptyMap();
 		inventoryLastTick = Collections.emptyMap();
 		idleBadge.clear();
@@ -1055,7 +1174,13 @@ public class CombatVitalsPlugin extends Plugin
 		inventoryEmpty = -1;
 		coinPouches = 0;
 		lastPosition = null;
-		nextSpot = null;
+		if (spotPathing != null)
+		{
+			spotPathing.cancel();
+		}
+		workedObject = null;
+		workedAt = null;
+		arrowSkill = null;
 	}
 
 	@Subscribe
@@ -1152,6 +1277,83 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			aggression.tick(at.getX(), at.getY(), at.getPlane(), client.getWorld());
 		}
+	}
+
+	/** Reads the home and minigame teleport cooldowns from the varps, or ends them when the setting is off. */
+	private void syncBuffTeleports()
+	{
+		if (!config.buffTimers() || client.getGameState() != GameState.LOGGED_IN)
+		{
+			buffTeleports.stop();
+			return;
+		}
+		buffTeleports.sync(client::getVarpValue, System.currentTimeMillis() / 1000, this::buffShown);
+	}
+
+	/** Whether a buff timer is switched on: the master switch and the timer's own. */
+	private boolean buffShown(BuffTimer timer)
+	{
+		return BuffToggle.shown(config, timer);
+	}
+
+	/** Ends the running timers whose switch has been turned off. */
+	private void dropHiddenBuffTimers()
+	{
+		for (BuffTimer timer : BuffTimer.values())
+		{
+			if (!buffShown(timer))
+			{
+				buffTimers.remove(timer);
+			}
+		}
+	}
+
+	/** The local player died: ends the timers the stock plugin ends on death. */
+	@Subscribe
+	public void onActorDeath(ActorDeath event)
+	{
+		if (event.getActor() == client.getLocalPlayer())
+		{
+			buffTimers.died();
+		}
+	}
+
+	/** The running buff timers as of the last game tick. Safe from the render thread. */
+	List<BuffTimers.Active> buffTimersSnapshot()
+	{
+		return buffSnapshot;
+	}
+
+	/** A chat line, for the timers the game only announces in chat. */
+	private void buffChatLine(String message)
+	{
+		if (!config.buffTimers())
+		{
+			return;
+		}
+
+		boolean purgingStaff = false;
+		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		if (worn != null)
+		{
+			final Item weapon = worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+			purgingStaff = weapon != null && weapon.getId() == ItemID.PURGING_STAFF;
+		}
+
+		buffChat.chat(message, client.getRealSkillLevel(Skill.MAGIC), client.getBoostedSkillLevel(Skill.MAGIC),
+			client.getVarbitValue(VarbitID.CA_TIER_STATUS_MASTER) == 2, purgingStaff, this::buffShown);
+		buffFreeze.chat(message, client.getTickCount(), this::buffShown);
+	}
+
+	/** A spot animation on the local player: bind, snare, entangle, and which ice spell froze them. */
+	@Subscribe
+	public void onGraphicChanged(GraphicChanged event)
+	{
+		if (!config.buffTimers() || event.getActor() != client.getLocalPlayer())
+		{
+			return;
+		}
+		buffFreeze.graphic(event.getActor().getGraphic(), client.getTickCount(), this::buffShown);
 	}
 
 	/** The countdown text, or null while the timer is idle. */
@@ -1280,7 +1482,7 @@ public class CombatVitalsPlugin extends Plugin
 		if (trained == Skill.FISHING && spotPathing != null)
 		{
 			spotPathing.fishingOn(FishingSpot.findSpot(skillingTarget.getId()), skilling.method(), skillingTarget);
-			nextSpot = null;
+			arrowSkill = Skill.FISHING;
 		}
 	}
 
@@ -1323,6 +1525,12 @@ public class CombatVitalsPlugin extends Plugin
 		if (skill != Skill.OVERALL)
 		{
 			announceGoals(goalsHub.onStat(skill, event.getXp()));
+		}
+
+		// Fed through the login sync too: the sync sets the baseline, so the first real drop counts.
+		if (skill == Skill.THIEVING)
+		{
+			pyramidPlunder.thievingXp(event.getXp());
 		}
 
 		// The login sync is nobody's experience drop: seedBoosts takes the
@@ -1576,6 +1784,18 @@ public class CombatVitalsPlugin extends Plugin
 		final int size = Math.max(composition.getSizeX(), composition.getSizeY());
 		objectSpot = at;
 		objectSpotSize = size;
+
+		// Clicking the arrow's target takes the arrow down; a tree or rock clicked becomes what "next" must match.
+		if (nextSpotArrow != null && nextSpotArrow.targetsTile(at.getX(), at.getY(), at.getPlane()))
+		{
+			spotPathing.cancel();
+		}
+		final WorkableObject clicked = workableObjects.get(at);
+		if (clicked != null && clicked.skill == skill)
+		{
+			workedObject = clicked;
+			workedAt = at;
+		}
 		objectSkilling.clicked(skill, at.getX(), at.getY(), at.getPlane(), size, size, client.getTickCount());
 	}
 
@@ -1665,6 +1885,7 @@ public class CombatVitalsPlugin extends Plugin
 		final String message = Text.removeTags(event.getMessage());
 		pillarController.chat(message);
 		forestryMarks.chat(message, this::forestryObjectName);
+		buffChatLine(message);
 		if (ActivityAlerts.isStunMessage(message))
 		{
 			activityAlerts.stunned();
@@ -1716,6 +1937,10 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			// A worn forestry basket or fish sack barrel, or a Smithing cape for the coal bag.
 			scanContainers();
+			// Unwielding the staff ends the Staff of the Dead protection.
+			final ItemContainer worn = event.getItemContainer();
+			final Item weapon = worn == null ? null : worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+			buffChat.weapon(weapon == null ? -1 : weapon.getId());
 			return;
 		}
 
@@ -1739,6 +1964,7 @@ public class CombatVitalsPlugin extends Plugin
 		}
 		inventoryNow = byId(ids, quantities);
 		agilityLaps.marksHeld(inventoryNow.getOrDefault(ItemID.GRACE, 0));
+		pyramidPlunder.inventory(inventoryNow, itemManager::getItemPrice);
 
 		final int caught = inventoryCatches.observe(ids, quantities);
 		if (caught != -1)
@@ -1782,11 +2008,17 @@ public class CombatVitalsPlugin extends Plugin
 	public void onGameObjectSpawned(GameObjectSpawned event)
 	{
 		gemstoneCrabWatcher.caveSpawned(event.getGameObject());
+		final WorkableObject workable = workable(event.getGameObject().getId());
+		if (workable != null)
+		{
+			workableObjects.put(event.getGameObject().getWorldLocation(), workable);
+		}
 		if (PumpChecks.isStove(event.getGameObject().getId()))
 		{
 			stove = event.getGameObject();
 		}
 		forestryMarks.objectSpawned(event.getGameObject(), event.getGameObject().getId());
+		pyramidPlunderMarks.objectSpawned(event.getGameObject(), event.getGameObject().getId());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryObject(event.getGameObject().getId());
 		if (kind != null)
 		{
@@ -1799,16 +2031,35 @@ public class CombatVitalsPlugin extends Plugin
 	public void onGameObjectDespawned(GameObjectDespawned event)
 	{
 		gemstoneCrabWatcher.caveDespawned(event.getGameObject());
+		final WorldPoint gone = event.getGameObject().getWorldLocation();
+		if (workableObjects.remove(gone) != null)
+		{
+			objectGone(gone);
+		}
 		if (event.getGameObject() == stove)
 		{
 			stove = null;
 		}
 		forestryMarks.despawned(event.getGameObject());
+		pyramidPlunderMarks.despawned(event.getGameObject());
 		final SkillingEvents.Forestry kind = SkillingEvents.forestryObject(event.getGameObject().getId());
 		if (kind != null)
 		{
 			skillingEvents.forestryDespawned(kind, event.getGameObject(), client.getTickCount());
 		}
+	}
+
+	/** The Pyramid Plunder tomb doors are wall objects. */
+	@Subscribe
+	public void onWallObjectSpawned(WallObjectSpawned event)
+	{
+		pyramidPlunderMarks.objectSpawned(event.getWallObject(), event.getWallObject().getId());
+	}
+
+	@Subscribe
+	public void onWallObjectDespawned(WallObjectDespawned event)
+	{
+		pyramidPlunderMarks.despawned(event.getWallObject());
 	}
 
 	@Subscribe
@@ -1860,6 +2111,19 @@ public class CombatVitalsPlugin extends Plugin
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event)
 	{
+		if (event.getVarbitId() == Varbits.PYRAMID_PLUNDER_ROOM)
+		{
+			pyramidPlunder.setRoom(event.getValue());
+		}
+		else if (event.getVarbitId() == VarbitID.NTK_PLAYER_TIMER_COUNT)
+		{
+			log.debug("Pyramid Plunder timer varbit: {}", event.getValue());
+			pyramidPlunder.setElapsedTicks(event.getValue());
+		}
+		buffVarbits.changed(event.getVarbitId(), event.getVarpId(), event.getValue(), client.getTickCount(),
+			client::getVarbitValue, this::buffShown);
+		buffTeleports.changed(event.getVarbitId(), event.getVarpId(), event.getValue(),
+			System.currentTimeMillis() / 1000, this::buffShown);
 		if (event.getVarpId() != VarPlayerID.SA_ENERGY)
 		{
 			return;
@@ -1894,6 +2158,12 @@ public class CombatVitalsPlugin extends Plugin
 		if (spotPathing != null && client.getGameState() == GameState.LOGGED_IN)
 		{
 			spotPathing.despawned(event.getNpc());
+		}
+
+		if (config.buffTimers()
+			&& (event.getNpc().getId() == NpcID.VORKATH_SPAWN_QUEST || event.getNpc().getId() == NpcID.VORKATH_SPAWN))
+		{
+			buffFreeze.vorkathGone();
 		}
 
 		forestryMarks.despawned(event.getNpc());
@@ -2202,8 +2472,17 @@ public class CombatVitalsPlugin extends Plugin
 		stepSkillingObject();
 		expireSkillingTarget();
 		stepXpSkilling();
+		keepAllTime();
+		tickIdleReset();
 		seedBoosts();
 		tickBoostTimer();
+		final Player buffPlayer = client.getLocalPlayer();
+		if (buffPlayer != null)
+		{
+			buffFreeze.tick(client.getTickCount(), buffPlayer.getWorldLocation());
+		}
+		buffTimers.tick();
+		buffSnapshot = buffTimers.active();
 		tickAlerts();
 		pillarController.tick(getReadout(), getSkillingReadout() != null);
 		final String splashBroke = splashWatcher.tick();
@@ -2249,6 +2528,8 @@ public class CombatVitalsPlugin extends Plugin
 		readout = VitalsHalves.combat(config) ? buildReadout() : null;
 		selfReadout = VitalsHalves.combat(config) ? buildSelfReadout() : null;
 		skillingReadout = VitalsHalves.skilling(config) ? buildSkillingReadout() : null;
+		// Followed every tick, not only while the sidebar is open, so the card knows its skill when it is opened.
+		cardHold.seen(skillingReadout == null ? null : skillingReadout.getSkill());
 		publishLive();
 	}
 
@@ -2307,7 +2588,17 @@ public class CombatVitalsPlugin extends Plugin
 			VitalsHalves.combat(config) ? liveCombat(now) : null,
 			VitalsHalves.skilling(config) ? liveSkilling(now) : null,
 			LiveVitals.session(session, now, this::skillColour),
-			LiveVitals.session(totalSession, now, this::skillColour));
+			LiveVitals.session(totalSession, now, this::skillColour))
+			.withOverall(java.util.Collections.singletonList(LiveVitals.allTime(allTime.overall(totalSession))));
+	}
+
+	/** This session, Total and All time rows for the skills of one card. */
+	private java.util.List<LiveVitals.Period> livePeriods(Skill[] skills, AllTime.Stats all, long now)
+	{
+		final java.util.List<LiveVitals.Period> rows = new java.util.ArrayList<>(
+			LiveVitals.periods(session, totalSession, skills, now));
+		rows.add(LiveVitals.allTime(all));
+		return rows;
 	}
 
 	/** Every skill a fight trains, Hitpoints included, by the game's names: the Combat card's goal skills. */
@@ -2317,12 +2608,23 @@ public class CombatVitalsPlugin extends Plugin
 	/** The badge's readout for the Skilling card, with the skill's small icon for its title. */
 	private LiveVitals.Skilling liveSkilling(long now)
 	{
-		final SkillingReadout r = skillingReadout;
-		return LiveVitals.skilling(r, r == null ? null : skillIconManager.getSkillImage(r.getSkill(), true),
-			r == null ? java.util.Collections.emptyList()
-				: goalsHub.book().skillLines(r.getSkill().getName(), now / 1000))
-			.withPeriods(r == null ? java.util.Collections.emptyList()
-				: LiveVitals.periods(session, totalSession, new Skill[]{r.getSkill()}, now));
+		SkillingReadout r = skillingReadout;
+		final boolean working = r != null && !r.isIdle();
+		final Skill held = cardHold.held(this::skillShown);
+		if (r == null && held != null)
+		{
+			// The badge is gone, the card is not: it stays on the skill, marked Paused, until the user clears it.
+			r = baseReadout(held, now).idle(true).build();
+		}
+		if (r == null)
+		{
+			return LiveVitals.skilling(null);
+		}
+		final Skill[] skills = {r.getSkill()};
+		return LiveVitals.skilling(r, skillIconManager.getSkillImage(r.getSkill(), true),
+			goalsHub.book().skillGoals(r.getSkill().getName(), now / 1000))
+			.withPeriods(livePeriods(skills, allTime.skill(r.getSkill(), totalSession), now))
+			.withTimers(CardTimers.of(session, skills, now, working, config.sessionIdleResetMinutes()));
 	}
 
 	/** Your vitals, the target as the overhead readout has it, and the combat skill gained in last. */
@@ -2342,8 +2644,9 @@ public class CombatVitalsPlugin extends Plugin
 			LiveVitals.target(target, config.percentageDecimals()),
 			skill == null ? null : LiveVitals.training(skill, xp, skillColour(skill)),
 			skill == null ? null : LiveVitals.trainingRate(xp, session.xpPerHour(skill, now)))
-			.with(goalsHub.book().skillLines(combatGoalNames(), now / 1000),
-				LiveVitals.periods(session, totalSession, LiveVitals.COMBAT_SKILLS, now));
+			.with(goalsHub.book().skillGoals(combatGoalNames(), now / 1000),
+				livePeriods(LiveVitals.COMBAT_SKILLS, allTime.combat(totalSession), now))
+			.withTimers(CardTimers.of(session, LiveVitals.COMBAT_SKILLS, now, true, config.sessionIdleResetMinutes()));
 	}
 
 	private static java.util.List<String> combatGoalNames()
@@ -2373,6 +2676,66 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			containerDialog = message;
 			containerContents.message(message, client.getTickCount());
+		}
+	}
+
+	/**
+	 * All time: read from the profile once it is known after a login, grown every tick, and written back when it
+	 * changed (at most every {@link #ALL_TIME_SAVE_MILLIS}), so a crash loses seconds, not hours.
+	 */
+	private void keepAllTime()
+	{
+		if (client.getGameState() != GameState.LOGGED_IN || configManager.getRSProfileKey() == null)
+		{
+			return;
+		}
+		final long now = System.currentTimeMillis();
+		if (!allTimeLoaded)
+		{
+			allTime.load(configManager.getRSProfileConfiguration(CombatVitalsConfig.GROUP, ALL_TIME_KEY, String.class));
+			allTimeLoaded = true;
+			allTimeSavedAt = now;
+		}
+		allTime.tick(now, totalSession);
+		if (allTime.isDirty() && now - allTimeSavedAt >= ALL_TIME_SAVE_MILLIS)
+		{
+			writeAllTime(now);
+		}
+	}
+
+	private void writeAllTime(long now)
+	{
+		configManager.setRSProfileConfiguration(CombatVitalsConfig.GROUP, ALL_TIME_KEY, allTime.save(totalSession));
+		allTime.saved();
+		allTimeSavedAt = now;
+	}
+
+	/**
+	 * A login ends (logout or shutdown): its gains join All time, which is written, and the session totals clear.
+	 * Nothing is written for a profile that was never read, so a short-lived login cannot blank the stored numbers.
+	 */
+	private void endLogin()
+	{
+		if (allTimeLoaded && configManager.getRSProfileKey() != null)
+		{
+			allTime.commit(totalSession);
+			totalSession.clear();
+			writeAllTime(System.currentTimeMillis());
+		}
+		allTime.clear();
+		allTimeLoaded = false;
+		cardHold.clear();
+		session.clear();
+		totalSession.clear();
+	}
+
+	/** With "Reset session after idle" set, a session with no gain for that long resets itself; Total and All time stay. */
+	private void tickIdleReset()
+	{
+		if (CardTimers.resetDue(session, Skill.values(), System.currentTimeMillis(), config.sessionIdleResetMinutes()))
+		{
+			session.reset();
+			agilityLaps.clear();
 		}
 	}
 
@@ -2425,7 +2788,94 @@ public class CombatVitalsPlugin extends Plugin
 			return;
 		}
 		spotPathing.tick(this::pickSpot, CombatVitalsPlugin::spotTile);
-		nextSpot = VitalsHalves.fishingSpotPath(config) == FishingSpotPath.OFF ? null : spotPathing.target();
+
+		final Player self = client.getLocalPlayer();
+		if (self == null)
+		{
+			return;
+		}
+		// Another skill's badge coming up is a change of activity. The badge going (walking off) is not:
+		// the arrow is for that walk.
+		final SkillingReadout badge = skillingReadout;
+		if (nextSpotArrow.active() && badge != null && arrowSkill != null && badge.getSkill() != arrowSkill)
+		{
+			spotPathing.cancel();
+		}
+		final WorldPoint at = self.getWorldLocation();
+		nextSpotArrow.tick(at.getX(), at.getY(), at.getPlane());
+	}
+
+	/** A loaded tree or rock the player can chop or mine, or null for any other object. */
+	private WorkableObject workable(int id)
+	{
+		final ObjectComposition composition = objectDefinition(id);
+		if (composition == null || composition.getActions() == null)
+		{
+			return null;
+		}
+		for (String action : composition.getActions())
+		{
+			final Skill skill = SkillingActions.forOption(action, composition.getName());
+			if (skill == Skill.WOODCUTTING || skill == Skill.MINING)
+			{
+				return new WorkableObject(skill, composition.getName());
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The tree or rock being worked went (the tree fell, the rock emptied):
+	 * point at the nearest one of the same kind. Another tile's despawn, or
+	 * the next one's being taken by someone else, is handled the same way.
+	 */
+	private void objectGone(WorldPoint tile)
+	{
+		if (nextSpotArrow == null || !nextSpotArrow.enabled())
+		{
+			return;
+		}
+		final boolean worked = workedAt != null && workedAt.equals(tile) && objectSkilling.started();
+		if (worked || nextSpotArrow.targetsTile(tile.getX(), tile.getY(), tile.getPlane()))
+		{
+			pointAtNextObject();
+		}
+	}
+
+	/** Points the arrow at the nearest tree or rock of the kind being worked, other than the one worked. */
+	private void pointAtNextObject()
+	{
+		final Player self = client.getLocalPlayer();
+		final WorldView view = client.getTopLevelWorldView();
+		final WorkableObject worked = workedObject;
+		if (worked == null || workedAt == null || self == null || view == null || view.isInstance())
+		{
+			return;
+		}
+
+		final List<NextObjectSpot.Candidate> candidates = new ArrayList<>();
+		for (Map.Entry<WorldPoint, WorkableObject> entry : workableObjects.entrySet())
+		{
+			final WorkableObject object = entry.getValue();
+			if (object.skill == worked.skill && object.name.equals(worked.name))
+			{
+				final WorldPoint tile = entry.getKey();
+				candidates.add(new NextObjectSpot.Candidate(tile.getX(), tile.getY(), tile.getPlane()));
+			}
+		}
+
+		final WorldPoint at = self.getWorldLocation();
+		final NextObjectSpot.Candidate next = NextObjectSpot.nearest(candidates, at.getX(), at.getY(), at.getPlane(),
+			workedAt.getX(), workedAt.getY(), workedAt.getPlane());
+		if (next == null)
+		{
+			log.debug("No next {} found", worked.name);
+			return;
+		}
+		if (nextSpotArrow.point(NextSpotArrow.Target.tile(next.x(), next.y(), next.plane())))
+		{
+			arrowSkill = worked.skill;
+		}
 	}
 
 	/** Where a spot NPC stands: spots move by relocating, the same NPC on a new tile. */
@@ -2471,9 +2921,9 @@ public class CombatVitalsPlugin extends Plugin
 	}
 
 	/**
-	 * Right-clicking the fishing badge offers "Path to next spot". The entry
-	 * is the plugin's own, added only over the badge; no game entry is
-	 * changed or removed.
+	 * Right-clicking the fishing, woodcutting or mining badge offers "Point to
+	 * next spot". The entry is the plugin's own, added only over the badge; no
+	 * game entry is changed or removed.
 	 */
 	@Subscribe
 	public void onMenuOpened(MenuOpened event)
@@ -2484,8 +2934,12 @@ public class CombatVitalsPlugin extends Plugin
 		final Rectangle bounds = config.skillingPosition() == BadgePosition.FIXED && skillingBadgeOverlay != null
 			? skillingBadgeOverlay.getBounds()
 			: badgeBounds;
-		if (spotPathing == null || VitalsHalves.fishingSpotPath(config) == FishingSpotPath.OFF || badge == null
-			|| badge.getSkill() != Skill.FISHING || bounds == null)
+		if (spotPathing == null || !VitalsHalves.nextSpotArrow(config) || badge == null || bounds == null)
+		{
+			return;
+		}
+		final Skill skill = badge.getSkill();
+		if (skill != Skill.FISHING && skill != Skill.WOODCUTTING && skill != Skill.MINING)
 		{
 			return;
 		}
@@ -2497,10 +2951,20 @@ public class CombatVitalsPlugin extends Plugin
 		}
 
 		client.getMenu().createMenuEntry(-1)
-			.setOption("Path to next spot")
-			.setTarget(ColorUtil.wrapWithColorTag("Fishing", SkillColours.of(Skill.FISHING)))
+			.setOption("Point to next spot")
+			.setTarget(ColorUtil.wrapWithColorTag(skill.getName(), SkillColours.of(skill)))
 			.setType(MenuAction.RUNELITE)
-			.onClick(e -> spotPathing.requested());
+			.onClick(e ->
+			{
+				if (skill == Skill.FISHING)
+				{
+					spotPathing.requested();
+				}
+				else
+				{
+					pointAtNextObject();
+				}
+			});
 	}
 
 	/** Called by the overlay once per frame with where it drew the badge, or null. */
@@ -2533,6 +2997,8 @@ public class CombatVitalsPlugin extends Plugin
 			case ENGAGE:
 				endXpBadge();
 				skillingTarget = null;
+				// Swinging at a tree or rock: the arrow has done its job.
+				spotPathing.cancel();
 				skilling.engage(objectSkilling.skill());
 				objectBadge = true;
 				startTraining();
@@ -2819,7 +3285,7 @@ public class CombatVitalsPlugin extends Plugin
 			? Collections.emptyList() : containerRows(skill);
 		return builder
 			.gearText(skill == gearWarningSkill ? gearWarning(now) : null)
-			.inventoryFill(free < 0 ? -1 : InventoryFill.fraction(inventoryFilling, inventoryEmpty))
+			.inventoryFill(inventoryFill(skill, free))
 			.inventoryLabel(inventoryLabel(skill, free, containers))
 			.inventoryFree(free)
 			.containers(containers);
@@ -2852,6 +3318,20 @@ public class CombatVitalsPlugin extends Plugin
 	}
 
 	/**
+	 * The inventory line's bar: in a Pyramid Plunder run the time used up
+	 * (red in the last 30 seconds), otherwise how full the inventory is.
+	 */
+	private double inventoryFill(Skill skill, int free)
+	{
+		if (free < 0)
+		{
+			return -1;
+		}
+		final double plunder = skill == Skill.THIEVING ? pyramidPlunder.timerFill() : -1;
+		return plunder >= 0 ? plunder : InventoryFill.fraction(inventoryFilling, inventoryEmpty);
+	}
+
+	/**
 	 * The inventory line: for Agility its laps and marks, for a skill that
 	 * uses things up what is left ("14 left, done in ~25s"), otherwise the
 	 * free slots. Null with the line off or the inventory unread.
@@ -2862,7 +3342,9 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			return null;
 		}
-		final String own = skill == Skill.AGILITY ? agilityLaps.label() : productionInputs.label(skill, inventoryNow);
+		final String own = skill == Skill.AGILITY ? agilityLaps.label()
+			: skill == Skill.THIEVING && pyramidPlunder.active() ? pyramidPlunder.label()
+			: productionInputs.label(skill, inventoryNow);
 		return own != null ? own : ContainerRow.inventoryLabel(free, config.skillingInventoryCount(), containers,
 			config.skillingContainersAsInventory());
 	}

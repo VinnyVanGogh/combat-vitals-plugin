@@ -238,8 +238,8 @@ sidebar's **Skilling** tab and appear inline in RuneLite's configuration list.
 | Boosts *(More)* | Notify on boost drop | Off | Send a RuneLite notification when the active skill's boost drops or expires |
 | Once you stop | Once idle | Show for a while | *Off* (hide immediately), *Show for a while* (`Not fishing` header for *Idle badge for (s)*), or *Until next activity* |
 | Once you stop | Idle badge for (s) | 60 | Seconds (`1–600`) the idle badge stays up when *Once idle* is *Show for a while* |
-| Next fishing spot *(More)* | Next spot path | Off | *Off*, *On spot move*, or *Right-click only* (`Path to next spot` on the badge): outlines the nearest catchable spot of the same kind, draws a line from you, and shows an edge arrow when off screen |
-| Next fishing spot *(More)* | Next spot: Shortest Path | On | Also send the next fishing spot to the **Shortest Path** plugin via `PluginMessage` when installed and enabled |
+| Next spot arrow *(More)* | Next spot arrow | On | Point the game's hint arrow at the nearest fishing spot, tree or rock of the kind you were working, when yours moves or runs out, or from the badge's right-click `Point to next spot`. Comes down when you click it or start working it, walk too far away, change activity or log out. Never replaces a quest or clue arrow |
+| Next spot arrow *(More)* | Arrow distance | 15 | Tiles you can walk from the next spot, once you have been near it, before the arrow comes down |
 | More skills *(More)* | Herblore | On | Show the badge while cleaning herbs, making potions, or crushing |
 | More skills *(More)* | Cooking | On | Show the badge while cooking, with raw food left |
 | More skills *(More)* | Fletching | On | Show the badge while fletching, with logs, shafts, or bows left |
@@ -395,10 +395,9 @@ sidebar.
   *Make-X finished*) in one of the two plugins to avoid duplicate pings. Keep
   RuneLite's **Woodcutting** plugin on if you still use Redwood sector
   highlights, tree respawn timers, or Leprechaun's luck.
-- **Shortest Path:** optional `PluginMessage` integration when *Next spot:
-  Shortest Path* is enabled; this plugin also draws its own tile outline, line,
-  and off-screen arrow because Shortest Path clears paths within its default
-  5-tile finish distance.
+- **Hint arrows:** *Next spot arrow* uses the game's single hint arrow. It never
+  replaces an arrow a quest, clue or another plugin has already set, and it only
+  clears an arrow it set itself.
 
 ---
 
