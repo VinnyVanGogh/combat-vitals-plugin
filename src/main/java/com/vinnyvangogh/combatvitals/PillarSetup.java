@@ -29,6 +29,22 @@ final class PillarSetup
 		return index == 0 ? first : second;
 	}
 
+	/** Whether any shown part is the target's health. */
+	boolean showsTargetHealth()
+	{
+		return first == PillarSource.TARGET_HP || (split != PillarSplit.OFF && second == PillarSource.TARGET_HP);
+	}
+
+	/**
+	 * What part {@code index} really shows. Default with nothing of its own to draw,
+	 * while the other side shows target health, is the player's hitpoints.
+	 */
+	PillarSource resolve(int index, boolean defaultHasPillar, boolean otherShowsTarget)
+	{
+		final PillarSource source = source(index);
+		return source == PillarSource.DEFAULT && !defaultHasPillar && otherShowsTarget ? PillarSource.HITPOINTS : source;
+	}
+
 	/** Whether anything here draws without the default pillar's mode being on. */
 	boolean anyCustom()
 	{

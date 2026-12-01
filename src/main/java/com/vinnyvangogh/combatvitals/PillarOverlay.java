@@ -115,10 +115,12 @@ class PillarOverlay extends Overlay
 		PillarValues.Settings settings, long now)
 	{
 		final Rectangle[] parts = setup.getSplit().split(box);
+		final boolean otherShowsTarget = KIND_COMBAT.equals(legacyKind.get(side.other()))
+			|| controller.setup(side.other()).showsTargetHealth();
 		for (int i = 0; i < parts.length; i++)
 		{
 			final int slot = side.ordinal() * 2 + i;
-			final PillarSource source = setup.source(i);
+			final PillarSource source = setup.resolve(i, legacy.get(side) != null, otherShowsTarget);
 			final Pillar pillar;
 			final String kind;
 			if (source == PillarSource.DEFAULT)
