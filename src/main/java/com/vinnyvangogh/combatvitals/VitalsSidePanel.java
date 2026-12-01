@@ -8,7 +8,6 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -937,29 +936,10 @@ final class VitalsSidePanel extends PluginPanel
 		return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 	}
 
-	/** The sidebar icon: a small health bar over a skilling bar, drawn rather than shipped. */
+	/** The sidebar icon: the shipped {@code icon.png} (48x48), scaled to the 16x16 the toolbar draws. */
 	static BufferedImage icon()
 	{
-		final BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = image.createGraphics();
-		try
-		{
-			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-			g.setColor(new Color(30, 30, 30));
-			g.fillRect(1, 3, 14, 4);
-			g.fillRect(1, 9, 14, 4);
-			g.setColor(new Color(60, 200, 60));
-			g.fillRect(2, 4, 9, 2);
-			g.setColor(new Color(200, 50, 50));
-			g.fillRect(11, 4, 3, 2);
-			g.setColor(new Color(80, 160, 230));
-			g.fillRect(2, 10, 6, 2);
-		}
-		finally
-		{
-			g.dispose();
-		}
-		return image;
+		return ImageUtil.resizeImage(ImageUtil.loadImageResource(VitalsSidePanel.class, "icon.png"), 16, 16);
 	}
 
 	/**
