@@ -11,8 +11,8 @@ import org.junit.Test;
 
 /**
  * The inventory pillar with an open log basket or fish barrel carried: one
- * bar out of the container's capacity plus 28, the container filling first
- * in its own colour and the inventory on top (Board, 2026-11-14). Anything
+ * colour fills to 28, then the container's colour goes over it from the
+ * bottom, never both part-filled (Board, 2026-11-30). Anything
  * unknown, closed or switched off is today's inventory-only bar exactly.
  */
 public class InventoryPillarTest
@@ -58,33 +58,54 @@ public class InventoryPillarTest
 		return InventoryPillar.of(readout(empty, rows), config, null);
 	}
 
-	@Test
-	public void combinedFillIsOutOfCapacityPlus28()
+	private static void assertFills(String at, int inventory, int basket, double first, double second)
 	{
-		final int[] baskets = {0, 14, 28};
-		final int[] frees = {1, 27, 28};
-		for (int inBasket : baskets)
+		final InventoryPillar.Fills f = InventoryPillar.fills(inventory, basket, SkillingContainer.BASKET_CAPACITY);
+		assertEquals(at + " first", first, f.first, 1e-9);
+		assertEquals(at + " second", second, f.second, 1e-9);
+	}
+
+	@Test
+	public void oneColourFillsTo28ThenTheSecondGoesOverIt()
+	{
+		assertFills("empty", 0, 0, 0, 0);
+		assertFills("half", 14, 0, 0.5, 0);
+		assertFills("full inventory", 28, 0, 1, 0);
+		assertFills("full inventory, some basket", 28, 7, 1, 0.25);
+		assertFills("full inventory, full basket", 28, 28, 1, 1);
+	}
+
+	@Test
+	public void theTwoColoursAreNeverBothPartFilled()
+	{
+		for (int inventory = 0; inventory <= 28; inventory++)
 		{
-			for (int empty : frees)
+			for (int basket = 0; basket <= 28; basket++)
 			{
-				final Pillar p = pillar(empty, Collections.singletonList(basket(inBasket, true)), ON);
-				final double total = SkillingContainer.BASKET_CAPACITY + InventoryFill.SLOTS;
-				final String at = "basket " + inBasket + ", " + empty + " free";
-				assertEquals(at, inBasket / total, p.getBaseFraction(), 1e-9);
-				assertEquals(at, (inBasket + InventoryFill.SLOTS - empty) / total, p.getFraction(), 1e-9);
-				assertEquals(at, 56, p.getDivisions());
-				assertEquals(at, Integer.toString(SkillingContainer.BASKET_CAPACITY - inBasket + empty), p.getNumber());
+				final InventoryPillar.Fills f = InventoryPillar.fills(inventory, basket, 28);
+				assertTrue(inventory + "/" + basket, f.second == 0 || f.first == 1);
 			}
 		}
 	}
 
 	@Test
-	public void theBoardsCaseReads55Free()
+	public void theSecondColourIsOverTheFirstOnThePillar()
+	{
+		final Pillar p = pillar(0, Collections.singletonList(basket(14, true)), ON);
+		assertEquals(1, p.getFraction(), 0);
+		assertEquals(0.5, p.getBaseFraction(), 1e-9);
+		assertEquals(VIOLET, p.getBaseColour());
+		assertEquals(28, p.getDivisions());
+		final Pillar half = pillar(14, Collections.singletonList(basket(0, true)), ON);
+		assertEquals(0.5, half.getFraction(), 1e-9);
+		assertEquals(0, half.getBaseFraction(), 0);
+	}
+
+	@Test
+	public void theNumberStillCountsTheContainerToo()
 	{
 		final Pillar p = pillar(27, Collections.singletonList(basket(0, true)), ON);
 		assertEquals("55", p.getNumber());
-		assertEquals(0, p.getBaseFraction(), 0);
-		assertEquals(1 / 56.0, p.getFraction(), 1e-9);
 	}
 
 	@Test
@@ -103,11 +124,10 @@ public class InventoryPillarTest
 	}
 
 	@Test
-	public void theContainerSitsBelowInItsOwnColourAndTheInventoryOnTop()
+	public void theContainerColourIsItsOwnAndTheFillRampsWithTheFirst()
 	{
 		final Pillar p = pillar(20, Collections.singletonList(basket(14, true)), ON);
 		assertEquals(VIOLET, p.getBaseColour());
-		assertTrue("the inventory fills above the container", p.getFraction() > p.getBaseFraction());
 		assertEquals(InventoryFill.colour(p.getFraction(), ON.healthFullColour(), ON.healthMidColour(),
 			ON.healthLowColour()), p.getColour());
 	}

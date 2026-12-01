@@ -22,6 +22,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.game.SpriteManager;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -44,6 +45,7 @@ class PillarController
 	private final ClientThread clientThread;
 	private final ItemManager itemManager;
 	private final SkillIconManager skillIconManager;
+	private final SpriteManager spriteManager;
 	private final CombatVitalsConfig config;
 	private final ConfigManager configManager;
 	private final ScheduledExecutorService executor;
@@ -57,18 +59,20 @@ class PillarController
 	private int blowpipeDarts = -1;
 	private int blowpipeScales = -1;
 	private String lastAuto;
+	private BufferedImage specIcon;
 
 	private volatile PillarSnapshot snapshot = PillarSnapshot.builder().build();
 
 	@Inject
 	PillarController(Client client, ClientThread clientThread, ItemManager itemManager,
-		SkillIconManager skillIconManager, CombatVitalsConfig config, ConfigManager configManager,
-		ScheduledExecutorService executor, SplashWatcher splashWatcher, Gson gson)
+		SkillIconManager skillIconManager, SpriteManager spriteManager, CombatVitalsConfig config,
+		ConfigManager configManager, ScheduledExecutorService executor, SplashWatcher splashWatcher, Gson gson)
 	{
 		this.client = client;
 		this.clientThread = clientThread;
 		this.itemManager = itemManager;
 		this.skillIconManager = skillIconManager;
+		this.spriteManager = spriteManager;
 		this.config = config;
 		this.configManager = configManager;
 		this.executor = executor;
@@ -538,8 +542,14 @@ class PillarController
 					case STAMINA:
 						return skillIconManager.getSkillImage(Skill.AGILITY, true);
 					case AMMO:
-					case SPEC:
 						return skillIconManager.getSkillImage(Skill.RANGED, true);
+					case SPEC:
+						// The special attack orb's crossed swords, not the Ranged bow the ammo pillar wears.
+						if (specIcon == null)
+						{
+							specIcon = spriteManager.getSprite(PillarIcons.specialSprite(), 0);
+						}
+						return specIcon;
 					case RUNES:
 					case CASTS:
 						return skillIconManager.getSkillImage(Skill.MAGIC, true);

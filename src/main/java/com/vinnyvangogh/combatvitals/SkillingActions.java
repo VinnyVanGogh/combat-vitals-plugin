@@ -41,6 +41,8 @@ final class SkillingActions
 		BY_ACTION.put("mine", Skill.MINING);
 		BY_ACTION.put("chop down", Skill.WOODCUTTING);
 		BY_ACTION.put("chop", Skill.WOODCUTTING);
+		// Redwood trees say "Cut", not "Chop down".
+		BY_ACTION.put("cut", Skill.WOODCUTTING);
 		BY_ACTION.put("steal-from", Skill.THIEVING);
 		BY_ACTION.put("craft-rune", Skill.RUNECRAFT);
 	}

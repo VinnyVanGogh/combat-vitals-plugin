@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import net.runelite.api.gameval.SpriteID;
 
 /**
  * The inventory pillar's icon: a small brown backpack, drawn here rather
@@ -24,6 +25,22 @@ final class PillarIcons
 
 	private PillarIcons()
 	{
+	}
+
+	/**
+	 * The special attack pillar's sprite: the minimap orb's crossed swords.
+	 * Every other pillar wears a skill icon, so the ammo pillar (Ranged) and
+	 * this one never share a picture.
+	 */
+	static int specialSprite()
+	{
+		return SpriteID.OrbIcon.SPECIAL;
+	}
+
+	/** The sprite a source draws instead of a skill icon, or -1 for the skill's own. */
+	static int spriteFor(PillarSource source)
+	{
+		return source == PillarSource.SPEC ? specialSprite() : -1;
 	}
 
 	static synchronized BufferedImage backpack()

@@ -366,27 +366,13 @@ public class CombatVitalsPlugin extends Plugin
 	private List<NextFishingSpot.Spot> knownSpots = Collections.emptyList();
 
 	/** Loaded trees and rocks the player can chop or mine, by tile, kept from spawn and despawn events. */
-	private final Map<WorldPoint, WorkableObject> workableObjects = new HashMap<>();
+	private final WorkableObjects workableObjects = new WorkableObjects();
 
 	/** The tree or rock being worked: what the next one has to match. Null when none. */
-	private WorkableObject workedObject;
-	private WorldPoint workedAt;
+	private WorkableObjects.Entry workedObject;
 
 	/** The skill the arrow is pointing for, so another skill's badge takes it down. */
 	private Skill arrowSkill;
-
-	/** A loaded tree or rock: its skill and its name, so "Oak tree" is followed by another oak. */
-	private static final class WorkableObject
-	{
-		private final Skill skill;
-		private final String name;
-
-		private WorkableObject(Skill skill, String name)
-		{
-			this.skill = skill;
-			this.name = name;
-		}
-	}
 
 	/** Where the overlay drew the skilling badge in the latest frame, or null. */
 	private volatile Rectangle badgeBounds;
@@ -1179,7 +1165,6 @@ public class CombatVitalsPlugin extends Plugin
 			spotPathing.cancel();
 		}
 		workedObject = null;
-		workedAt = null;
 		arrowSkill = null;
 	}
 
@@ -1790,11 +1775,11 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			spotPathing.cancel();
 		}
-		final WorkableObject clicked = workableObjects.get(at);
-		if (clicked != null && clicked.skill == skill)
+		// Whichever tile of a multi-tile tree was clicked finds the tree.
+		final WorkableObjects.Entry clicked = workableObjects.at(at.getX(), at.getY(), at.getPlane());
+		if (clicked != null && clicked.kind().skill() == skill)
 		{
 			workedObject = clicked;
-			workedAt = at;
 		}
 		objectSkilling.clicked(skill, at.getX(), at.getY(), at.getPlane(), size, size, client.getTickCount());
 	}
@@ -2008,10 +1993,13 @@ public class CombatVitalsPlugin extends Plugin
 	public void onGameObjectSpawned(GameObjectSpawned event)
 	{
 		gemstoneCrabWatcher.caveSpawned(event.getGameObject());
-		final WorkableObject workable = workable(event.getGameObject().getId());
-		if (workable != null)
+		final WorkableObjects.Kind workable = workable(event.getGameObject().getId());
+		final WorldView sceneView = client.getTopLevelWorldView();
+		if (workable != null && sceneView != null)
 		{
-			workableObjects.put(event.getGameObject().getWorldLocation(), workable);
+			final WorldPoint min = objectMin(sceneView, event.getGameObject());
+			final WorldPoint max = objectMax(sceneView, event.getGameObject());
+			workableObjects.add(workable, min.getX(), min.getY(), max.getX(), max.getY(), min.getPlane());
 		}
 		if (PumpChecks.isStove(event.getGameObject().getId()))
 		{
@@ -2031,10 +2019,17 @@ public class CombatVitalsPlugin extends Plugin
 	public void onGameObjectDespawned(GameObjectDespawned event)
 	{
 		gemstoneCrabWatcher.caveDespawned(event.getGameObject());
-		final WorldPoint gone = event.getGameObject().getWorldLocation();
-		if (workableObjects.remove(gone) != null)
+		final WorldView sceneView = client.getTopLevelWorldView();
+		if (sceneView != null)
 		{
-			objectGone(gone);
+			final WorldPoint min = objectMin(sceneView, event.getGameObject());
+			final WorldPoint max = objectMax(sceneView, event.getGameObject());
+			final WorkableObjects.Entry gone = workableObjects.remove(min.getX(), min.getY(), max.getX(), max.getY(),
+				min.getPlane());
+			if (gone != null)
+			{
+				objectGone(gone);
+			}
 		}
 		if (event.getGameObject() == stove)
 		{
@@ -2806,37 +2801,53 @@ public class CombatVitalsPlugin extends Plugin
 	}
 
 	/** A loaded tree or rock the player can chop or mine, or null for any other object. */
-	private WorkableObject workable(int id)
+	private WorkableObjects.Kind workable(int id)
 	{
-		final ObjectComposition composition = objectDefinition(id);
-		if (composition == null || composition.getActions() == null)
+		return WorkableObjects.kindOf(id, new WorkableObjects.Definitions()
 		{
-			return null;
-		}
-		for (String action : composition.getActions())
-		{
-			final Skill skill = SkillingActions.forOption(action, composition.getName());
-			if (skill == Skill.WOODCUTTING || skill == Skill.MINING)
+			@Override
+			public String name(int objectId)
 			{
-				return new WorkableObject(skill, composition.getName());
+				final ObjectComposition composition = objectDefinition(objectId);
+				return composition == null ? null : composition.getName();
 			}
-		}
-		return null;
+
+			@Override
+			public String[] actions(int objectId)
+			{
+				final ObjectComposition composition = objectDefinition(objectId);
+				return composition == null ? null : composition.getActions();
+			}
+		});
+	}
+
+	/** An object's south-west scene tile, as a world tile. */
+	private static WorldPoint objectMin(WorldView view, net.runelite.api.GameObject object)
+	{
+		final net.runelite.api.Point min = object.getSceneMinLocation();
+		return WorldPoint.fromScene(view, min.getX(), min.getY(), object.getPlane());
+	}
+
+	/** An object's north-east scene tile, as a world tile. */
+	private static WorldPoint objectMax(WorldView view, net.runelite.api.GameObject object)
+	{
+		final net.runelite.api.Point max = object.getSceneMaxLocation();
+		return WorldPoint.fromScene(view, max.getX(), max.getY(), object.getPlane());
 	}
 
 	/**
 	 * The tree or rock being worked went (the tree fell, the rock emptied):
-	 * point at the nearest one of the same kind. Another tile's despawn, or
+	 * point at the nearest one of the same kind. Another tree's despawn, or
 	 * the next one's being taken by someone else, is handled the same way.
 	 */
-	private void objectGone(WorldPoint tile)
+	private void objectGone(WorkableObjects.Entry gone)
 	{
 		if (nextSpotArrow == null || !nextSpotArrow.enabled())
 		{
 			return;
 		}
-		final boolean worked = workedAt != null && workedAt.equals(tile) && objectSkilling.started();
-		if (worked || nextSpotArrow.targetsTile(tile.getX(), tile.getY(), tile.getPlane()))
+		final boolean worked = workedObject == gone && objectSkilling.started();
+		if (worked || nextSpotArrow.targetsTile(gone.x(), gone.y(), gone.plane()))
 		{
 			pointAtNextObject();
 		}
@@ -2847,34 +2858,20 @@ public class CombatVitalsPlugin extends Plugin
 	{
 		final Player self = client.getLocalPlayer();
 		final WorldView view = client.getTopLevelWorldView();
-		final WorkableObject worked = workedObject;
-		if (worked == null || workedAt == null || self == null || view == null || view.isInstance())
+		final WorkableObjects.Entry worked = workedObject;
+		if (worked == null || self == null || view == null || view.isInstance())
 		{
 			return;
-		}
-
-		final List<NextObjectSpot.Candidate> candidates = new ArrayList<>();
-		for (Map.Entry<WorldPoint, WorkableObject> entry : workableObjects.entrySet())
-		{
-			final WorkableObject object = entry.getValue();
-			if (object.skill == worked.skill && object.name.equals(worked.name))
-			{
-				final WorldPoint tile = entry.getKey();
-				candidates.add(new NextObjectSpot.Candidate(tile.getX(), tile.getY(), tile.getPlane()));
-			}
 		}
 
 		final WorldPoint at = self.getWorldLocation();
-		final NextObjectSpot.Candidate next = NextObjectSpot.nearest(candidates, at.getX(), at.getY(), at.getPlane(),
-			workedAt.getX(), workedAt.getY(), workedAt.getPlane());
-		if (next == null)
+		if (workableObjects.pointAtNext(worked, at.getX(), at.getY(), at.getPlane(), nextSpotArrow))
 		{
-			log.debug("No next {} found", worked.name);
-			return;
+			arrowSkill = worked.kind().skill();
 		}
-		if (nextSpotArrow.point(NextSpotArrow.Target.tile(next.x(), next.y(), next.plane())))
+		else
 		{
-			arrowSkill = worked.skill;
+			log.debug("No next {} found", worked.kind().name());
 		}
 	}
 
@@ -2939,7 +2936,7 @@ public class CombatVitalsPlugin extends Plugin
 			return;
 		}
 		final Skill skill = badge.getSkill();
-		if (skill != Skill.FISHING && skill != Skill.WOODCUTTING && skill != Skill.MINING)
+		if (!WorkableObjects.offersNextSpot(skill))
 		{
 			return;
 		}

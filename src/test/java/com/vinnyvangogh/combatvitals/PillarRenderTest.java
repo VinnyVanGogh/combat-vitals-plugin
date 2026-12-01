@@ -166,9 +166,12 @@ public class PillarRenderTest
 		assertTrue(new File(OUT, name).isFile());
 	}
 
-	/** Basket 14 of 28 and 18 slots used: the bottom quarter violet, the next third the inventory's colour. */
+	/**
+	 * Basket 14 and 18 slots used is 4 past 28: the inventory's colour fills the whole bar and the basket's
+	 * violet goes over its bottom seventh, never both part-filled.
+	 */
 	@Test
-	public void theBasketFillsBelowTheInventory()
+	public void theBasketColourGoesOverTheFullInventoryColour()
 	{
 		for (PillarStyle style : PillarStyle.values())
 		{
@@ -176,15 +179,26 @@ public class PillarRenderTest
 			final BufferedImage image = render(pillar, style, PillarLabels.NONE);
 			final int x = BOX.x + BOX.width / 2;
 			final int bottom = BOX.y + BOX.height - 2;
-			final int basketTop = bottom - (int) (BOX.height * 14 / 56.0);
-			final int fillTop = bottom - (int) (BOX.height * 32 / 56.0);
-			final Color low = new Color(image.getRGB(x, bottom - 8), true);
-			final Color high = new Color(image.getRGB(x, (basketTop + fillTop) / 2), true);
+			final int violetTop = bottom - (int) (BOX.height * 4 / 28.0);
+			final Color low = new Color(image.getRGB(x, bottom - 4), true);
+			final Color high = new Color(image.getRGB(x, (violetTop + BOX.y) / 2 + 4), true);
 			assertTrue(style + ": basket violet at the bottom, was " + low, low.getBlue() > low.getGreen() + 40);
-			assertTrue(style + ": inventory above it, was " + high, high.getBlue() < high.getGreen());
-			final Color empty = new Color(image.getRGB(x, fillTop - 20), true);
-			assertTrue(style + ": empty above the fill, was " + empty,
-				Math.max(empty.getRed(), Math.max(empty.getGreen(), empty.getBlue())) < 60);
+			assertTrue(style + ": inventory colour above it, was " + high, high.getBlue() < high.getGreen() + 40);
+			assertTrue(style + ": and not violet, was " + high, high.getBlue() <= low.getBlue());
+		}
+	}
+
+	/** Under 28 only the inventory's colour fills: no violet anywhere. */
+	@Test
+	public void underTwentyEightTheBasketColourIsNotDrawn()
+	{
+		for (PillarStyle style : PillarStyle.values())
+		{
+			final BufferedImage image = render(withBasket(6, 14), style, PillarLabels.NONE);
+			final int x = BOX.x + BOX.width / 2;
+			final int bottom = BOX.y + BOX.height - 2;
+			final Color low = new Color(image.getRGB(x, bottom - 4), true);
+			assertTrue(style + ": inventory colour at the bottom, was " + low, low.getBlue() < low.getGreen() + 40);
 		}
 	}
 
