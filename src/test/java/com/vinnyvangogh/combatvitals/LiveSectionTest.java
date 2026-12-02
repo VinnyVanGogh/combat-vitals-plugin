@@ -56,15 +56,23 @@ public class LiveSectionTest
 	public void theCombatCardHasASplashingModeSwitchOnTheSettingsOwnKey()
 	{
 		live(new LiveVitals(true, fighting(), LiveVitals.skilling(null), SESSION));
+		// Splashing mode off: the Live tab does not show the switch at all.
+		assertTrue(SwingDriver.onEdt(() -> ui.all(javax.swing.JCheckBox.class).stream()
+			.noneMatch(b -> "live-splash-mode".equals(b.getName()) && b.isVisible())));
+		SwingDriver.onEdt(() ->
+		{
+			store.set(LiveSection.SPLASH_KEY, true);
+			panel.refresh();
+			ui.layout(WIDTH);
+		});
 		final javax.swing.JCheckBox box = SwingDriver.onEdt(() ->
 			ui.find(javax.swing.JCheckBox.class, b -> "live-splash-mode".equals(b.getName()), "the Splashing switch"));
-		assertFalse(box.isSelected());
-		SwingDriver.onEdt(() -> ui.click(box));
 		assertTrue(box.isSelected());
-		assertEquals(Boolean.TRUE, store.get(LiveSection.SPLASH_KEY, Boolean.class));
 		SwingDriver.onEdt(() -> ui.click(box));
 		assertFalse(box.isSelected());
 		assertEquals(Boolean.FALSE, store.get(LiveSection.SPLASH_KEY, Boolean.class));
+		SwingDriver.onEdt(() -> panel.refresh());
+		assertFalse(box.isVisible());
 	}
 
 	private void live(LiveVitals v)
@@ -273,7 +281,8 @@ public class LiveSectionTest
 					}
 					right = edges;
 				}
-				assertTrue(v + ": expected the three period rows on screen, saw " + rows, rows == 3);
+				// The xp / time / xp/h heading plus the three period rows.
+				assertTrue(v + ": expected the heading and three period rows on screen, saw " + rows, rows == 4);
 			});
 		}
 	}

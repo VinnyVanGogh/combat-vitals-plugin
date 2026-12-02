@@ -139,7 +139,7 @@ final class MaxHitPage extends VitalsSidePanel.Column
 		inputs.add(use);
 		inputs.add(labelled("Style", style));
 		inputs.add(labelled("Attack level", attackLevel));
-		inputs.add(labelled("Strength / damage level", strengthLevel));
+		inputs.add(labelled("Strength level", strengthLevel));
 		inputs.add(labelled("Prayer", prayer));
 		inputs.add(labelled("Stance", stance));
 		inputs.add(labelled("Void", voidSet));

@@ -64,8 +64,8 @@ final class VitalsSidePanel extends PluginPanel
 	}
 
 	static final String OVERLAYS = "Overlays";
-	static final String SHOW_ALL = "Show every overlay";
-	static final String HIDE_ALL = "Hide every overlay";
+	static final String SHOW_ALL = "Show all";
+	static final String HIDE_ALL = "Hide all";
 	static final String SESSION = "Session";
 	static final String RESET_SESSION = "Reset session";
 	static final String TITLE = "Combat & Skilling Vitals";

@@ -402,7 +402,10 @@ final class LiveSection extends VitalsSidePanel.Column
 	void refresh()
 	{
 		setOpen(!Boolean.FALSE.equals(store.get(OPEN_KEY, Boolean.class)), false);
-		splashSwitch.setSelected(Boolean.TRUE.equals(store.get(SPLASH_KEY, Boolean.class)));
+		final boolean splashing = Boolean.TRUE.equals(store.get(SPLASH_KEY, Boolean.class));
+		splashSwitch.setSelected(splashing);
+		// Only while Splashing mode is on: with it off there is nothing to show; the Targets tab turns it on.
+		splashSwitch.setVisible(splashing);
 	}
 
 	private void setOpen(boolean open, boolean remember)
@@ -622,6 +625,14 @@ final class LiveSection extends VitalsSidePanel.Column
 	/** The first rows of the pool show the periods (label left, value right); the rest hide. */
 	private void periods(VitalsSidePanel.Column parent, List<PeriodRow> pool, List<LiveVitals.Period> periods)
 	{
+		if (!periods.isEmpty())
+		{
+			// A heading row names the three columns: xp, time, xp per hour.
+			final List<LiveVitals.Period> withHeading = new ArrayList<>(periods.size() + 1);
+			withHeading.add(new LiveVitals.Period("", "xp", "time", "xp/h", ""));
+			withHeading.addAll(periods);
+			periods = withHeading;
+		}
 		while (pool.size() < periods.size())
 		{
 			final PeriodRow row = new PeriodRow();
