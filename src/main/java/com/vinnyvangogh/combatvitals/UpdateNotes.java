@@ -76,6 +76,12 @@ final class UpdateNotes
 		return lines;
 	}
 
+	/** A development build's notes: once per client start, not on every region load, hop or relog. */
+	static List<String> forDevBuild(boolean alreadyShown)
+	{
+		return alreadyShown ? Collections.emptyList() : all();
+	}
+
 	/** Whether this version still has to be stored as seen; true with the setting off too. */
 	static boolean needsRecord(String lastSeen)
 	{

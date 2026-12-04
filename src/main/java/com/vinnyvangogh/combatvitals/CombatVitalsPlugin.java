@@ -288,7 +288,10 @@ public class CombatVitalsPlugin extends Plugin
 	/** Whether this start found the player logged in: with no stored version, a fresh install (UpdateNotes). */
 	private boolean startedLoggedIn;
 
-	/** RuneLite's developer mode (a dev build started with --developer-mode): update notes show every login. */
+	/** Whether a development build has posted its update notes since the client started. */
+	private boolean devNotesShown;
+
+	/** RuneLite's developer mode (a dev build started with --developer-mode): update notes show once per start. */
 	@Inject
 	@Named("developerMode")
 	private boolean developerMode;
@@ -759,10 +762,11 @@ public class CombatVitalsPlugin extends Plugin
 	private void postUpdateNotes()
 	{
 		// A development build keeps the version it was first run at, so the stored
-		// version would hide the notes for good: show them on every login there.
+		// version would hide the notes for good: show them once per client start there.
 		if (developerMode && config.showUpdateNotes())
 		{
-			postLines(UpdateNotes.all());
+			postLines(UpdateNotes.forDevBuild(devNotesShown));
+			devNotesShown = true;
 			return;
 		}
 		final String lastSeen = config.lastSeenVersion();

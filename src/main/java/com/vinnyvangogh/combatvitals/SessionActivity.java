@@ -1,5 +1,6 @@
 package com.vinnyvangogh.combatvitals;
 
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -22,8 +23,37 @@ final class SessionActivity
 	private static final Pattern ORE = Pattern.compile("^You manage to mine some ([\\w' -]+?)\\.?$");
 	private static final Pattern CATCH = Pattern.compile("^You catch (?:an? |some )?([\\w' -]+?)[.!]?$");
 
+	/** Fish one spot gives with one action (OSRS wiki, "Fishing spots"): catching any of them is one activity. */
+	private static final String[][] SPOTS = {
+		{"trout", "salmon", "rainbow fish"},
+		{"shrimps", "anchovies"},
+		{"sardine", "herring"},
+		{"tuna", "swordfish"},
+		{"mackerel", "cod", "bass"},
+		{"leaping trout", "leaping salmon", "leaping sturgeon"},
+	};
+
 	private Skill skill;
 	private String resource;
+
+	/** A fish's spot ("raw salmon" to "trout/salmon"); anything else is its own. */
+	private static String spotOf(Skill skill, String resource)
+	{
+		if (skill != Skill.FISHING || resource == null)
+		{
+			return resource;
+		}
+		final String fish = resource.startsWith("raw ") ? resource.substring(4) : resource;
+		for (String[] spot : SPOTS)
+		{
+			if (Arrays.asList(spot).contains(fish))
+			{
+				// The rainbow fish and the third big-net fish are left out of the name to keep it short.
+				return spot[0] + "/" + spot[1];
+			}
+		}
+		return resource;
+	}
 
 	/** The skill a gathering chat line is about ("You get some yew logs."), or null. */
 	static Skill skillOf(String message)
@@ -74,6 +104,7 @@ final class SessionActivity
 		{
 			return false;
 		}
+		resource = spotOf(skill, resource);
 		if (this.skill == null)
 		{
 			this.skill = skill;
