@@ -1,14 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Shape;
+import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 import java.util.Objects;
-import javax.swing.JLabel;
-import javax.swing.SwingConstants;
-import javax.swing.ToolTipManager;
+import javax.swing.*;
 
 /**
  * One of the Live section's bars: a rounded track filled to its fraction in
@@ -20,7 +15,6 @@ import javax.swing.ToolTipManager;
 final class MeterBar extends JLabel
 {
 	static final int THICK = 20;
-	static final int THIN = 5;
 
 	private final int height;
 	private LiveVitals.Bar bar;

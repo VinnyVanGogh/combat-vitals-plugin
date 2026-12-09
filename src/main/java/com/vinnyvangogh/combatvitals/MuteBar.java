@@ -1,10 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.awt.GridLayout;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.Timer;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
 /**

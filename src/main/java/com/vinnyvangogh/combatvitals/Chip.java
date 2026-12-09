@@ -1,10 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import javax.swing.JLabel;
-import javax.swing.SwingConstants;
+import static com.vinnyvangogh.combatvitals.PanelStyle.*;
+import java.awt.*;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
 
@@ -16,11 +14,11 @@ final class Chip extends JLabel
 {
 	Chip()
 	{
-		setFont(PanelStyle.body());
-		setForeground(PanelStyle.SOFT);
+		setFont(body());
+		setForeground(SOFT);
 		setHorizontalAlignment(SwingConstants.CENTER);
 		// The bottom inset is the gap to whatever is under the chip; the pill is drawn above it.
-		setBorder(new EmptyBorder(1, PanelStyle.M, 1 + PanelStyle.S, PanelStyle.M));
+		setBorder(new EmptyBorder(1, M, 1 + S, M));
 		setOpaque(false);
 	}
 
@@ -38,17 +36,17 @@ final class Chip extends JLabel
 	@Override
 	public Dimension getMaximumSize()
 	{
-		return PanelStyle.fullWidth(this);
+		return fullWidth(this);
 	}
 
 	@Override
 	protected void paintComponent(Graphics g)
 	{
-		final Graphics2D g2 = PanelStyle.smooth(g);
+		Graphics2D g2 = smooth(g);
 		try
 		{
-			final int h = getHeight() - 1 - PanelStyle.S;
-			g2.setColor(PanelStyle.INSET);
+			int h = getHeight() - 1 - S;
+			g2.setColor(INSET);
 			g2.fillRoundRect(0, 0, getWidth() - 1, h, h, h);
 			g2.setColor(ColorScheme.MEDIUM_GRAY_COLOR);
 			g2.drawRoundRect(0, 0, getWidth() - 1, h, h, h);

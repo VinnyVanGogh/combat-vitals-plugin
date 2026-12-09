@@ -1,14 +1,6 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.AlphaComposite;
-import java.awt.Color;
-import java.awt.Composite;
-import java.awt.Font;
-import java.awt.GradientPaint;
-import java.awt.Graphics2D;
-import java.awt.Paint;
-import java.awt.Rectangle;
-import java.awt.Shape;
+import java.awt.*;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
@@ -94,10 +86,10 @@ final class PillarPainter
 	static void paint(Graphics2D graphics, Rectangle box, Pillar pillar, PillarStyle style, PillarLabels labels,
 		Color flatBackground)
 	{
-		final Composite composite = graphics.getComposite();
-		final Paint paint = graphics.getPaint();
-		final Font font = graphics.getFont();
-		final Shape clip = graphics.getClip();
+		Composite composite = graphics.getComposite();
+		Paint paint = graphics.getPaint();
+		Font font = graphics.getFont();
+		Shape clip = graphics.getClip();
 		if (pillar.isIdle())
 		{
 			graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, IDLE_ALPHA));
@@ -135,13 +127,13 @@ final class PillarPainter
 		graphics.setColor(BACKGROUND);
 		graphics.fillRect(box.x, box.y, box.width, box.height);
 
-		final Rectangle inner = new Rectangle(box.x + 1, box.y + 1, box.width - 2, box.height - 2);
-		final int filled = (int) Math.round(inner.height * Math.max(0, Math.min(1, pillar.getFraction())));
+		Rectangle inner = new Rectangle(box.x + 1, box.y + 1, box.width - 2, box.height - 2);
+		int filled = (int) Math.round(inner.height * Math.max(0, Math.min(1, pillar.getFraction())));
 		if (filled > 0)
 		{
 			fill(graphics, inner, filled, pillar.getColour());
 		}
-		final int base = (int) Math.round(inner.height * baseFraction(pillar));
+		int base = (int) Math.round(inner.height * baseFraction(pillar));
 		if (base > 0)
 		{
 			// Over the bottom of the fill, with its own bright top edge marking where the two meet.
@@ -170,7 +162,7 @@ final class PillarPainter
 	/** Lit from the left, darker to the right, a soft shine down the left and a bright top edge. */
 	private static void fill(Graphics2D graphics, Rectangle inner, int filled, Color colour)
 	{
-		final int top = inner.y + inner.height - filled;
+		int top = inner.y + inner.height - filled;
 		graphics.setPaint(new GradientPaint(inner.x, 0, colour.brighter(), inner.x + inner.width, 0,
 			colour.darker()));
 		graphics.fillRect(inner.x, top, inner.width, filled);
@@ -184,9 +176,9 @@ final class PillarPainter
 	/** One dark line per slot boundary, or short light marks at each quarter. */
 	private static void ticks(Graphics2D graphics, Rectangle inner, int divisions)
 	{
-		final boolean slots = divisions > SLOT_TICKS_FROM;
+		boolean slots = divisions > SLOT_TICKS_FROM;
 		graphics.setColor(slots ? SLOT_TICK : QUARTER);
-		final int right = inner.x + inner.width - 1;
+		int right = inner.x + inner.width - 1;
 		for (int y : PillarText.ticks(inner.y, inner.height, divisions))
 		{
 			if (slots)
@@ -204,7 +196,7 @@ final class PillarPainter
 	/** The icon at the top, the number under it and the level at the foot, as the setting allows. */
 	private static void labels(Graphics2D graphics, Rectangle box, Pillar pillar, PillarLabels labels)
 	{
-		final BufferedImage icon = labels.icon() ? pillar.getIcon() : null;
+		BufferedImage icon = labels.icon() ? pillar.getIcon() : null;
 		if (icon != null)
 		{
 			icon(graphics, box, icon);
@@ -222,9 +214,9 @@ final class PillarPainter
 	/** Centred, 4 px from the top, scaled down only if wider than the bar. */
 	private static void icon(Graphics2D graphics, Rectangle box, BufferedImage icon)
 	{
-		final int room = box.width - 2;
-		final int width = Math.min(icon.getWidth(), room);
-		final int height = icon.getHeight() * width / Math.max(1, icon.getWidth());
+		int room = box.width - 2;
+		int width = Math.min(icon.getWidth(), room);
+		int height = icon.getHeight() * width / Math.max(1, icon.getWidth());
 		graphics.drawImage(icon, box.x + (box.width - width) / 2, box.y + ICON_TOP, width, height, null);
 	}
 
@@ -245,12 +237,12 @@ final class PillarPainter
 			percent(graphics, box, number, baseline);
 			return;
 		}
-		final Font font = graphics.getFont();
-		final Shape clip = graphics.getClip();
-		final int width = graphics.getFontMetrics().stringWidth(number);
-		final int room = box.width - 2;
-		final double scale = labelScale(width, room);
-		final int x = box.x + (box.width - Math.min(width, room)) / 2;
+		Font font = graphics.getFont();
+		Shape clip = graphics.getClip();
+		int width = graphics.getFontMetrics().stringWidth(number);
+		int room = box.width - 2;
+		double scale = labelScale(width, room);
+		int x = box.x + (box.width - Math.min(width, room)) / 2;
 		// Only a percent may use the overhang; anything else stays strictly inside the bar.
 		graphics.clip(box);
 		outlined(graphics, new Part(number, condensed(font, scale), x, baseline));
@@ -268,13 +260,13 @@ final class PillarPainter
 	 */
 	private static void percent(Graphics2D graphics, Rectangle box, String number, int baseline)
 	{
-		final Font font = graphics.getFont();
-		final String digits = digits(number);
-		final int room = percentRoom(box.width);
-		final PercentFit fit = percentFit(graphics, number, room);
-		final double scale = labelScale(fit.width, room);
-		final int x = box.x + (box.width - (int) Math.ceil(fit.width * scale)) / 2;
-		final int raise = raise(graphics, font, digits, fit.sign);
+		Font font = graphics.getFont();
+		String digits = digits(number);
+		int room = percentRoom(box.width);
+		PercentFit fit = percentFit(graphics, number, room);
+		double scale = labelScale(fit.width, room);
+		int x = box.x + (box.width - (int) Math.ceil(fit.width * scale)) / 2;
+		int raise = raise(graphics, font, digits, fit.sign);
 		outlined(graphics,
 			new Part(digits, condensed(font, scale), x, baseline),
 			new Part("%", condensed(fit.sign, scale), x + (int) Math.round(fit.signX * scale), baseline - raise));
@@ -290,7 +282,7 @@ final class PillarPainter
 
 		PercentFit(Graphics2D graphics, int digitsWidth, float signSize, int tighten)
 		{
-			final Font font = graphics.getFont();
+			Font font = graphics.getFont();
 			this.sign = font.deriveFont(font.getSize2D() * signSize);
 			this.signX = digitsWidth - tighten;
 			this.width = signX + graphics.getFontMetrics(sign).stringWidth("%");
@@ -306,10 +298,10 @@ final class PillarPainter
 	 */
 	private static PercentFit percentFit(Graphics2D graphics, String number, int room)
 	{
-		final int digitsWidth = graphics.getFontMetrics().stringWidth(digits(number));
+		int digitsWidth = graphics.getFontMetrics().stringWidth(digits(number));
 		for (int step = 0; step <= SIGN_STEPS; step++)
 		{
-			final PercentFit fit = new PercentFit(graphics, digitsWidth, SIGN_SIZE - step * SIGN_STEP, 0);
+			PercentFit fit = new PercentFit(graphics, digitsWidth, SIGN_SIZE - step * SIGN_STEP, 0);
 			if (fit.width <= room)
 			{
 				return fit;
@@ -399,9 +391,9 @@ final class PillarPainter
 	/** How far up the small sign moves so its top lines up with the digits' top. */
 	private static int raise(Graphics2D graphics, Font font, String digits, Font sign)
 	{
-		final FontRenderContext context = graphics.getFontRenderContext();
-		final double digitsTop = font.createGlyphVector(context, digits).getVisualBounds().getMinY();
-		final double signTop = sign.createGlyphVector(context, "%").getVisualBounds().getMinY();
+		FontRenderContext context = graphics.getFontRenderContext();
+		double digitsTop = font.createGlyphVector(context, digits).getVisualBounds().getMinY();
+		double signTop = sign.createGlyphVector(context, "%").getVisualBounds().getMinY();
 		return (int) Math.round(signTop - digitsTop);
 	}
 }
