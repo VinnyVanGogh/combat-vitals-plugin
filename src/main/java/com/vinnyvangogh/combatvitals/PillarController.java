@@ -17,11 +17,13 @@ import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.game.SpriteManager;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -39,6 +41,7 @@ import lombok.extern.slf4j.Slf4j;
 class PillarController
 {
 	private static final Skill[] BOOSTED = {Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED, Skill.MAGIC};
+	static final int SPEC_SPRITE_ID = SpriteID.OrbIcon.SPECIAL;
 
 	private final Client client;
 	private final ClientThread clientThread;
@@ -58,12 +61,13 @@ class PillarController
 	private int blowpipeScales = -1;
 	private String lastAuto;
 
+	volatile BufferedImage specIcon;
 	private volatile PillarSnapshot snapshot = PillarSnapshot.builder().build();
 
 	@Inject
 	PillarController(Client client, ClientThread clientThread, ItemManager itemManager,
-		SkillIconManager skillIconManager, CombatVitalsConfig config, ConfigManager configManager,
-		ScheduledExecutorService executor, SplashWatcher splashWatcher, Gson gson)
+		SkillIconManager skillIconManager, SpriteManager spriteManager, CombatVitalsConfig config,
+		ConfigManager configManager, ScheduledExecutorService executor, SplashWatcher splashWatcher, Gson gson)
 	{
 		this.client = client;
 		this.clientThread = clientThread;
@@ -74,6 +78,10 @@ class PillarController
 		this.executor = executor;
 		this.splashWatcher = splashWatcher;
 		this.gson = gson;
+		if (spriteManager != null)
+		{
+			spriteManager.getSpriteAsync(SPEC_SPRITE_ID, 0, img -> specIcon = img);
+		}
 	}
 
 	/** The latest tick's reading; the overlay reads it every frame. */
@@ -526,34 +534,12 @@ class PillarController
 			@Override
 			public BufferedImage icon(PillarSource source)
 			{
-				switch (source)
+				if (source == PillarSource.SPEC)
 				{
-					case HITPOINTS:
-					case TARGET_HP:
-						return skillIconManager.getSkillImage(Skill.HITPOINTS, true);
-					case PRAYER:
-					case PRAYER_DOSES:
-						return skillIconManager.getSkillImage(Skill.PRAYER, true);
-					case RUN_ENERGY:
-					case STAMINA:
-						return skillIconManager.getSkillImage(Skill.AGILITY, true);
-					case AMMO:
-					case SPEC:
-						return skillIconManager.getSkillImage(Skill.RANGED, true);
-					case RUNES:
-					case CASTS:
-						return skillIconManager.getSkillImage(Skill.MAGIC, true);
-					case CHARGES:
-						return skillIconManager.getSkillImage(Skill.ATTACK, true);
-					case CANNONBALLS:
-						return skillIconManager.getSkillImage(Skill.SMITHING, true);
-					case FOOD:
-						return skillIconManager.getSkillImage(Skill.COOKING, true);
-					case BOOST:
-						return skillIconManager.getSkillImage(Skill.STRENGTH, true);
-					default:
-						return null;
+					return specIcon != null ? specIcon : skillIconManager.getSkillImage(Skill.ATTACK, true);
 				}
+				final Skill s = iconSkill(source);
+				return s == null ? null : skillIconManager.getSkillImage(s, true);
 			}
 
 			@Override
@@ -586,5 +572,36 @@ class PillarController
 				return config.castsWarnAt();
 			}
 		};
+	}
+
+	private static Skill iconSkill(PillarSource source)
+	{
+		switch (source)
+		{
+			case HITPOINTS:
+			case TARGET_HP:
+				return Skill.HITPOINTS;
+			case PRAYER:
+			case PRAYER_DOSES:
+				return Skill.PRAYER;
+			case RUN_ENERGY:
+			case STAMINA:
+				return Skill.AGILITY;
+			case AMMO:
+				return Skill.RANGED;
+			case RUNES:
+			case CASTS:
+				return Skill.MAGIC;
+			case CHARGES:
+				return Skill.ATTACK;
+			case CANNONBALLS:
+				return Skill.SMITHING;
+			case FOOD:
+				return Skill.COOKING;
+			case BOOST:
+				return Skill.STRENGTH;
+			default:
+				return null;
+		}
 	}
 }

@@ -876,6 +876,7 @@ public class CombatVitalsPlugin extends Plugin
 		readout = null;
 		selfReadout = null;
 		pillarTarget = null;
+		combatXpText = null;
 		opponent = null;
 		combat.clear();
 		clearSkilling();
@@ -942,6 +943,7 @@ public class CombatVitalsPlugin extends Plugin
 			return;
 		}
 		goalsHub.book().addSkill(goal.getSkill().getName(), true, goal.getLevel(), System.currentTimeMillis() / 1000);
+		goalsChanged();
 	}
 
 	@Subscribe
@@ -1118,6 +1120,7 @@ public class CombatVitalsPlugin extends Plugin
 				readout = null;
 				pillarTarget = null;
 				selfReadout = null;
+				combatXpText = null;
 				clearSkilling();
 				if (spotPathing != null)
 				{
@@ -3966,6 +3969,23 @@ public class CombatVitalsPlugin extends Plugin
 	}
 
 	/**
+	 * Resolves a target's health bar as {ratio, scale, exactHealth, maxHealth}, or null when unavailable.
+	 * Uses the actor's own ratio/scale first, falling back to the boss HP HUD varbits when on the HUD.
+	 */
+	static int[] targetBar(int ratio, int scale, boolean onHud, int hudHp, int hudBase)
+	{
+		if (scale > 0 && ratio >= 0)
+		{
+			return new int[] {ratio, scale, -1, -1};
+		}
+		if (onHud && hudBase > 0 && hudHp >= 0)
+		{
+			return new int[] {hudHp, hudBase, hudHp, hudBase};
+		}
+		return null;
+	}
+
+	/**
 	 * @param honourHudHide true for the overlay and panel, which stand down behind the game's boss health bar.
 	 *                      The pillar's Target health passes false: the Gemstone Crab has that bar, and the pillar
 	 *                      is not drawing a second bar over it, so it still needs the target.
@@ -3974,15 +3994,6 @@ public class CombatVitalsPlugin extends Plugin
 	{
 		final Actor actor = opponent;
 		if (actor == null || actor.getName() == null || !combat.showTarget())
-		{
-			return null;
-		}
-
-		final int scale = actor.getHealthScale();
-		final int ratio = actor.getHealthRatio();
-
-		// A despawned actor keeps a stale scale after its ratio has gone.
-		if (scale <= 0 || ratio < 0)
 		{
 			return null;
 		}
@@ -3999,8 +4010,22 @@ public class CombatVitalsPlugin extends Plugin
 			return null;
 		}
 
+		final int rawScale = actor.getHealthScale();
+		final int rawRatio = actor.getHealthRatio();
+		final int hudHp = onHud && (rawScale <= 0 || rawRatio < 0) ? client.getVarbitValue(VarbitID.HPBAR_HUD_HP) : -1;
+		final int hudBase = onHud && (rawScale <= 0 || rawRatio < 0) ? client.getVarbitValue(VarbitID.HPBAR_HUD_BASEHP) : -1;
+		final int[] bar = targetBar(rawRatio, rawScale, onHud, hudHp, hudBase);
+		// A despawned actor keeps a stale scale after its ratio has gone.
+		if (bar == null)
+		{
+			return null;
+		}
+
+		final int ratio = bar[0];
+		final int scale = bar[1];
+		final int exactHealth = bar[2];
+		int maxHealth = bar[3];
 		String name = Text.removeTags(actor.getName());
-		int maxHealth = -1;
 		HiscoreResult hiscore = null;
 		DisplayMode mode = config.displayMode();
 
@@ -4018,10 +4043,13 @@ public class CombatVitalsPlugin extends Plugin
 				}
 			}
 
-			final Integer health = npcManager.getHealth(target.getId());
-			if (health != null)
+			if (maxHealth <= 0)
 			{
-				maxHealth = health;
+				final Integer health = npcManager.getHealth(target.getId());
+				if (health != null)
+				{
+					maxHealth = health;
+				}
 			}
 			mode = npcDisplay(boss, maxHealth);
 		}
@@ -4051,7 +4079,7 @@ public class CombatVitalsPlugin extends Plugin
 			? HealthRecovery.recover(ratio, scale, maxHealth)
 			: null;
 
-		return new Readout(actor, name, ratio, scale, maxHealth, range, npc, -1, hiscore, mode);
+		return new Readout(actor, name, ratio, scale, maxHealth, range, npc, exactHealth, hiscore, mode);
 	}
 
 	/**
