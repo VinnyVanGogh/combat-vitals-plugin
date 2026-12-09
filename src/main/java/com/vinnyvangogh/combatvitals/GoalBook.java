@@ -1,10 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
+import java.util.function.ToDoubleFunction;
+import lombok.AllArgsConstructor;
 
 /**
  * The player's goals for the logged-in account, and the live numbers that
@@ -41,23 +39,28 @@ final class GoalBook
 	private int retries;
 	private static final int MAX_RETRIES = 12;
 	/** Experience samples per skill over the last hour: {epoch seconds, experience}, oldest first. */
-	private final Map<String, java.util.ArrayDeque<long[]>> samples = new HashMap<>();
-	private java.util.function.ToDoubleFunction<String> actionXp = skill -> 0;
+	private final Map<String, ArrayDeque<long[]>> samples = new HashMap<>();
+	private ToDoubleFunction<String> actionXp = skill -> 0;
 
 	GoalBook(Storage storage)
 	{
 		this.storage = storage;
 	}
 
-	/** Loads the saved goals, replacing what is held; call on login. */
-	synchronized void load()
+	private void decodeInto(String text)
 	{
 		goals.clear();
-		goals.addAll(Goal.decode(storage.load()));
+		goals.addAll(Goal.decode(text));
 		for (Goal g : goals)
 		{
 			nextId = Math.max(nextId, g.id + 1);
 		}
+	}
+
+	/** Loads the saved goals, replacing what is held; call on login. */
+	synchronized void load()
+	{
+		decodeInto(storage.load());
 	}
 
 	/**
@@ -71,7 +74,7 @@ final class GoalBook
 		{
 			return false;
 		}
-		final String text = storage.load();
+		String text = storage.load();
 		if (text == null)
 		{
 			// Nothing stored, or the RuneScape profile is not ready yet and reads as nothing. Keep what is held
@@ -87,12 +90,7 @@ final class GoalBook
 			pendingFor = account;
 			return true;
 		}
-		goals.clear();
-		goals.addAll(Goal.decode(text));
-		for (Goal g : goals)
-		{
-			nextId = Math.max(nextId, g.id + 1);
-		}
+		decodeInto(text);
 		loadedFor = account;
 		pendingFor = null;
 		return true;
@@ -105,7 +103,7 @@ final class GoalBook
 	}
 
 	/** Where the per-action experience of a skill comes from: the skilling badge's session. */
-	synchronized void actionXp(java.util.function.ToDoubleFunction<String> source)
+	synchronized void actionXp(ToDoubleFunction<String> source)
 	{
 		this.actionXp = source;
 	}
@@ -143,12 +141,12 @@ final class GoalBook
 
 	private void sample(String skill, long experience, long nowSeconds)
 	{
-		final java.util.ArrayDeque<long[]> q = samples.computeIfAbsent(skill, k -> new java.util.ArrayDeque<>());
+		ArrayDeque<long[]> q = samples.computeIfAbsent(skill, k -> new ArrayDeque<>());
 		q.addLast(new long[] {nowSeconds, experience});
 		// Keep one sample at or before the window's start as its anchor; drop the ones older than that.
 		while (q.size() > 1)
 		{
-			final java.util.Iterator<long[]> it = q.iterator();
+			Iterator<long[]> it = q.iterator();
 			it.next();
 			if (it.next()[0] > nowSeconds - GoalMath.HOUR_SECONDS)
 			{
@@ -161,18 +159,19 @@ final class GoalBook
 	/** Experience per hour over the last hour in a skill, 0 until there is a minute of it. */
 	synchronized double xpLastHour(String skill, long nowSeconds)
 	{
-		final java.util.ArrayDeque<long[]> q = samples.get(skill);
-		final Long now = xp.get(skill);
+		ArrayDeque<long[]> q = samples.get(skill);
+		Long now = xp.get(skill);
 		if (q == null || q.isEmpty() || now == null)
 		{
 			return 0;
 		}
-		final long[] anchor = q.peekFirst();
-		final long from = Math.max(anchor[0], nowSeconds - GoalMath.HOUR_SECONDS);
+		long[] anchor = q.peekFirst();
+		long from = Math.max(anchor[0], nowSeconds - GoalMath.HOUR_SECONDS);
 		return GoalMath.perHour(now - anchor[1], nowSeconds - from);
 	}
 
 	/** Where a skill goal stands and how long it will take: the Goals page and the Skilling tab both show this. */
+	@AllArgsConstructor
 	static final class Progress
 	{
 		final long left;
@@ -181,16 +180,6 @@ final class GoalBook
 		final double hourRate;
 		final double actionXp;
 		final long actionsLeft;
-
-		Progress(long left, int percent, double sessionRate, double hourRate, double actionXp, long actionsLeft)
-		{
-			this.left = left;
-			this.percent = percent;
-			this.sessionRate = sessionRate;
-			this.hourRate = hourRate;
-			this.actionXp = actionXp;
-			this.actionsLeft = actionsLeft;
-		}
 	}
 
 	/** Progress of a skill goal; null for any other kind. */
@@ -200,11 +189,11 @@ final class GoalBook
 		{
 			return null;
 		}
-		final long value = value(g);
-		final long goalValue = g.goalValue();
-		final long left = GoalMath.remaining(value, goalValue);
-		final int percent = (int) Math.round(100 * GoalMath.fraction(g.baseline, value, goalValue));
-		final double perAction = actionXp.applyAsDouble(g.label);
+		long value = value(g);
+		long goalValue = g.goalValue();
+		long left = GoalMath.remaining(value, goalValue);
+		int percent = (int) Math.round(100 * GoalMath.fraction(g.baseline, value, goalValue));
+		double perAction = actionXp.applyAsDouble(g.label);
 		return new Progress(left, percent, xpPerHour(g.label, nowSeconds), xpLastHour(g.label, nowSeconds),
 			perAction, GoalMath.actionsLeft(left, perAction));
 	}
@@ -213,14 +202,14 @@ final class GoalBook
 	 * One bar per unmet skill goal in any of {@code skills} (the game's names), for the Live cards: the words inside
 	 * the bar are short ("Magic 55 · 76% · ~54m"), the tooltip has everything ({@link GoalMath#summary}).
 	 */
-	synchronized List<LiveVitals.GoalLine> skillGoals(java.util.Collection<String> skills, long nowSeconds)
+	synchronized List<LiveVitals.GoalLine> skillGoals(Collection<String> skills, long nowSeconds)
 	{
-		final List<LiveVitals.GoalLine> out = new ArrayList<>();
+		List<LiveVitals.GoalLine> out = new ArrayList<>();
 		for (Goal g : goals)
 		{
 			if (g.skill() && skills.contains(g.label) && !g.reached)
 			{
-				final Progress p = progress(g, nowSeconds);
+				Progress p = progress(g, nowSeconds);
 				out.add(new LiveVitals.GoalLine(GoalMath.title(g),
 					new LiveVitals.Bar(Math.max(0, Math.min(1.0, p.percent / 100.0)), GoalMath.barText(g, p),
 						PanelStyle.ACCENT), GoalMath.title(g) + ": " + GoalMath.summary(p)));
@@ -231,7 +220,7 @@ final class GoalBook
 
 	synchronized List<LiveVitals.GoalLine> skillGoals(String skill, long nowSeconds)
 	{
-		return skillGoals(java.util.Collections.singleton(skill), nowSeconds);
+		return skillGoals(Collections.singleton(skill), nowSeconds);
 	}
 
 	/** The current value of a goal: live experience for a skill goal, else what is counted. */

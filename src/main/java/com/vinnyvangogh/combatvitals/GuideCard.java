@@ -1,13 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Component;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Insets;
+import static com.vinnyvangogh.combatvitals.PanelStyle.*;
+import java.awt.*;
 import javax.swing.Icon;
-import javax.swing.border.Border;
-import javax.swing.border.EmptyBorder;
+import javax.swing.border.*;
 
 /**
  * A tab's guide as a boxed card (Board, 2026-11-14: "make the guides more
@@ -26,23 +22,23 @@ final class GuideCard extends FoldCard
 
 	GuideCard(String id, String title, PanelGuide.Page page)
 	{
-		super(title, new InfoIcon(), PanelStyle.ACCENT, true);
+		super(title, new InfoIcon(), ACCENT, true);
 		this.id = id;
 		setName("guide-" + id);
-		body.add(paragraph(page.what, PanelStyle.TEXT));
-		body.add(paragraph(page.how, PanelStyle.SOFT));
+		body.add(paragraph(page.what, TEXT));
+		body.add(paragraph(page.how, SOFT));
 		for (int i = 0; i < page.walkthrough.size(); i++)
 		{
-			final WrapLabel step = new WrapLabel(page.walkthrough.get(i), PanelStyle.TEXT);
+			WrapLabel step = new WrapLabel(page.walkthrough.get(i), TEXT);
 			step.setBorder(new StepBorder(i + 1));
 			body.add(step);
 		}
 	}
 
-	private static WrapLabel paragraph(String text, java.awt.Color colour)
+	private static WrapLabel paragraph(String text, Color colour)
 	{
-		final WrapLabel p = new WrapLabel(text, colour);
-		p.setBorder(new EmptyBorder(0, 0, PanelStyle.M, 0));
+		WrapLabel p = new WrapLabel(text, colour);
+		p.setBorder(new EmptyBorder(0, 0, M, 0));
 		return p;
 	}
 
@@ -54,12 +50,12 @@ final class GuideCard extends FoldCard
 		@Override
 		public void paintIcon(Component c, Graphics g, int x, int y)
 		{
-			final Graphics2D g2 = PanelStyle.smooth(g);
+			Graphics2D g2 = smooth(g);
 			try
 			{
-				g2.setColor(PanelStyle.ACCENT);
+				g2.setColor(ACCENT);
 				g2.fillOval(x, y, SIZE, SIZE);
-				g2.setColor(PanelStyle.CARD);
+				g2.setColor(CARD);
 				g2.fillRect(x + SIZE / 2 - 1, y + 5, 2, 5);
 				g2.fillRect(x + SIZE / 2 - 1, y + 2, 2, 2);
 			}
@@ -99,14 +95,14 @@ final class GuideCard extends FoldCard
 		@Override
 		public void paintBorder(Component c, Graphics g, int x, int y, int width, int height)
 		{
-			final Graphics2D g2 = PanelStyle.smooth(g);
+			Graphics2D g2 = smooth(g);
 			try
 			{
-				g2.setColor(PanelStyle.INSET);
+				g2.setColor(INSET);
 				g2.fillOval(x, y + 1, BADGE, BADGE);
-				g2.setFont(PanelStyle.body());
-				g2.setColor(PanelStyle.ACCENT);
-				final FontMetrics m = g2.getFontMetrics();
+				g2.setFont(body());
+				g2.setColor(ACCENT);
+				FontMetrics m = g2.getFontMetrics();
 				g2.drawString(number, x + (BADGE - m.stringWidth(number)) / 2,
 					y + 1 + (BADGE - m.getHeight()) / 2 + m.getAscent());
 			}
@@ -119,7 +115,7 @@ final class GuideCard extends FoldCard
 		@Override
 		public Insets getBorderInsets(Component c)
 		{
-			return new Insets(1, BADGE + PanelStyle.S, PanelStyle.S, 0);
+			return new Insets(1, BADGE + S, S, 0);
 		}
 
 		@Override

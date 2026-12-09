@@ -1,29 +1,16 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.text.NumberFormat;
+import static com.vinnyvangogh.combatvitals.PanelStyle.*;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.text.*;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JFormattedTextField;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JSpinner;
-import javax.swing.JTextField;
-import javax.swing.SpinnerNumberModel;
+import java.util.function.Function;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.text.DefaultFormatter;
-import net.runelite.api.Experience;
-import net.runelite.api.Skill;
+import net.runelite.api.*;
 
 /**
  * The Goals page of the sidebar: our own goals, not the game's XP-drop goals.
@@ -41,7 +28,7 @@ final class GoalsPage extends VitalsSidePanel.Column
 	static final int DEFAULT_LEVELS_AHEAD = 5;
 
 	private final GoalBook book;
-	private final java.util.function.Function<Skill, java.awt.image.BufferedImage> icons;
+	private final Function<Skill, BufferedImage> icons;
 	private final JComboBox<String> kind = new JComboBox<>(KINDS);
 	private final JComboBox<Skill> skill = new JComboBox<>(skills());
 	private final JTextField name = new JTextField();
@@ -55,13 +42,13 @@ final class GoalsPage extends VitalsSidePanel.Column
 	}
 
 	/** {@code icons} gives a skill's small icon for the dropdown; null or a null image shows the name alone. */
-	GoalsPage(GoalBook book, java.util.function.Function<Skill, java.awt.image.BufferedImage> icons)
+	GoalsPage(GoalBook book, Function<Skill, BufferedImage> icons)
 	{
 		this.book = book;
 		this.icons = icons;
 		add(VitalsSidePanel.text("Your own goals, kept per account. Skill goals follow your experience and show "
 			+ "what is left, the time to go at this session's rate and at the last hour's, and the actions left.",
-			PanelStyle.MUTED));
+			MUTED));
 		add(form());
 		add(list);
 		skill.setRenderer(new SkillRenderer());
@@ -80,7 +67,7 @@ final class GoalsPage extends VitalsSidePanel.Column
 	/** Makes the number box take each valid keystroke, so what is typed is what Add goal reads. */
 	private void commitAsYouType()
 	{
-		final JFormattedTextField field = ((JSpinner.DefaultEditor) target.getEditor()).getTextField();
+		JFormattedTextField field = ((JSpinner.DefaultEditor) target.getEditor()).getTextField();
 		if (field.getFormatter() instanceof DefaultFormatter)
 		{
 			((DefaultFormatter) field.getFormatter()).setCommitsOnValidEdit(true);
@@ -93,13 +80,13 @@ final class GoalsPage extends VitalsSidePanel.Column
 	 */
 	void defaultTarget()
 	{
-		final Skill s = (Skill) skill.getSelectedItem();
+		Skill s = (Skill) skill.getSelectedItem();
 		if (kind.getSelectedIndex() > 1 || s == null)
 		{
 			return;
 		}
-		final int level = Experience.getLevelForXp((int) Math.min(Integer.MAX_VALUE, book.xp(s.getName())));
-		final int goal = GoalMath.defaultLevel(level, DEFAULT_LEVELS_AHEAD);
+		int level = Experience.getLevelForXp((int) Math.min(Integer.MAX_VALUE, book.xp(s.getName())));
+		int goal = GoalMath.defaultLevel(level, DEFAULT_LEVELS_AHEAD);
 		target.setValue(kind.getSelectedIndex() == 0 ? goal : Experience.getXpForLevel(goal));
 		problem.setText(" ");
 	}
@@ -108,15 +95,15 @@ final class GoalsPage extends VitalsSidePanel.Column
 	private final class SkillRenderer extends DefaultListCellRenderer
 	{
 		@Override
-		public java.awt.Component getListCellRendererComponent(JList<?> list, Object value, int index,
+		public Component getListCellRendererComponent(JList<?> list, Object value, int index,
 			boolean selected, boolean focus)
 		{
-			final JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focus);
+			JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focus);
 			if (value instanceof Skill)
 			{
-				final Skill s = (Skill) value;
+				Skill s = (Skill) value;
 				label.setText(s.getName());
-				final java.awt.image.BufferedImage image = icons == null ? null : icons.apply(s);
+				BufferedImage image = icons == null ? null : icons.apply(s);
 				label.setIcon(image == null ? null : new ImageIcon(image));
 			}
 			return label;
@@ -151,7 +138,7 @@ final class GoalsPage extends VitalsSidePanel.Column
 
 	private static Skill[] skills()
 	{
-		final java.util.List<Skill> out = new java.util.ArrayList<>();
+		List<Skill> out = new ArrayList<>();
 		for (Skill s : Skill.values())
 		{
 			if (s != Skill.OVERALL)
@@ -164,30 +151,30 @@ final class GoalsPage extends VitalsSidePanel.Column
 
 	private Card form()
 	{
-		final Card card = Card.of(PanelStyle.ACCENT);
+		Card card = Card.of(ACCENT);
 		card.add(VitalsSidePanel.heading("Add a goal"));
 		for (JComponent c : new JComponent[] {kind, skill, name, target})
 		{
-			c.setFont(PanelStyle.body());
+			c.setFont(body());
 			c.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
 			card.add(c);
 		}
 		name.setToolTipText("The item, boss or task. For a boss, use the name the game's kill count line uses.");
 		target.setToolTipText("A level, experience, a count or a number of kills.");
-		final JButton add = new JButton("Add goal");
-		add.setFont(PanelStyle.body());
+		JButton add = new JButton("Add goal");
+		add.setFont(body());
 		add.setFocusable(false);
 		add.addActionListener(e -> add());
 		card.add(add);
-		problem.setFont(PanelStyle.body());
-		problem.setForeground(PanelStyle.SOFT);
+		problem.setFont(body());
+		problem.setForeground(SOFT);
 		card.add(problem);
 		return card;
 	}
 
 	private void syncForm()
 	{
-		final boolean isSkill = kind.getSelectedIndex() < 2;
+		boolean isSkill = kind.getSelectedIndex() < 2;
 		skill.setVisible(isSkill);
 		name.setVisible(!isSkill);
 		revalidate();
@@ -195,23 +182,23 @@ final class GoalsPage extends VitalsSidePanel.Column
 
 	private void add()
 	{
-		final Goal.Type type = TYPES[kind.getSelectedIndex()];
+		Goal.Type type = TYPES[kind.getSelectedIndex()];
 		// Read what is typed, even if the box has not committed it yet; a number that does not parse adds nothing.
 		try
 		{
 			target.commitEdit();
 		}
-		catch (java.text.ParseException e)
+		catch (ParseException e)
 		{
 			problem.setText("Type a whole number for the target.");
 			return;
 		}
-		final long goal = ((Number) target.getValue()).longValue();
+		long goal = ((Number) target.getValue()).longValue();
 		problem.setText(" ");
-		final long now = System.currentTimeMillis() / 1000;
+		long now = System.currentTimeMillis() / 1000;
 		if (type == Goal.Type.SKILL_LEVEL || type == Goal.Type.SKILL_XP)
 		{
-			final Skill s = (Skill) skill.getSelectedItem();
+			Skill s = (Skill) skill.getSelectedItem();
 			if (s == null)
 			{
 				return;
@@ -220,7 +207,7 @@ final class GoalsPage extends VitalsSidePanel.Column
 		}
 		else
 		{
-			final String label = name.getText().trim();
+			String label = name.getText().trim();
 			if (label.isEmpty())
 			{
 				return;
@@ -234,12 +221,12 @@ final class GoalsPage extends VitalsSidePanel.Column
 	/** Redraws the goal cards from the book. */
 	void refresh()
 	{
-		final long now = System.currentTimeMillis() / 1000;
+		long now = System.currentTimeMillis() / 1000;
 		list.removeAll();
-		final List<Goal> goals = book.goals();
+		List<Goal> goals = book.goals();
 		if (goals.isEmpty())
 		{
-			list.add(VitalsSidePanel.text("No goals yet.", PanelStyle.SOFT));
+			list.add(VitalsSidePanel.text("No goals yet.", SOFT));
 		}
 		for (Goal g : goals)
 		{
@@ -251,18 +238,18 @@ final class GoalsPage extends VitalsSidePanel.Column
 
 	private Card card(Goal g, long now)
 	{
-		final long value = book.value(g);
-		final long goalValue = g.goalValue();
-		final Card card = Card.of(g.reached ? PanelStyle.ACCENT : null);
+		long value = book.value(g);
+		long goalValue = g.goalValue();
+		Card card = Card.of(g.reached ? ACCENT : null);
 
-		final JPanel head = new JPanel(new BorderLayout());
+		JPanel head = new JPanel(new BorderLayout());
 		head.setOpaque(false);
-		final JLabel title = new JLabel(title(g));
-		title.setFont(PanelStyle.title());
-		title.setForeground(PanelStyle.TEXT);
+		JLabel title = new JLabel(GoalMath.title(g));
+		title.setFont(title());
+		title.setForeground(TEXT);
 		head.add(title, BorderLayout.CENTER);
-		final JButton remove = new JButton("x");
-		remove.setFont(PanelStyle.body());
+		JButton remove = new JButton("x");
+		remove.setFont(body());
 		remove.setFocusable(false);
 		remove.setToolTipText("Delete this goal");
 		remove.addActionListener(e ->
@@ -275,10 +262,10 @@ final class GoalsPage extends VitalsSidePanel.Column
 		card.add(head);
 
 		card.add(new Bar(GoalMath.fraction(g.baseline, value, goalValue)));
-		final GoalBook.Progress progress = g.reached ? null : book.progress(g, now);
+		GoalBook.Progress progress = g.reached ? null : book.progress(g, now);
 		if (progress == null)
 		{
-			card.add(VitalsSidePanel.text(detail(g, value, goalValue, now), PanelStyle.SOFT));
+			card.add(VitalsSidePanel.text(detail(g, value, goalValue, now), SOFT));
 		}
 		else
 		{
@@ -287,13 +274,13 @@ final class GoalsPage extends VitalsSidePanel.Column
 
 		if (!g.skill() && g.type != Goal.Type.BOSS_KC)
 		{
-			final JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+			JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
 			row.setOpaque(false);
-			row.setBorder(new EmptyBorder(PanelStyle.S, 0, 0, 0));
+			row.setBorder(new EmptyBorder(S, 0, 0, 0));
 			for (int delta : new int[] {-1, 1})
 			{
-				final JButton b = new JButton(delta > 0 ? "+1" : "-1");
-				b.setFont(PanelStyle.body());
+				JButton b = new JButton(delta > 0 ? "+1" : "-1");
+				b.setFont(body());
 				b.setFocusable(false);
 				b.addActionListener(e ->
 				{
@@ -310,7 +297,7 @@ final class GoalsPage extends VitalsSidePanel.Column
 	/** The progress section of a skill goal: one labelled row per figure. */
 	private static JPanel progressRows(GoalBook.Progress p)
 	{
-		final VitalsSidePanel.Column rows = new VitalsSidePanel.Column();
+		VitalsSidePanel.Column rows = new VitalsSidePanel.Column();
 		rows.add(row("XP to go", number(p.left)));
 		rows.add(row("Done", p.percent + "%"));
 		rows.add(row("At session rate", eta(p.left, p.sessionRate)));
@@ -328,23 +315,18 @@ final class GoalsPage extends VitalsSidePanel.Column
 
 	private static JComponent row(String label, String value)
 	{
-		final JPanel row = new JPanel(new BorderLayout(4, 0));
+		JPanel row = new JPanel(new BorderLayout(4, 0));
 		row.setOpaque(false);
-		final JLabel l = new JLabel(label);
-		l.setFont(PanelStyle.body());
-		l.setForeground(PanelStyle.MUTED);
-		final JLabel v = new JLabel(value);
-		v.setFont(PanelStyle.body());
-		v.setForeground(PanelStyle.TEXT);
+		JLabel l = new JLabel(label);
+		l.setFont(body());
+		l.setForeground(MUTED);
+		JLabel v = new JLabel(value);
+		v.setFont(body());
+		v.setForeground(TEXT);
 		row.add(l, BorderLayout.WEST);
 		row.add(v, BorderLayout.EAST);
 		row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
 		return row;
-	}
-
-	private static String title(Goal g)
-	{
-		return GoalMath.title(g);
 	}
 
 	private String detail(Goal g, long value, long goalValue, long now)
@@ -353,13 +335,13 @@ final class GoalsPage extends VitalsSidePanel.Column
 		{
 			return "Reached.";
 		}
-		final long left = GoalMath.remaining(value, goalValue);
-		final String percent = Math.round(100 * GoalMath.fraction(g.baseline, value, goalValue)) + "%";
+		long left = GoalMath.remaining(value, goalValue);
+		String percent = Math.round(100 * GoalMath.fraction(g.baseline, value, goalValue)) + "%";
 		if (!g.skill())
 		{
 			return number(value) + " / " + number(goalValue) + " (" + percent + ")";
 		}
-		final double rate = book.xpPerHour(g.label, now);
+		double rate = book.xpPerHour(g.label, now);
 		return number(left) + " xp to go (" + percent + "), " + number(Math.round(rate)) + " xp/hr, "
 			+ GoalMath.etaText(GoalMath.etaSeconds(left, rate));
 	}
@@ -384,12 +366,12 @@ final class GoalsPage extends VitalsSidePanel.Column
 		@Override
 		protected void paintComponent(Graphics g)
 		{
-			final Graphics2D g2 = PanelStyle.smooth(g);
+			Graphics2D g2 = smooth(g);
 			try
 			{
-				g2.setColor(PanelStyle.TRACK);
+				g2.setColor(TRACK);
 				g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
-				g2.setColor(PanelStyle.ACCENT);
+				g2.setColor(ACCENT);
 				g2.fillRoundRect(0, 0, (int) Math.round(getWidth() * fraction), getHeight(), 6, 6);
 			}
 			finally

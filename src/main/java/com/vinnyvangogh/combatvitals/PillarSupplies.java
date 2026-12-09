@@ -1,10 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
+import java.util.regex.*;
 
 /**
  * Item-name knowledge behind the pillar sources, with no client types so it is unit tested: how much
@@ -32,46 +29,10 @@ final class PillarSupplies
 
 	static
 	{
-		food("shark", 20);
-		food("manta ray", 22);
-		food("dark crab", 22);
-		food("anglerfish", 22);
-		food("sea turtle", 21);
-		food("tuna potato", 22);
-		food("cooked karambwan", 18);
-		food("monkfish", 16);
-		food("swordfish", 14);
-		food("lobster", 12);
-		food("bass", 13);
-		food("tuna", 10);
-		food("trout", 7);
-		food("salmon", 9);
-		food("cod", 7);
-		food("pike", 8);
-		food("herring", 5);
-		food("sardine", 3);
-		food("shrimps", 3);
-		food("cake", 4);
-		food("pizza", 7);
-		food("pie", 6);
-		food("potato with cheese", 16);
-		food("egg potato", 11);
-		food("jug of wine", 11);
-
-		CHARGE_MAX.put("trident of the seas", 10_000);
-		CHARGE_MAX.put("trident of the swamp", 2_500);
-		CHARGE_MAX.put("sanguinesti", 20_000);
-		CHARGE_MAX.put("tumeken", 20_000);
-		CHARGE_MAX.put("blowpipe", 16_383);
-	}
-
-	private PillarSupplies()
-	{
-	}
-
-	private static void food(String name, int heal)
-	{
-		HEAL.put(name, heal);
+		for (String[] r : Tsv.rows("pillar_supplies.tsv"))
+		{
+			("F".equals(r[0]) ? HEAL : CHARGE_MAX).put(r[1], Integer.parseInt(r[2]));
+		}
 	}
 
 	/** True for an item that is eaten: its inventory actions include Eat. */

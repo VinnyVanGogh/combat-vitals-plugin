@@ -1,14 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Predicate;
+import lombok.AllArgsConstructor;
 
 /**
  * What a fishing option needs, and what of it the player is missing, so the
@@ -90,16 +84,11 @@ final class FishingGear
 	}
 
 	/** One thing an option needs: its name on the badge, and the items that count as it. */
+	@AllArgsConstructor
 	private static final class Need
 	{
 		private final String label;
 		private final Predicate<String> item;
-
-		Need(String label, Predicate<String> item)
-		{
-			this.label = label;
-			this.item = item;
-		}
 	}
 
 	/** Harpoon is the one option with a way round its tool, so it is not in the table. */
@@ -110,9 +99,9 @@ final class FishingGear
 
 	static
 	{
-		final Need smallNet = new Need("Small fishing net", n -> n.equals("small fishing net"));
-		NEEDS.put("net", Collections.singletonList(smallNet));
-		NEEDS.put("small net", Collections.singletonList(smallNet));
+		List<Need> smallNet = Collections.singletonList(new Need("Small fishing net", n -> n.equals("small fishing net")));
+		NEEDS.put("net", smallNet);
+		NEEDS.put("small net", smallNet);
 		NEEDS.put("big net", Collections.singletonList(new Need("Big fishing net", n -> n.equals("big fishing net"))));
 		NEEDS.put("bait", Arrays.asList(
 			new Need("Fishing rod", FishingGear::baitRod),

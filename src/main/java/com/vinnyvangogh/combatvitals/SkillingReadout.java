@@ -1,12 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.awt.Color;
-import java.util.Collections;
-import java.util.List;
-import lombok.Builder;
-import lombok.Getter;
-import net.runelite.api.NPC;
-import net.runelite.api.Skill;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.api.coords.WorldPoint;
 
 /**

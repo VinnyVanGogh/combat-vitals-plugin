@@ -1,10 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
+import java.util.regex.*;
 
 /**
  * How many casts of a combat spell the player has left: the runes in the
@@ -260,92 +257,18 @@ final class SpellCasts
 		return true;
 	}
 
-	private static int[] cost(int air, int water, int earth, int fire, int mind, int chaos, int death, int blood,
-		int soul, int wrath)
-	{
-		return new int[] {air, water, earth, fire, mind, chaos, death, blood, soul, wrath};
-	}
-
-	private static void spell(String name, int[] cost)
-	{
-		SPELLS.put(name.toLowerCase(Locale.ROOT), cost);
-	}
-
 	static
 	{
-		// Strike, Bolt, Blast, Wave, Surge: air / water / earth / fire.
-		final String[] tiers = {"Strike", "Bolt", "Blast", "Wave", "Surge"};
-		// Air is shared by the four elements; water and earth have their own columns because they differ from
-		// it at Wave and Surge. Water Wave/Surge, Earth Surge and Crumble Undead checked against the OSRS Wiki
-		// spell pages 2026-11-19; the rest are unchecked.
-		final int[] air = {1, 2, 3, 5, 7};
-		final int[] water = {1, 2, 3, 7, 10};
-		final int[] earth = {2, 3, 4, 7, 10};
-		final int[] fire = {3, 4, 5, 7, 10};
-		final int[] fireAir = {2, 3, 4, 5, 7};
-		for (int t = 0; t < tiers.length; t++)
+		for (String[] r : Tsv.rows("spell_casts.tsv"))
 		{
-			final int mind = t == 0 ? 1 : 0;
-			final int chaos = t == 1 ? 1 : 0;
-			final int death = t == 2 ? 1 : 0;
-			final int blood = t == 3 ? 1 : 0;
-			final int wrath = t == 4 ? 1 : 0;
-			spell("Wind " + tiers[t], cost(air[t], 0, 0, 0, mind, chaos, death, blood, 0, wrath));
-			spell("Water " + tiers[t], cost(air[t], water[t], 0, 0, mind, chaos, death, blood, 0, wrath));
-			spell("Earth " + tiers[t], cost(air[t], 0, earth[t], 0, mind, chaos, death, blood, 0, wrath));
-			spell("Fire " + tiers[t], cost(fireAir[t], 0, 0, fire[t], mind, chaos, death, blood, 0, wrath));
-		}
-		spell("Crumble Undead", cost(2, 0, 2, 0, 0, 1, 0, 0, 0, 0));
-		spell("Iban Blast", cost(0, 0, 0, 5, 0, 0, 1, 0, 0, 0));
-		spell("Magic Dart", cost(0, 0, 0, 0, 4, 0, 1, 0, 0, 0));
-		// Ancient Magicks.
-		spell("Smoke Rush", cost(1, 0, 0, 1, 0, 2, 2, 0, 0, 0));
-		spell("Smoke Burst", cost(2, 0, 0, 2, 0, 4, 2, 0, 0, 0));
-		spell("Smoke Blitz", cost(2, 0, 0, 2, 0, 0, 2, 2, 0, 0));
-		spell("Smoke Barrage", cost(4, 0, 0, 4, 0, 0, 4, 2, 0, 0));
-		spell("Shadow Rush", cost(1, 0, 0, 0, 0, 2, 2, 0, 1, 0));
-		spell("Shadow Burst", cost(1, 0, 0, 0, 0, 4, 2, 0, 2, 0));
-		spell("Shadow Blitz", cost(2, 0, 0, 0, 0, 0, 2, 2, 2, 0));
-		spell("Shadow Barrage", cost(4, 0, 0, 0, 0, 0, 4, 2, 3, 0));
-		spell("Blood Rush", cost(0, 0, 0, 0, 0, 2, 2, 1, 0, 0));
-		spell("Blood Burst", cost(0, 0, 0, 0, 0, 4, 2, 2, 0, 0));
-		spell("Blood Blitz", cost(0, 0, 0, 0, 0, 0, 2, 4, 0, 0));
-		spell("Blood Barrage", cost(0, 0, 0, 0, 0, 0, 4, 4, 1, 0));
-		spell("Ice Rush", cost(0, 2, 0, 0, 0, 2, 2, 0, 0, 0));
-		spell("Ice Burst", cost(0, 4, 0, 0, 0, 4, 2, 0, 0, 0));
-		spell("Ice Blitz", cost(0, 3, 0, 0, 0, 0, 2, 2, 0, 0));
-		spell("Ice Barrage", cost(0, 6, 0, 0, 0, 0, 4, 2, 0, 0));
-
-		// AUTOCAST_SPELL counts from 1 at Wind Strike (0 is no spell): strike, bolt, blast, wave in element order
-		// (1 to 16), Crumble Undead 17, Magic Dart 18, the ancient rushes to barrages 31 to 46 (smoke, shadow,
-		// blood, ice per tier), Iban Blast 47 and the four surges 48 to 51. Read 2026-11-19 from the Hub plugin
-		// Autocasting's Spell enum (jcarbelbide/autocasting), as numbers only; not confirmed in game.
-		final String[] elements = {"Wind", "Water", "Earth", "Fire"};
-		int value = 1;
-		for (int t = 0; t < 4; t++)
-		{
-			for (String element : elements)
+			AUTOCAST.put(Integer.parseInt(r[0]), r[1]);
+			String[] parts = r[2].split(",");
+			int[] c = new int[parts.length];
+			for (int i = 0; i < parts.length; i++)
 			{
-				AUTOCAST.put(value++, element + " " + tiers[t]);
+				c[i] = Integer.parseInt(parts[i]);
 			}
-		}
-		AUTOCAST.put(17, "Crumble Undead");
-		AUTOCAST.put(18, "Magic Dart");
-		final String[] ancientTiers = {"Rush", "Burst", "Blitz", "Barrage"};
-		final String[] ancientKinds = {"Smoke", "Shadow", "Blood", "Ice"};
-		value = 31;
-		for (String tier : ancientTiers)
-		{
-			for (String kind : ancientKinds)
-			{
-				AUTOCAST.put(value++, kind + " " + tier);
-			}
-		}
-		AUTOCAST.put(47, "Iban Blast");
-		value = 48;
-		for (String element : elements)
-		{
-			AUTOCAST.put(value++, element + " Surge");
+			SPELLS.put(r[1].toLowerCase(Locale.ROOT), c);
 		}
 	}
 }

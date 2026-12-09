@@ -84,7 +84,7 @@ final class PillarValues
 				break;
 			case CANNONBALLS:
 				p = s.getCannonballs() < 0 ? null
-					: count(s.getCannonballs(), settings.ammoFull(), 0, "Cannonballs: " + s.getCannonballs());
+					: count(s.getCannonballs(), settings.ammoFull(), "Cannonballs: " + s.getCannonballs());
 				break;
 			case FOOD:
 				p = food(s);
@@ -118,30 +118,29 @@ final class PillarValues
 	}
 
 	/** hp/max style: the number is the current value, the bar is its share of the maximum. */
+	private static Pillar.PillarBuilder p(double frac, String num, String tip)
+	{
+		return Pillar.builder().fraction(clamp(frac)).number(num).tooltip(tip);
+	}
+
 	private static Pillar.PillarBuilder ratio(int now, int max, String name)
 	{
-		if (now < 0 || max <= 0)
-		{
-			return null;
-		}
-		return Pillar.builder().fraction(clamp((double) now / max)).number(Integer.toString(now))
-			.tooltip(name + ": " + now + "/" + max);
+		return now < 0 || max <= 0 ? null : p((double) now / max, Integer.toString(now), name + ": " + now + "/" + max);
 	}
 
 	private static Pillar.PillarBuilder percent(double fraction, String tooltip)
 	{
-		return Pillar.builder().fraction(clamp(fraction)).number(Math.round(fraction * 100) + "%").tooltip(tooltip);
+		return p(fraction, Math.round(fraction * 100) + "%", tooltip);
 	}
 
-	private static Pillar.PillarBuilder count(long n, int full, int low, String tooltip)
+	private static Pillar.PillarBuilder count(long n, int full, String tooltip)
 	{
-		return Pillar.builder().fraction(clamp((double) n / Math.max(1, full))).number(PillarText.compact(n))
-			.tooltip(tooltip);
+		return p((double) n / Math.max(1, full), PillarText.compact(n), tooltip);
 	}
 
 	private static Pillar.PillarBuilder doses(int n, int full, String tooltip)
 	{
-		return Pillar.builder().fraction(clamp((double) n / full)).number(Integer.toString(n)).tooltip(tooltip);
+		return p((double) n / full, Integer.toString(n), tooltip);
 	}
 
 	private static Pillar.PillarBuilder ammo(PillarSnapshot s, Settings settings)
@@ -150,48 +149,43 @@ final class PillarValues
 		{
 			return null;
 		}
-		final String name = s.getAmmoName() == null ? "Ammo" : s.getAmmoName();
-		final StringBuilder tip = new StringBuilder(name).append(": ").append(String.format("%,d", s.getAmmoCount()));
+		String name = s.getAmmoName() == null ? "Ammo" : s.getAmmoName();
+		StringBuilder tip = new StringBuilder(name).append(": ").append(String.format("%,d", s.getAmmoCount()));
 		if (s.getAmmoExtra() >= 0)
 		{
 			tip.append(", scales ").append(String.format("%,d", s.getAmmoExtra()));
 		}
-		final boolean low = settings.ammoLow() > 0 && s.getAmmoCount() <= settings.ammoLow();
+		boolean low = settings.ammoLow() > 0 && s.getAmmoCount() <= settings.ammoLow();
 		if (low)
 		{
 			tip.append(" (low)");
 		}
-		final Pillar.PillarBuilder p = count(s.getAmmoCount(), settings.ammoFull(), settings.ammoLow(), tip.toString());
-		return low ? p.colour(settings.lowColour()) : p;
+		Pillar.PillarBuilder b = count(s.getAmmoCount(), settings.ammoFull(), tip.toString());
+		return low ? b.colour(settings.lowColour()) : b;
 	}
 
 	private static Pillar.PillarBuilder runes(PillarSnapshot s, Settings settings)
 	{
-		final long n = s.rune(settings.rune());
-		if (n < 0)
-		{
-			return null;
-		}
-		return count(n, settings.runeFull(), 0, settings.rune().getName() + " runes: " + String.format("%,d", n));
+		long n = s.rune(settings.rune());
+		return n < 0 ? null : count(n, settings.runeFull(), settings.rune().getName() + " runes: " + String.format("%,d", n));
 	}
 
 	private static Pillar.PillarBuilder casts(PillarSnapshot s, Settings settings)
 	{
-		final int left = s.getCastsLeft();
+		int left = s.getCastsLeft();
 		if (left == PillarSnapshot.NO_SPELL)
 		{
 			return null;
 		}
-		final String spell = s.getCastsSpell() == null ? "Spell" : s.getCastsSpell();
+		String spell = s.getCastsSpell() == null ? "Spell" : s.getCastsSpell();
 		if (left == PillarSnapshot.INFINITE)
 		{
-			return Pillar.builder().fraction(1).number("inf").tooltip(spell + ": unlimited casts");
+			return p(1, "inf", spell + ": unlimited casts");
 		}
-		final boolean low = settings.castsLow() > 0 && left <= settings.castsLow();
-		final Pillar.PillarBuilder p = Pillar.builder().fraction(clamp((double) left / CASTS_FULL))
-			.number(PillarText.compact(left)).tooltip(spell + ": " + left + (left == 1 ? " cast" : " casts") + " left"
-				+ (low ? " (low)" : ""));
-		return low ? p.colour(settings.lowColour()) : p;
+		boolean low = settings.castsLow() > 0 && left <= settings.castsLow();
+		Pillar.PillarBuilder b = p((double) left / CASTS_FULL, PillarText.compact(left),
+			spell + ": " + left + (left == 1 ? " cast" : " casts") + " left" + (low ? " (low)" : ""));
+		return low ? b.colour(settings.lowColour()) : b;
 	}
 
 	private static Pillar.PillarBuilder charges(PillarSnapshot s)
@@ -200,10 +194,10 @@ final class PillarValues
 		{
 			return null;
 		}
-		final int max = s.getChargesMax() > 0 ? s.getChargesMax() : Math.max(1, s.getCharges());
-		final String name = s.getChargesName() == null ? "Weapon" : s.getChargesName();
-		return Pillar.builder().fraction(clamp((double) s.getCharges() / max)).number(PillarText.compact(s.getCharges()))
-			.tooltip(name + ": " + String.format("%,d", s.getCharges()) + " charges");
+		int max = s.getChargesMax() > 0 ? s.getChargesMax() : Math.max(1, s.getCharges());
+		String name = s.getChargesName() == null ? "Weapon" : s.getChargesName();
+		return p((double) s.getCharges() / max, PillarText.compact(s.getCharges()),
+			name + ": " + String.format("%,d", s.getCharges()) + " charges");
 	}
 
 	private static Pillar.PillarBuilder food(PillarSnapshot s)
@@ -212,11 +206,10 @@ final class PillarValues
 		{
 			return null;
 		}
-		final String heal = s.getFoodHeal() > 0 ? ", heals " + s.getFoodHeal() : "";
-		final String unknown = s.getFoodUnknown() > 0 ? " (" + s.getFoodUnknown() + " with unknown healing)" : "";
-		return Pillar.builder().fraction(clamp((double) s.getFoodCount() / FOOD_FULL))
-			.number(Integer.toString(s.getFoodCount()))
-			.tooltip("Food: " + s.getFoodCount() + heal + unknown);
+		String heal = s.getFoodHeal() > 0 ? ", heals " + s.getFoodHeal() : "";
+		String unknown = s.getFoodUnknown() > 0 ? " (" + s.getFoodUnknown() + " with unknown healing)" : "";
+		return p((double) s.getFoodCount() / FOOD_FULL, Integer.toString(s.getFoodCount()),
+			"Food: " + s.getFoodCount() + heal + unknown);
 	}
 
 	private static Pillar.PillarBuilder boost(PillarSnapshot s)
@@ -225,10 +218,9 @@ final class PillarValues
 		{
 			return null;
 		}
-		final String skill = s.getBoostSkill() == null ? "Stat" : s.getBoostSkill();
-		return Pillar.builder().fraction(clamp((double) s.getBoostLeft() / s.getBoostPeak()))
-			.number("+" + s.getBoostLeft())
-			.tooltip(skill + " boost: +" + s.getBoostLeft() + " of +" + s.getBoostPeak());
+		String skill = s.getBoostSkill() == null ? "Stat" : s.getBoostSkill();
+		return p((double) s.getBoostLeft() / s.getBoostPeak(), "+" + s.getBoostLeft(),
+			skill + " boost: +" + s.getBoostLeft() + " of +" + s.getBoostPeak());
 	}
 
 	/**

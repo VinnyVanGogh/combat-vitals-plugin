@@ -1,21 +1,14 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.util.EnumMap;
-import java.util.Map;
+import java.awt.*;
+import java.util.*;
 import javax.inject.Inject;
-import net.runelite.api.Client;
+import net.runelite.api.*;
 import net.runelite.api.Point;
-import net.runelite.api.Skill;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.game.SkillIconManager;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayLayer;
-import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.tooltip.Tooltip;
-import net.runelite.client.ui.overlay.tooltip.TooltipManager;
+import net.runelite.client.ui.overlay.*;
+import net.runelite.client.ui.overlay.tooltip.*;
 
 /**
  * Vitals on the side panel's pillars, where RuneLite's Status Bars draws
@@ -73,23 +66,23 @@ class PillarOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		final PillarMode mode = VitalsHalves.pillarMode(config);
-		final CombatVitalsPlugin.Readout target = mode.combat() ? plugin.getReadout() : null;
-		final SkillingReadout skilling = target == null && mode.skilling() && VitalsHalves.skillingBadge(config)
+		PillarMode mode = VitalsHalves.pillarMode(config);
+		CombatVitalsPlugin.Readout target = mode.combat() ? plugin.getReadout() : null;
+		SkillingReadout skilling = target == null && mode.skilling() && VitalsHalves.skillingBadge(config)
 			? plugin.getSkillingReadout() : null;
-		final PillarSetup left = controller.setup(PillarSide.LEFT);
-		final PillarSetup right = controller.setup(PillarSide.RIGHT);
-		final boolean defaults = target != null || skilling != null;
-		final SidePillars.Layout pillars = defaults || left.anyCustom() || right.anyCustom() ? layout() : null;
+		PillarSetup left = controller.setup(PillarSide.LEFT);
+		PillarSetup right = controller.setup(PillarSide.RIGHT);
+		boolean defaults = target != null || skilling != null;
+		SidePillars.Layout pillars = defaults || left.anyCustom() || right.anyCustom() ? layout() : null;
 		if (pillars == null)
 		{
 			resetFills();
 			return null;
 		}
 
-		final long now = System.currentTimeMillis();
-		final Map<PillarSide, Pillar> legacy = new EnumMap<>(PillarSide.class);
-		final Map<PillarSide, String> legacyKind = new EnumMap<>(PillarSide.class);
+		long now = System.currentTimeMillis();
+		Map<PillarSide, Pillar> legacy = new EnumMap<>(PillarSide.class);
+		Map<PillarSide, String> legacyKind = new EnumMap<>(PillarSide.class);
 		if (target != null)
 		{
 			legacy.put(config.pillarCombatSide(), targetPillar(target));
@@ -100,8 +93,8 @@ class PillarOverlay extends Overlay
 			skillingPillars(skilling, legacy, legacyKind);
 		}
 
-		final PillarValues.Settings settings = controller.settings();
-		final PillarSnapshot snapshot = controller.snapshot();
+		PillarValues.Settings settings = controller.settings();
+		PillarSnapshot snapshot = controller.snapshot();
 		drawSide(graphics, PillarSide.LEFT, left, pillars.get(PillarSide.LEFT), legacy, legacyKind, snapshot, settings,
 			now);
 		drawSide(graphics, PillarSide.RIGHT, right, pillars.get(PillarSide.RIGHT), legacy, legacyKind, snapshot,
@@ -114,13 +107,13 @@ class PillarOverlay extends Overlay
 		Map<PillarSide, Pillar> legacy, Map<PillarSide, String> legacyKind, PillarSnapshot snapshot,
 		PillarValues.Settings settings, long now)
 	{
-		final Rectangle[] parts = setup.getSplit().split(box);
+		Rectangle[] parts = setup.getSplit().split(box);
 		for (int i = 0; i < parts.length; i++)
 		{
-			final int slot = side.ordinal() * 2 + i;
-			final PillarSource source = setup.source(i);
-			final Pillar pillar;
-			final String kind;
+			int slot = side.ordinal() * 2 + i;
+			PillarSource source = setup.source(i);
+			Pillar pillar;
+			String kind;
 			if (source == PillarSource.DEFAULT)
 			{
 				pillar = legacy.get(side);
@@ -133,7 +126,7 @@ class PillarOverlay extends Overlay
 			}
 			else
 			{
-				final Pillar built = PillarValues.of(source, snapshot, settings);
+				Pillar built = PillarValues.of(source, snapshot, settings);
 				pillar = built != null ? built : emptyTrack(source);
 				kind = "source:" + source.name();
 			}
@@ -172,10 +165,10 @@ class PillarOverlay extends Overlay
 				fill.reset();
 			}
 		}
-		final PillarSide xpSide = config.pillarXpSide();
+		PillarSide xpSide = config.pillarXpSide();
 		legacy.put(xpSide, xpPillar(skilling));
 		legacyKind.put(xpSide, "xp");
-		final Pillar inventory = InventoryPillar.of(skilling, config, PillarIcons.backpack());
+		Pillar inventory = InventoryPillar.of(skilling, config, PillarIcons.backpack());
 		if (inventory != null)
 		{
 			legacy.put(xpSide.other(), inventory);
@@ -195,13 +188,13 @@ class PillarOverlay extends Overlay
 	/** Paints the pillar at its gliding fill, and its hover text while the mouse is over it. */
 	private void draw(Graphics2D graphics, Rectangle box, Pillar pillar, PillarAnimation fill, long now)
 	{
-		final double glided = fill.next(pillar.getFraction(), now);
+		double glided = fill.next(pillar.getFraction(), now);
 		// The base glides with the fill, keeping its share of it, so the two colours never fill separately.
-		final double baseShare = pillar.getFraction() > 0 ? pillar.getBaseFraction() / pillar.getFraction() : 0;
-		final Pillar shown = pillar.toBuilder().fraction(glided).baseFraction(baseShare * glided).build();
+		double baseShare = pillar.getFraction() > 0 ? pillar.getBaseFraction() / pillar.getFraction() : 0;
+		Pillar shown = pillar.toBuilder().fraction(glided).baseFraction(baseShare * glided).build();
 		PillarPainter.paint(graphics, box, shown, config.pillarStyle(), config.pillarLabels(), config.barBackground());
 
-		final Point mouse = client.getMouseCanvasPosition();
+		Point mouse = client.getMouseCanvasPosition();
 		if (pillar.getTooltip() != null && mouse != null && box.contains(mouse.getX(), mouse.getY()))
 		{
 			tooltipManager.add(new Tooltip(pillar.getTooltip()));
@@ -210,9 +203,9 @@ class PillarOverlay extends Overlay
 
 	private Pillar targetPillar(CombatVitalsPlugin.Readout target)
 	{
-		final double fraction = HealthReadout.fraction(target.getRatio(), target.getScale(),
+		double fraction = HealthReadout.fraction(target.getRatio(), target.getScale(),
 			target.getExactHealth(), target.getMaxHealth());
-		final int hp = PillarText.targetHp(target.getExactHealth(), target.getRange(), target.getMaxHealth());
+		int hp = PillarText.targetHp(target.getExactHealth(), target.getRange(), target.getMaxHealth());
 		return Pillar.builder()
 			.fraction(fraction)
 			.colour(HealthReadout.colour(fraction, config.healthFullColour(), config.healthMidColour(),
@@ -225,7 +218,7 @@ class PillarOverlay extends Overlay
 
 	private Pillar xpPillar(SkillingReadout skilling)
 	{
-		final XpProgress xp = skilling.getXp();
+		XpProgress xp = skilling.getXp();
 		return Pillar.builder()
 			.fraction(xp.getFraction())
 			.colour(skilling.getColour())
@@ -243,10 +236,10 @@ class PillarOverlay extends Overlay
 	{
 		for (SidePillars.Viewport viewport : SidePillars.Viewport.values())
 		{
-			final Widget widget = client.getWidget(viewport.getWidget());
+			Widget widget = client.getWidget(viewport.getWidget());
 			if (widget != null && !widget.isHidden())
 			{
-				final Point at = widget.getCanvasLocation();
+				Point at = widget.getCanvasLocation();
 				return SidePillars.layout(viewport, at.getX(), at.getY(), widget.getWidth(), plugin.statusBars());
 			}
 		}

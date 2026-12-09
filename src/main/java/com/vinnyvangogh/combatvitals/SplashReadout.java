@@ -1,11 +1,15 @@
 package com.vinnyvangogh.combatvitals;
 
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+
 /**
  * Everything the splashing card draws for one tick: the Magic read-out (null
  * with Splashing mode off), the casts left for the spell being cast (null
  * with that off or the spell unknown), and the two clocks as of this tick.
  * The clocks count on between ticks by the wall clock ({@link #tickMillis}).
  */
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 final class SplashReadout
 {
 	/** Hit chance and Magic bonus, or null with Splashing mode off. */
@@ -35,24 +39,6 @@ final class SplashReadout
 			sessionMillis, tickMillis, -1);
 	}
 
-	private SplashReadout(SplashTracker.Result splash, String spell, String castsText, int casts, boolean castsLow,
-		int[] runeItems, int[] runeCosts, long idleMillis, long logoutMillis, long sessionMillis, long tickMillis,
-		long stoppedAt)
-	{
-		this.stoppedAt = stoppedAt;
-		this.splash = splash;
-		this.spell = spell;
-		this.castsText = castsText;
-		this.casts = casts;
-		this.castsLow = castsLow;
-		this.runeItems = runeItems;
-		this.runeCosts = runeCosts;
-		this.idleMillis = idleMillis;
-		this.logoutMillis = logoutMillis;
-		this.sessionMillis = sessionMillis;
-		this.tickMillis = tickMillis;
-	}
-
 	/** A card of the casts alone: no Magic read-out and no clocks, which belong to Splashing mode. */
 	static SplashReadout castsOnly(CastsReadout c, long now)
 	{
@@ -74,7 +60,7 @@ final class SplashReadout
 	/** The idle logout line as of {@code now}, or null. */
 	String logoutText(long now)
 	{
-		final long since = Math.max(0, now - tickMillis);
+		long since = Math.max(0, now - tickMillis);
 		// Input is not seen between ticks, so the idle time can only be said to have grown.
 		return SplashTimer.logoutText(idleMillis < 0 ? -1 : idleMillis + since, logoutMillis);
 	}
@@ -88,7 +74,7 @@ final class SplashReadout
 	/** Share of the idle logout left, 0 to 1, for the bar, or -1 when unknown. */
 	double logoutFraction(long now)
 	{
-		final long left = SplashTimer.logoutLeft(idleMillis < 0 ? -1 : idleMillis + Math.max(0, now - tickMillis),
+		long left = SplashTimer.logoutLeft(idleMillis < 0 ? -1 : idleMillis + Math.max(0, now - tickMillis),
 			logoutMillis);
 		return left < 0 ? -1 : Math.min(1.0, (double) left / logoutMillis);
 	}

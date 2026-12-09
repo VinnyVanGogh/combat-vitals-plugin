@@ -1,13 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonSyntaxException;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Arrays;
+import static com.vinnyvangogh.combatvitals.PillarSource.*;
+import static com.vinnyvangogh.combatvitals.PillarSplit.*;
+import com.google.gson.*;
+import java.util.*;
 
 /**
  * Named setups for the side pillars: which source each pillar part shows and how each is split.
@@ -45,18 +41,12 @@ final class PillarPresets
 	/** The built-in presets. */
 	enum Builtin
 	{
-		MELEE("Melee", PillarSplit.TOP_BOTTOM, PillarSource.HITPOINTS, PillarSource.PRAYER,
-			PillarSplit.TOP_BOTTOM, PillarSource.SPEC, PillarSource.TARGET_HP, null),
-		RANGED("Ranged", PillarSplit.TOP_BOTTOM, PillarSource.HITPOINTS, PillarSource.PRAYER,
-			PillarSplit.TOP_BOTTOM, PillarSource.AMMO, PillarSource.TARGET_HP, null),
-		MAGIC("Magic", PillarSplit.TOP_BOTTOM, PillarSource.HITPOINTS, PillarSource.PRAYER,
-			PillarSplit.TOP_BOTTOM, PillarSource.CASTS, PillarSource.TARGET_HP, null),
-		BOSSING("Bossing", PillarSplit.TOP_BOTTOM, PillarSource.HITPOINTS, PillarSource.PRAYER,
-			PillarSplit.SIDE_BY_SIDE, PillarSource.FOOD, PillarSource.PRAYER_DOSES, null),
-		SKILLING("Skilling", PillarSplit.OFF, PillarSource.DEFAULT, PillarSource.NONE,
-			PillarSplit.OFF, PillarSource.DEFAULT, PillarSource.NONE, PillarMode.SKILLING),
-		MINIMAL("Minimal", PillarSplit.OFF, PillarSource.HITPOINTS, PillarSource.NONE,
-			PillarSplit.OFF, PillarSource.NONE, PillarSource.NONE, null);
+		MELEE("Melee", TOP_BOTTOM, HITPOINTS, PRAYER, TOP_BOTTOM, SPEC, TARGET_HP, null),
+		RANGED("Ranged", TOP_BOTTOM, HITPOINTS, PRAYER, TOP_BOTTOM, AMMO, TARGET_HP, null),
+		MAGIC("Magic", TOP_BOTTOM, HITPOINTS, PRAYER, TOP_BOTTOM, CASTS, TARGET_HP, null),
+		BOSSING("Bossing", TOP_BOTTOM, HITPOINTS, PRAYER, SIDE_BY_SIDE, FOOD, PRAYER_DOSES, null),
+		SKILLING("Skilling", OFF, DEFAULT, NONE, OFF, DEFAULT, NONE, PillarMode.SKILLING),
+		MINIMAL("Minimal", OFF, HITPOINTS, NONE, OFF, NONE, NONE, null);
 
 		final String label;
 		private final Map<String, String> values = new LinkedHashMap<>();
@@ -110,10 +100,10 @@ final class PillarPresets
 	/** The pillar keys as stored now, with the default for any left unset. */
 	static Map<String, String> current(ConfigStore store)
 	{
-		final Map<String, String> out = new LinkedHashMap<>();
+		Map<String, String> out = new LinkedHashMap<>();
 		for (String key : KEYS)
 		{
-			final String raw = store.raw(key);
+			String raw = store.raw(key);
 			if (raw != null)
 			{
 				out.put(key, raw);
@@ -134,14 +124,14 @@ final class PillarPresets
 	/** Only known keys with a value the setting accepts: a hand-edited or stale preset cannot write junk. */
 	static Map<String, String> sanitize(Map<String, String> preset)
 	{
-		final Map<String, String> out = new LinkedHashMap<>();
+		Map<String, String> out = new LinkedHashMap<>();
 		if (preset == null)
 		{
 			return out;
 		}
 		for (String key : KEYS)
 		{
-			final String value = preset.get(key);
+			String value = preset.get(key);
 			if (value != null && valid(key, value))
 			{
 				out.put(key, value);
@@ -177,7 +167,7 @@ final class PillarPresets
 	/** The side's setup out of preset or stored values, the default pillar for what is missing. */
 	static PillarSetup setup(Map<String, String> values, PillarSide side)
 	{
-		final boolean left = side == PillarSide.LEFT;
+		boolean left = side == PillarSide.LEFT;
 		return new PillarSetup(
 			parse(PillarSplit.class, values.get(left ? LEFT_SPLIT : RIGHT_SPLIT)),
 			parse(PillarSource.class, values.get(left ? LEFT_FIRST : RIGHT_FIRST)),
@@ -205,19 +195,19 @@ final class PillarPresets
 	/** The saved presets in {@code json}, in saved order; empty for none or text that does not parse. */
 	static Map<String, Map<String, String>> parse(Gson gson, String json)
 	{
-		final Map<String, Map<String, String>> out = new LinkedHashMap<>();
+		Map<String, Map<String, String>> out = new LinkedHashMap<>();
 		if (json == null || json.trim().isEmpty())
 		{
 			return out;
 		}
 		try
 		{
-			final Saved read = gson.fromJson(json, Saved.class);
+			Saved read = gson.fromJson(json, Saved.class);
 			if (read != null && read.presets != null)
 			{
 				for (Map.Entry<String, LinkedHashMap<String, String>> e : read.presets.entrySet())
 				{
-					final String name = validName(e.getKey());
+					String name = validName(e.getKey());
 					if (name != null && e.getValue() != null)
 					{
 						out.put(name, sanitize(e.getValue()));
@@ -234,7 +224,7 @@ final class PillarPresets
 
 	static String toJson(Gson gson, Map<String, Map<String, String>> saved)
 	{
-		final Saved out = new Saved();
+		Saved out = new Saved();
 		out.presets = new LinkedHashMap<>();
 		for (Map.Entry<String, Map<String, String>> e : saved.entrySet())
 		{
@@ -250,7 +240,7 @@ final class PillarPresets
 		{
 			return null;
 		}
-		final String trimmed = name.trim();
+		String trimmed = name.trim();
 		if (trimmed.isEmpty() || trimmed.length() > MAX_NAME || builtin(trimmed) != null)
 		{
 			return null;
@@ -278,24 +268,24 @@ final class PillarPresets
 	/** A preset by name: a built-in, else one of yours; null for neither. */
 	static Map<String, String> find(String name, Map<String, Map<String, String>> saved)
 	{
-		final Builtin builtin = builtin(name);
+		Builtin builtin = builtin(name);
 		if (builtin != null)
 		{
 			return builtin.settings();
 		}
-		final String key = key(saved, name);
+		String key = key(saved, name);
 		return key == null ? null : saved.get(key);
 	}
 
 	/** Saves {@code values} as {@code name}, replacing one of the same name; false for a name that is not valid. */
 	static boolean save(Map<String, Map<String, String>> saved, String name, Map<String, String> values)
 	{
-		final String valid = validName(name);
+		String valid = validName(name);
 		if (valid == null)
 		{
 			return false;
 		}
-		final String existing = key(saved, valid);
+		String existing = key(saved, valid);
 		if (existing != null)
 		{
 			saved.remove(existing);
@@ -307,32 +297,32 @@ final class PillarPresets
 	/** Renames {@code from} to {@code to}; false when {@code from} is missing, {@code to} is invalid or taken. */
 	static boolean rename(Map<String, Map<String, String>> saved, String from, String to)
 	{
-		final String old = key(saved, from);
-		final String valid = validName(to);
+		String old = key(saved, from);
+		String valid = validName(to);
 		if (old == null || valid == null)
 		{
 			return false;
 		}
-		final String clash = key(saved, valid);
+		String clash = key(saved, valid);
 		if (clash != null && !clash.equals(old))
 		{
 			return false;
 		}
-		final Map<String, String> values = saved.remove(old);
+		Map<String, String> values = saved.remove(old);
 		saved.put(valid, values);
 		return true;
 	}
 
 	static boolean delete(Map<String, Map<String, String>> saved, String name)
 	{
-		final String key = key(saved, name);
+		String key = key(saved, name);
 		return key != null && saved.remove(key) != null;
 	}
 
 	/** "Melee, Ranged, ...; yours: Raids, Zulrah" for messages. */
 	static String names(Map<String, ?> saved)
 	{
-		final StringBuilder out = new StringBuilder();
+		StringBuilder out = new StringBuilder();
 		for (Builtin b : Builtin.values())
 		{
 			out.append(out.length() == 0 ? "" : ", ").append(b.label);
@@ -355,7 +345,7 @@ final class PillarPresets
 		{
 			return Builtin.SKILLING.label;
 		}
-		final String name = weaponName == null ? "" : weaponName.toLowerCase(Locale.ROOT);
+		String name = weaponName == null ? "" : weaponName.toLowerCase(Locale.ROOT);
 		for (String word : RANGED_WORDS)
 		{
 			if (name.contains(word))
