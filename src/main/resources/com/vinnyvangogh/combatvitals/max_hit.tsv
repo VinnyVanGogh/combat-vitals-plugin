@@ -1,0 +1,33 @@
+# kind	style(0=melee,1=ranged,2=magic)	name	a	b	[c]
+P	0	None	1.0	1.0
+P	0	Burst of Strength / Clarity of Thought	1.05	1.05
+P	0	Superhuman / Improved Reflexes	1.10	1.10
+P	0	Ultimate Strength / Incredible Reflexes	1.15	1.15
+P	0	Chivalry	1.15	1.18
+P	0	Piety	1.20	1.23
+P	1	None	1.0	1.0
+P	1	Sharp Eye	1.05	1.05
+P	1	Hawk Eye	1.10	1.10
+P	1	Eagle Eye	1.15	1.15
+P	1	Rigour	1.20	1.23
+P	2	None	1.0	1.0
+P	2	Mystic Will	1.05	1.0
+P	2	Mystic Lore	1.10	1.0
+P	2	Mystic Might	1.15	1.0
+P	2	Augury	1.25	1.0
+S	0	Accurate	3	0
+S	0	Aggressive	0	3
+S	0	Controlled	1	1
+S	0	Defensive	0	0
+S	1	Accurate	3	3
+S	1	Rapid	0	0
+S	1	Longrange	0	0
+S	2	Spell	0	0
+V	0	None	1.0	1.0	0.0
+V	0	Void knight	1.1	1.1	0.0
+V	1	None	1.0	1.0	0.0
+V	1	Void knight	1.1	1.1	0.0
+V	1	Elite void	1.1	1.125	0.0
+V	2	None	1.0	1.0	0.0
+V	2	Void knight	1.45	1.0	0.0
+V	2	Elite void	1.45	1.0	2.5
