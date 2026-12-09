@@ -3,26 +3,18 @@ package com.vinnyvangogh.combatvitals;
 import com.google.gson.Gson;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ScheduledExecutorService;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import net.runelite.api.ChatMessageType;
-import net.runelite.api.Client;
-import net.runelite.api.EquipmentInventorySlot;
-import net.runelite.api.Item;
-import net.runelite.api.ItemComposition;
-import net.runelite.api.ItemContainer;
-import net.runelite.api.Skill;
+import java.util.function.Consumer;
+import javax.inject.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.*;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SkillIconManager;
-import lombok.extern.slf4j.Slf4j;
+import net.runelite.client.game.*;
 
 /**
  * The side pillars' sources, the client side: once a game tick it reads the player's own hitpoints,
@@ -36,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class PillarController
 {
 	private static final Skill[] BOOSTED = {Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED, Skill.MAGIC};
@@ -59,22 +52,6 @@ class PillarController
 	private String lastAuto;
 
 	private volatile PillarSnapshot snapshot = PillarSnapshot.builder().build();
-
-	@Inject
-	PillarController(Client client, ClientThread clientThread, ItemManager itemManager,
-		SkillIconManager skillIconManager, CombatVitalsConfig config, ConfigManager configManager,
-		ScheduledExecutorService executor, SplashWatcher splashWatcher, Gson gson)
-	{
-		this.client = client;
-		this.clientThread = clientThread;
-		this.itemManager = itemManager;
-		this.skillIconManager = skillIconManager;
-		this.config = config;
-		this.configManager = configManager;
-		this.executor = executor;
-		this.splashWatcher = splashWatcher;
-		this.gson = gson;
-	}
 
 	/** The latest tick's reading; the overlay reads it every frame. */
 	PillarSnapshot snapshot()
@@ -143,11 +120,16 @@ class PillarController
 	}
 
 	/** Ammo and charges: the weapon, and what it fires. */
+	private String weaponName(ItemContainer worn)
+	{
+		Item weapon = worn == null ? null : worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+		return weapon == null || weapon.getId() <= 0 ? null : info(weapon.getId()).name;
+	}
+
 	private void equipment(PillarSnapshot.PillarSnapshotBuilder s)
 	{
-		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		final Item weapon = worn == null ? null : worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
-		final String weaponName = weapon == null || weapon.getId() <= 0 ? null : info(weapon.getId()).name;
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		String weaponName = weaponName(worn);
 		if (weaponName != null)
 		{
 			chargesOf(s, weaponName);
@@ -159,11 +141,11 @@ class PillarController
 		}
 		else if (PillarSupplies.thrown(weaponName))
 		{
-			s.ammoName(weaponName).ammoCount(weapon.getQuantity());
+			s.ammoName(weaponName).ammoCount(worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx()).getQuantity());
 		}
 		else
 		{
-			final Item ammo = worn == null ? null : worn.getItem(EquipmentInventorySlot.AMMO.getSlotIdx());
+			Item ammo = worn == null ? null : worn.getItem(EquipmentInventorySlot.AMMO.getSlotIdx());
 			if (ammo != null && ammo.getId() > 0)
 			{
 				s.ammoName(info(ammo.getId()).name).ammoCount(ammo.getQuantity());
@@ -312,10 +294,7 @@ class PillarController
 			lastAuto = null;
 			return;
 		}
-		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		final Item weapon = worn == null ? null : worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
-		final String weaponName = weapon == null || weapon.getId() <= 0 ? null : info(weapon.getId()).name;
-		final String kind = PillarPresets.autoChoice(weaponName, skilling);
+		String kind = PillarPresets.autoChoice(weaponName(client.getItemContainer(InventoryID.WORN)), skilling);
 		if (kind.equals(lastAuto))
 		{
 			return;
@@ -375,7 +354,7 @@ class PillarController
 	}
 
 	/** Runs a typed command on the client thread; a cleared box is not one. */
-	private void command(String text, java.util.function.Consumer<String> run)
+	private void command(String text, Consumer<String> run)
 	{
 		if (text != null && !text.trim().isEmpty())
 		{
@@ -383,12 +362,17 @@ class PillarController
 		}
 	}
 
+	private void unset(String key)
+	{
+		configManager.unsetConfiguration(CombatVitalsConfig.GROUP, key);
+	}
+
 	private void applyChoice(String value)
 	{
-		configManager.unsetConfiguration(CombatVitalsConfig.GROUP, "pillarPreset");
+		unset("pillarPreset");
 		try
 		{
-			final PillarPresets.Builtin builtin = PillarPresetChoice.valueOf(value).builtin;
+			PillarPresets.Builtin builtin = PillarPresetChoice.valueOf(value).builtin;
 			if (builtin != null)
 			{
 				PillarPresets.apply(builtin.settings(), store());
@@ -403,8 +387,8 @@ class PillarController
 
 	private void save(String name)
 	{
-		configManager.unsetConfiguration(CombatVitalsConfig.GROUP, "pillarSaveAs");
-		final Map<String, Map<String, String>> saved = saved();
+		unset("pillarSaveAs");
+		Map<String, Map<String, String>> saved = saved();
 		if (!PillarPresets.save(saved, name, PillarPresets.current(store())))
 		{
 			say("Pillar preset not saved: use a name of 1 to " + PillarPresets.MAX_NAME
@@ -417,9 +401,9 @@ class PillarController
 
 	private void load(String name)
 	{
-		configManager.unsetConfiguration(CombatVitalsConfig.GROUP, "pillarLoad");
-		final Map<String, Map<String, String>> saved = saved();
-		final Map<String, String> preset = PillarPresets.find(name, saved);
+		unset("pillarLoad");
+		Map<String, Map<String, String>> saved = saved();
+		Map<String, String> preset = PillarPresets.find(name, saved);
 		if (preset == null)
 		{
 			say("No pillar preset named " + name.trim() + ". Presets: " + PillarPresets.names(saved) + ".");
@@ -431,9 +415,9 @@ class PillarController
 
 	private void rename(String value)
 	{
-		configManager.unsetConfiguration(CombatVitalsConfig.GROUP, "pillarRename");
-		final int arrow = value.indexOf('>');
-		final Map<String, Map<String, String>> saved = saved();
+		unset("pillarRename");
+		int arrow = value.indexOf('>');
+		Map<String, Map<String, String>> saved = saved();
 		if (arrow < 0 || !PillarPresets.rename(saved, value.substring(0, arrow), value.substring(arrow + 1)))
 		{
 			say("Pillar preset not renamed: type \"old name > new name\" for one of your saved presets, with a new "
@@ -446,8 +430,8 @@ class PillarController
 
 	private void delete(String name)
 	{
-		configManager.unsetConfiguration(CombatVitalsConfig.GROUP, "pillarDelete");
-		final Map<String, Map<String, String>> saved = saved();
+		unset("pillarDelete");
+		Map<String, Map<String, String>> saved = saved();
 		if (!PillarPresets.delete(saved, name))
 		{
 			say("No saved pillar preset named " + name.trim() + " (built-ins cannot be deleted).");
@@ -526,34 +510,8 @@ class PillarController
 			@Override
 			public BufferedImage icon(PillarSource source)
 			{
-				switch (source)
-				{
-					case HITPOINTS:
-					case TARGET_HP:
-						return skillIconManager.getSkillImage(Skill.HITPOINTS, true);
-					case PRAYER:
-					case PRAYER_DOSES:
-						return skillIconManager.getSkillImage(Skill.PRAYER, true);
-					case RUN_ENERGY:
-					case STAMINA:
-						return skillIconManager.getSkillImage(Skill.AGILITY, true);
-					case AMMO:
-					case SPEC:
-						return skillIconManager.getSkillImage(Skill.RANGED, true);
-					case RUNES:
-					case CASTS:
-						return skillIconManager.getSkillImage(Skill.MAGIC, true);
-					case CHARGES:
-						return skillIconManager.getSkillImage(Skill.ATTACK, true);
-					case CANNONBALLS:
-						return skillIconManager.getSkillImage(Skill.SMITHING, true);
-					case FOOD:
-						return skillIconManager.getSkillImage(Skill.COOKING, true);
-					case BOOST:
-						return skillIconManager.getSkillImage(Skill.STRENGTH, true);
-					default:
-						return null;
-				}
+				Skill s = iconSkill(source);
+				return s == null ? null : skillIconManager.getSkillImage(s, true);
 			}
 
 			@Override
@@ -586,5 +544,37 @@ class PillarController
 				return config.castsWarnAt();
 			}
 		};
+	}
+
+	private static Skill iconSkill(PillarSource source)
+	{
+		switch (source)
+		{
+			case HITPOINTS:
+			case TARGET_HP:
+				return Skill.HITPOINTS;
+			case PRAYER:
+			case PRAYER_DOSES:
+				return Skill.PRAYER;
+			case RUN_ENERGY:
+			case STAMINA:
+				return Skill.AGILITY;
+			case AMMO:
+			case SPEC:
+				return Skill.RANGED;
+			case RUNES:
+			case CASTS:
+				return Skill.MAGIC;
+			case CHARGES:
+				return Skill.ATTACK;
+			case CANNONBALLS:
+				return Skill.SMITHING;
+			case FOOD:
+				return Skill.COOKING;
+			case BOOST:
+				return Skill.STRENGTH;
+			default:
+				return null;
+		}
 	}
 }

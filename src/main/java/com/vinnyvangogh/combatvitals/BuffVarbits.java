@@ -1,10 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.function.IntPredicate;
-import java.util.function.IntUnaryOperator;
-import java.util.function.Predicate;
+import static com.vinnyvangogh.combatvitals.BuffTimer.*;
+import static net.runelite.api.gameval.VarbitID.*;
+import java.util.function.*;
 import net.runelite.api.gameval.VarPlayerID;
-import net.runelite.api.gameval.VarbitID;
 
 /**
  * Turns the game's varbit and varp changes into {@link BuffTimers} starts and
@@ -29,7 +28,6 @@ final class BuffVarbits
 	static final int SUPER_ANTIFIRE_TICK_LENGTH = 20;
 
 	private final BuffTimers timers;
-
 	private int nextPoisonTick;
 	private int nextOverloadTick;
 	private int nextAntifireTick;
@@ -44,11 +42,7 @@ final class BuffVarbits
 	/** Forgets the countdown phases, as on logout or plugin shutdown. */
 	void reset()
 	{
-		nextPoisonTick = 0;
-		nextOverloadTick = 0;
-		nextAntifireTick = 0;
-		nextSuperAntifireTick = 0;
-		lastDeathCharge = 0;
+		nextPoisonTick = nextOverloadTick = nextAntifireTick = nextSuperAntifireTick = lastDeathCharge = 0;
 	}
 
 	/**
@@ -63,121 +57,144 @@ final class BuffVarbits
 	 */
 	void changed(int varbitId, int varpId, int value, int tick, IntUnaryOperator varbit, Predicate<BuffTimer> shown)
 	{
-		if (varbitId == VarbitID.RAIDS_CLIENT_INDUNGEON)
+		if (varbitId == -1)
 		{
-			timers.remove(BuffTimer.PRAYER_ENHANCE);
-		}
-
-		onOff(varbitId, VarbitID.VENGEANCE_TIMELIMIT, value, BuffTimer.VENGEANCE, shown);
-		onOff(varbitId, VarbitID.LUNAR_SPELLBOOK_CHANGE, value, BuffTimer.SPELLBOOK_SWAP, shown);
-		onOff(varbitId, VarbitID.HEAL_GROUP_TIMELIMIT, value, BuffTimer.HEAL_GROUP, shown);
-
-		if (varbitId == VarbitID.ARCEUUS_DEATH_CHARGE_ACTIVE && shown.test(BuffTimer.DEATH_CHARGE))
-		{
-			if (value == 2 || (value == 1 && lastDeathCharge == 0))
+			if (varpId == VarPlayerID.POISON && (shown.test(ANTIPOISON) || shown.test(ANTIVENOM)))
 			{
-				timers.start(BuffTimer.DEATH_CHARGE);
+				nextPoisonTick = phase(nextPoisonTick, value == 0, tick, POISON_TICK_LENGTH);
+				set(ANTIPOISON, value, i -> i >= 0 || i < VENOM_VALUE_CUTOFF,
+					i -> nextPoisonTick - tick + Math.abs((i + 1) * POISON_TICK_LENGTH));
+				set(ANTIVENOM, value, i -> i >= VENOM_VALUE_CUTOFF,
+					i -> nextPoisonTick - tick + Math.abs((i + 1 - VENOM_VALUE_CUTOFF) * POISON_TICK_LENGTH));
 			}
-			else if (value == 0)
+			else if (varpId == VarPlayerID.MAGEARENA_CHARGE && shown.test(CHARGE))
 			{
-				timers.remove(BuffTimer.DEATH_CHARGE);
+				set(CHARGE, value, i -> i * 2);
 			}
-			lastDeathCharge = value;
+			return;
 		}
-
-		endsAtZero(varbitId, VarbitID.ARCEUUS_RESURRECTION_ACTIVE, value, BuffTimer.RESURRECT_THRALL);
-		endsAtZero(varbitId, VarbitID.ARCEUUS_SHADOW_VEIL_ACTIVE, value, BuffTimer.SHADOW_VEIL);
-		endsAtZero(varbitId, VarbitID.TOA_MIDRAIDLOOT_ENERGY_ACTIVE, value, BuffTimer.LIQUID_ADRENALINE);
-
-		if (varbitId == -1 && varpId == VarPlayerID.POISON
-			&& (shown.test(BuffTimer.ANTIPOISON) || shown.test(BuffTimer.ANTIVENOM)))
+		switch (varbitId)
 		{
-			poison(value, tick);
-		}
-
-		if ((varbitId == VarbitID.NZONE_OVERLOAD_POTION_EFFECTS
-			|| varbitId == VarbitID.RAIDS_OVERLOAD_TIMER
-			|| varbitId == VarbitID.DEADMAN_OVERLOAD_POTION_EFFECTS) && shown.test(BuffTimer.OVERLOAD))
-		{
-			if (value <= 0)
-			{
-				nextOverloadTick = -1;
-			}
-			else if (nextOverloadTick - tick <= 0)
-			{
-				nextOverloadTick = tick + OVERLOAD_TICK_LENGTH;
-			}
-			set(BuffTimer.OVERLOAD, value, i -> i <= 0, i -> nextOverloadTick - tick + (i - 1) * OVERLOAD_TICK_LENGTH);
-		}
-
-		if (varbitId == VarbitID.TELEBLOCK_CYCLES && shown.test(BuffTimer.TELEBLOCK))
-		{
-			set(BuffTimer.TELEBLOCK, value - 100, i -> i <= 0, i -> i);
-		}
-
-		if (varbitId == -1 && varpId == VarPlayerID.MAGEARENA_CHARGE && shown.test(BuffTimer.CHARGE))
-		{
-			set(BuffTimer.CHARGE, value, i -> i * 2);
-		}
-
-		scaled(varbitId, VarbitID.IMBUED_HEART_TIMER, value, BuffTimer.IMBUED_HEART, 10, shown);
-		scaled(varbitId, VarbitID.DRAGONFIRE_SHIELD_RECHARGE, value, BuffTimer.DRAGONFIRE_SHIELD, 8, shown);
-
-		if ((varbitId == VarbitID.STAMINA_ACTIVE || varbitId == VarbitID.STAMINA_DURATION)
-			&& varbit.applyAsInt(VarbitID.STAMINA_ACTIVE) == 1 && shown.test(BuffTimer.STAMINA))
-		{
-			set(BuffTimer.STAMINA, varbit.applyAsInt(VarbitID.STAMINA_DURATION), i -> i * 10);
-		}
-
-		if (varbitId == VarbitID.ANTIFIRE_POTION && shown.test(BuffTimer.ANTIFIRE))
-		{
-			nextAntifireTick = value == 0 ? -1 : (nextAntifireTick - tick <= 0 ? tick + ANTIFIRE_TICK_LENGTH : nextAntifireTick);
-			set(BuffTimer.ANTIFIRE, value, i -> nextAntifireTick - tick + (i - 1) * ANTIFIRE_TICK_LENGTH);
-		}
-
-		if (varbitId == VarbitID.SUPER_ANTIFIRE_POTION && shown.test(BuffTimer.SUPER_ANTIFIRE))
-		{
-			nextSuperAntifireTick = value == 0 ? -1
-				: (nextSuperAntifireTick - tick <= 0 ? tick + SUPER_ANTIFIRE_TICK_LENGTH : nextSuperAntifireTick);
-			set(BuffTimer.SUPER_ANTIFIRE, value, i -> nextSuperAntifireTick - tick + (i - 1) * SUPER_ANTIFIRE_TICK_LENGTH);
-		}
-
-		scaled(varbitId, VarbitID.MAGIC_IMBUE_ACTIVE, value, BuffTimer.MAGIC_IMBUE, 10, shown);
-
-		divine(varbitId, value, varbit, shown);
-
-		scaled(varbitId, VarbitID.TOA_MIDRAIDLOOT_STATS_TIMER, value, BuffTimer.SMELLING_SALTS, 25, shown);
-		scaled(varbitId, VarbitID.STATRENEWAL_POTION_TIMER, value, BuffTimer.MENAPHITE_REMEDY, 25, shown);
-		scaled(varbitId, VarbitID.II_AFFINITY_TIME_LEFT, value, BuffTimer.FARMERS_AFFINITY, 20, shown);
-		scaled(varbitId, VarbitID.GODWARS_ALTAR_DELAY, value, BuffTimer.GOD_WARS_ALTAR, 100, shown);
-		scaled(varbitId, VarbitID.GOADING_POTION_TIMER, value, BuffTimer.GOADING, 6, shown);
-		scaled(varbitId, VarbitID.PRAYER_REGENERATION_POTION_TIMER, value, BuffTimer.PRAYER_REGENERATION, 12, shown);
-		scaled(varbitId, VarbitID.SURGE_POTION_TIMER, value, BuffTimer.SURGE_POTION, 10, shown);
-
-		if (varbitId == VarbitID.MOONLIGHT_POTION_TIME && shown.test(BuffTimer.MOONLIGHT_POTION))
-		{
-			// Drinking a dose while already under the effect can leave divine
-			// defence one tick ahead; the stock plugin adds the tick back.
-			final int moonlight = varbit.applyAsInt(VarbitID.DIVINEDEFENCE_POTION_TIME) == value + 1 ? value + 1 : value;
-			set(BuffTimer.MOONLIGHT_POTION, moonlight, i -> i);
+			case RAIDS_CLIENT_INDUNGEON:
+				timers.remove(PRAYER_ENHANCE);
+				return;
+			case VENGEANCE_TIMELIMIT:
+				onOff(value, VENGEANCE, shown);
+				return;
+			case LUNAR_SPELLBOOK_CHANGE:
+				onOff(value, SPELLBOOK_SWAP, shown);
+				return;
+			case HEAL_GROUP_TIMELIMIT:
+				onOff(value, HEAL_GROUP, shown);
+				return;
+			case ARCEUUS_DEATH_CHARGE_ACTIVE:
+				if (shown.test(DEATH_CHARGE))
+				{
+					if (value == 2 || (value == 1 && lastDeathCharge == 0))
+					{
+						timers.start(DEATH_CHARGE);
+					}
+					else if (value == 0)
+					{
+						timers.remove(DEATH_CHARGE);
+					}
+					lastDeathCharge = value;
+				}
+				return;
+			case ARCEUUS_RESURRECTION_ACTIVE:
+				endsAtZero(value, RESURRECT_THRALL);
+				return;
+			case ARCEUUS_SHADOW_VEIL_ACTIVE:
+				endsAtZero(value, SHADOW_VEIL);
+				return;
+			case TOA_MIDRAIDLOOT_ENERGY_ACTIVE:
+				endsAtZero(value, LIQUID_ADRENALINE);
+				return;
+			case NZONE_OVERLOAD_POTION_EFFECTS:
+			case RAIDS_OVERLOAD_TIMER:
+			case DEADMAN_OVERLOAD_POTION_EFFECTS:
+				if (shown.test(OVERLOAD))
+				{
+					nextOverloadTick = phase(nextOverloadTick, value <= 0, tick, OVERLOAD_TICK_LENGTH);
+					set(OVERLOAD, value, i -> i <= 0,
+						i -> nextOverloadTick - tick + (i - 1) * OVERLOAD_TICK_LENGTH);
+				}
+				return;
+			case TELEBLOCK_CYCLES:
+				if (shown.test(TELEBLOCK))
+				{
+					set(TELEBLOCK, value - 100, i -> i <= 0, i -> i);
+				}
+				return;
+			case IMBUED_HEART_TIMER:
+				scaled(value, IMBUED_HEART, 10, shown);
+				return;
+			case DRAGONFIRE_SHIELD_RECHARGE:
+				scaled(value, DRAGONFIRE_SHIELD, 8, shown);
+				return;
+			case STAMINA_ACTIVE:
+			case STAMINA_DURATION:
+				if (varbit.applyAsInt(STAMINA_ACTIVE) == 1 && shown.test(STAMINA))
+				{
+					set(STAMINA, varbit.applyAsInt(STAMINA_DURATION), i -> i * 10);
+				}
+				return;
+			case ANTIFIRE_POTION:
+				if (shown.test(ANTIFIRE))
+				{
+					nextAntifireTick = phase(nextAntifireTick, value == 0, tick, ANTIFIRE_TICK_LENGTH);
+					set(ANTIFIRE, value, i -> nextAntifireTick - tick + (i - 1) * ANTIFIRE_TICK_LENGTH);
+				}
+				return;
+			case SUPER_ANTIFIRE_POTION:
+				if (shown.test(SUPER_ANTIFIRE))
+				{
+					nextSuperAntifireTick = phase(nextSuperAntifireTick, value == 0, tick, SUPER_ANTIFIRE_TICK_LENGTH);
+					set(SUPER_ANTIFIRE, value,
+						i -> nextSuperAntifireTick - tick + (i - 1) * SUPER_ANTIFIRE_TICK_LENGTH);
+				}
+				return;
+			case MAGIC_IMBUE_ACTIVE:
+				scaled(value, MAGIC_IMBUE, 10, shown);
+				return;
+			case TOA_MIDRAIDLOOT_STATS_TIMER:
+				scaled(value, SMELLING_SALTS, 25, shown);
+				return;
+			case STATRENEWAL_POTION_TIMER:
+				scaled(value, MENAPHITE_REMEDY, 25, shown);
+				return;
+			case II_AFFINITY_TIME_LEFT:
+				scaled(value, FARMERS_AFFINITY, 20, shown);
+				return;
+			case GODWARS_ALTAR_DELAY:
+				scaled(value, GOD_WARS_ALTAR, 100, shown);
+				return;
+			case GOADING_POTION_TIMER:
+				scaled(value, GOADING, 6, shown);
+				return;
+			case PRAYER_REGENERATION_POTION_TIMER:
+				scaled(value, PRAYER_REGENERATION, 12, shown);
+				return;
+			case SURGE_POTION_TIMER:
+				scaled(value, SURGE_POTION, 10, shown);
+				return;
+			case MOONLIGHT_POTION_TIME:
+				if (shown.test(MOONLIGHT_POTION))
+				{
+					// Drinking a dose while already under the effect can leave divine
+					// defence one tick ahead; the stock plugin adds the tick back.
+					int m = varbit.applyAsInt(DIVINEDEFENCE_POTION_TIME) == value + 1 ? value + 1 : value;
+					set(MOONLIGHT_POTION, m, i -> i);
+				}
+				return;
+			default:
+				divine(varbitId, value, varbit, shown);
 		}
 	}
 
-	private void poison(int value, int tick)
+	private static int phase(int next, boolean ended, int tick, int length)
 	{
-		if (value == 0)
-		{
-			nextPoisonTick = -1;
-		}
-		else if (nextPoisonTick - tick <= 0)
-		{
-			nextPoisonTick = tick + POISON_TICK_LENGTH;
-		}
-
-		set(BuffTimer.ANTIPOISON, value, i -> i >= 0 || i < VENOM_VALUE_CUTOFF,
-			i -> nextPoisonTick - tick + Math.abs((i + 1) * POISON_TICK_LENGTH));
-		set(BuffTimer.ANTIVENOM, value, i -> i >= VENOM_VALUE_CUTOFF,
-			i -> nextPoisonTick - tick + Math.abs((i + 1 - VENOM_VALUE_CUTOFF) * POISON_TICK_LENGTH));
+		return ended ? -1 : (next - tick <= 0 ? tick + length : next);
 	}
 
 	/**
@@ -186,75 +203,79 @@ final class BuffVarbits
 	 */
 	private void divine(int varbitId, int value, IntUnaryOperator varbit, Predicate<BuffTimer> shown)
 	{
-		final int combat = varbit.applyAsInt(VarbitID.DIVINECOMBAT_POTION_TIME);
-		final int bastion = varbit.applyAsInt(VarbitID.DIVINEBASTION_POTION_TIME);
-		final int battlemage = varbit.applyAsInt(VarbitID.DIVINEBATTLEMAGE_POTION_TIME);
-
-		if (varbitId == VarbitID.DIVINEATTACK_POTION_TIME && shown.test(BuffTimer.DIVINE_SUPER_ATTACK) && combat <= value)
+		switch (varbitId)
 		{
-			set(BuffTimer.DIVINE_SUPER_ATTACK, value, i -> i);
-		}
-
-		if (varbitId == VarbitID.DIVINESTRENGTH_POTION_TIME && shown.test(BuffTimer.DIVINE_SUPER_STRENGTH) && combat <= value)
-		{
-			set(BuffTimer.DIVINE_SUPER_STRENGTH, value, i -> i);
-		}
-
-		if (varbitId == VarbitID.DIVINEDEFENCE_POTION_TIME && shown.test(BuffTimer.DIVINE_SUPER_DEFENCE))
-		{
-			final int moonlight = varbit.applyAsInt(VarbitID.MOONLIGHT_POTION_TIME);
-			if (combat <= value && bastion <= value && battlemage <= value && moonlight < value)
-			{
-				timers.remove(BuffTimer.MOONLIGHT_POTION);
-				set(BuffTimer.DIVINE_SUPER_DEFENCE, value, i -> i);
-			}
-		}
-
-		if (varbitId == VarbitID.DIVINERANGE_POTION_TIME && shown.test(BuffTimer.DIVINE_RANGING) && bastion <= value)
-		{
-			set(BuffTimer.DIVINE_RANGING, value, i -> i);
-		}
-
-		if (varbitId == VarbitID.DIVINEMAGIC_POTION_TIME && shown.test(BuffTimer.DIVINE_MAGIC) && battlemage <= value)
-		{
-			set(BuffTimer.DIVINE_MAGIC, value, i -> i);
-		}
-
-		if (varbitId == VarbitID.DIVINECOMBAT_POTION_TIME && shown.test(BuffTimer.DIVINE_SUPER_COMBAT))
-		{
-			removeIfSame(VarbitID.DIVINEATTACK_POTION_TIME, value, varbit, BuffTimer.DIVINE_SUPER_ATTACK);
-			removeIfSame(VarbitID.DIVINESTRENGTH_POTION_TIME, value, varbit, BuffTimer.DIVINE_SUPER_STRENGTH);
-			removeIfSame(VarbitID.DIVINEDEFENCE_POTION_TIME, value, varbit, BuffTimer.DIVINE_SUPER_DEFENCE);
-			set(BuffTimer.DIVINE_SUPER_COMBAT, value, i -> i);
-		}
-
-		if (varbitId == VarbitID.DIVINEBASTION_POTION_TIME && shown.test(BuffTimer.DIVINE_BASTION))
-		{
-			removeIfSame(VarbitID.DIVINERANGE_POTION_TIME, value, varbit, BuffTimer.DIVINE_RANGING);
-			removeIfSame(VarbitID.DIVINEDEFENCE_POTION_TIME, value, varbit, BuffTimer.DIVINE_SUPER_DEFENCE);
-			set(BuffTimer.DIVINE_BASTION, value, i -> i);
-		}
-
-		if (varbitId == VarbitID.DIVINEBATTLEMAGE_POTION_TIME && shown.test(BuffTimer.DIVINE_BATTLEMAGE))
-		{
-			removeIfSame(VarbitID.DIVINEMAGIC_POTION_TIME, value, varbit, BuffTimer.DIVINE_MAGIC);
-			removeIfSame(VarbitID.DIVINEDEFENCE_POTION_TIME, value, varbit, BuffTimer.DIVINE_SUPER_DEFENCE);
-			set(BuffTimer.DIVINE_BATTLEMAGE, value, i -> i);
+			case DIVINEATTACK_POTION_TIME:
+				divineSingle(DIVINE_SUPER_ATTACK, value, varbit.applyAsInt(DIVINECOMBAT_POTION_TIME) <= value, shown);
+				return;
+			case DIVINESTRENGTH_POTION_TIME:
+				divineSingle(DIVINE_SUPER_STRENGTH, value, varbit.applyAsInt(DIVINECOMBAT_POTION_TIME) <= value, shown);
+				return;
+			case DIVINEDEFENCE_POTION_TIME:
+				if (shown.test(DIVINE_SUPER_DEFENCE)
+					&& varbit.applyAsInt(DIVINECOMBAT_POTION_TIME) <= value
+					&& varbit.applyAsInt(DIVINEBASTION_POTION_TIME) <= value
+					&& varbit.applyAsInt(DIVINEBATTLEMAGE_POTION_TIME) <= value
+					&& varbit.applyAsInt(MOONLIGHT_POTION_TIME) < value)
+				{
+					timers.remove(MOONLIGHT_POTION);
+					set(DIVINE_SUPER_DEFENCE, value, i -> i);
+				}
+				return;
+			case DIVINERANGE_POTION_TIME:
+				divineSingle(DIVINE_RANGING, value, varbit.applyAsInt(DIVINEBASTION_POTION_TIME) <= value, shown);
+				return;
+			case DIVINEMAGIC_POTION_TIME:
+				divineSingle(DIVINE_MAGIC, value, varbit.applyAsInt(DIVINEBATTLEMAGE_POTION_TIME) <= value, shown);
+				return;
+			case DIVINECOMBAT_POTION_TIME:
+				divineCombo(DIVINE_SUPER_COMBAT, value, varbit, shown,
+					new int[]{DIVINEATTACK_POTION_TIME, DIVINESTRENGTH_POTION_TIME, DIVINEDEFENCE_POTION_TIME},
+					DIVINE_SUPER_ATTACK, DIVINE_SUPER_STRENGTH, DIVINE_SUPER_DEFENCE);
+				return;
+			case DIVINEBASTION_POTION_TIME:
+				divineCombo(DIVINE_BASTION, value, varbit, shown,
+					new int[]{DIVINERANGE_POTION_TIME, DIVINEDEFENCE_POTION_TIME},
+					DIVINE_RANGING, DIVINE_SUPER_DEFENCE);
+				return;
+			case DIVINEBATTLEMAGE_POTION_TIME:
+				divineCombo(DIVINE_BATTLEMAGE, value, varbit, shown,
+					new int[]{DIVINEMAGIC_POTION_TIME, DIVINEDEFENCE_POTION_TIME},
+					DIVINE_MAGIC, DIVINE_SUPER_DEFENCE);
+				return;
+			default:
 		}
 	}
 
-	private void removeIfSame(int otherVarbit, int value, IntUnaryOperator varbit, BuffTimer timer)
+	private void divineSingle(BuffTimer timer, int value, boolean show, Predicate<BuffTimer> shown)
 	{
-		if (varbit.applyAsInt(otherVarbit) == value)
+		if (show && shown.test(timer))
 		{
-			timers.remove(timer);
+			set(timer, value, i -> i);
 		}
+	}
+
+	private void divineCombo(BuffTimer combo, int value, IntUnaryOperator varbit, Predicate<BuffTimer> shown,
+		int[] others, BuffTimer... covered)
+	{
+		if (!shown.test(combo))
+		{
+			return;
+		}
+		for (int i = 0; i < others.length; i++)
+		{
+			if (varbit.applyAsInt(others[i]) == value)
+			{
+				timers.remove(covered[i]);
+			}
+		}
+		set(combo, value, i -> i);
 	}
 
 	/** A 1-while-running varbit: 1 starts the fixed-length timer, anything else ends it. */
-	private void onOff(int varbitId, int watched, int value, BuffTimer timer, Predicate<BuffTimer> shown)
+	private void onOff(int value, BuffTimer timer, Predicate<BuffTimer> shown)
 	{
-		if (varbitId != watched || !shown.test(timer))
+		if (!shown.test(timer))
 		{
 			return;
 		}
@@ -268,18 +289,18 @@ final class BuffVarbits
 		}
 	}
 
-	private void endsAtZero(int varbitId, int watched, int value, BuffTimer timer)
+	private void endsAtZero(int value, BuffTimer timer)
 	{
-		if (varbitId == watched && value == 0)
+		if (value == 0)
 		{
 			timers.remove(timer);
 		}
 	}
 
 	/** A varbit counting down in steps of {@code ticksPerStep} game ticks. */
-	private void scaled(int varbitId, int watched, int value, BuffTimer timer, int ticksPerStep, Predicate<BuffTimer> shown)
+	private void scaled(int value, BuffTimer timer, int ticksPerStep, Predicate<BuffTimer> shown)
 	{
-		if (varbitId == watched && shown.test(timer))
+		if (shown.test(timer))
 		{
 			set(timer, value, i -> i * ticksPerStep);
 		}

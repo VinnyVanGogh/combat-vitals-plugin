@@ -1,10 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Arrays;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
+import java.util.regex.*;
 import net.runelite.api.Skill;
 
 /**

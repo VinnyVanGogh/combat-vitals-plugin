@@ -1,7 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.function.BooleanSupplier;
-import java.util.function.IntSupplier;
+import java.util.function.*;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -23,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
  * whole lifecycle is testable without a client.
  */
 @Slf4j
+@RequiredArgsConstructor
 final class NextSpotArrow
 {
 	/** The game's hint arrow. */
@@ -41,20 +42,13 @@ final class NextSpotArrow
 	}
 
 	/** What the arrow points at: a spot NPC (followed by the game) or a tile. */
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Target
 	{
 		private final Object npc;
 		private final int x;
 		private final int y;
 		private final int plane;
-
-		private Target(Object npc, int x, int y, int plane)
-		{
-			this.npc = npc;
-			this.x = x;
-			this.y = y;
-			this.plane = plane;
-		}
 
 		/** A spot NPC, standing on this tile now. */
 		static Target npc(Object npc, int x, int y, int plane)
@@ -99,13 +93,6 @@ final class NextSpotArrow
 
 	/** The player has been within the distance of {@link #ours} since it was set. */
 	private boolean arrived;
-
-	NextSpotArrow(Pointer pointer, BooleanSupplier enabled, IntSupplier maxDistance)
-	{
-		this.pointer = pointer;
-		this.enabled = enabled;
-		this.maxDistance = maxDistance;
-	}
 
 	/** Whether the setting is on. */
 	boolean enabled()

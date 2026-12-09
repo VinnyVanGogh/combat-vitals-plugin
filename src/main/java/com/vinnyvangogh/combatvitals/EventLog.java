@@ -1,10 +1,6 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * One skilling event at a time (a Forestry event, say): its name, when it

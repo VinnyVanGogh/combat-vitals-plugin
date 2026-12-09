@@ -1,16 +1,13 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Color;
+import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.EnumMap;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Skill;
 
 /**
@@ -24,6 +21,7 @@ import net.runelite.api.Skill;
  * <p>A half switched off is null here, and the panel says so; an empty state
  * ("Not in combat", "Not skilling") is a null target or header.
  */
+@RequiredArgsConstructor
 final class LiveVitals
 {
 	/** The combat skills whose XP says what a fight is training; Hitpoints rides along with all of them. */
@@ -38,22 +36,14 @@ final class LiveVitals
 	final Skilling skilling;
 	/** "Fishing: +12.3k xp, +1 lvl in 23m", one per skill gained in this session, the most XP first. */
 	final List<Gain> session;
-
 	/** The same skills over the whole login, which an activity change does not reset; empty until a gain. */
 	final List<Gain> totals;
+	/** Every skill's three rows, for the Overall card: the all-time row sits with the other totals. */
+	List<Period> overall = Collections.emptyList();
 
 	LiveVitals(boolean loggedIn, Combat combat, Skilling skilling, List<Gain> session)
 	{
 		this(loggedIn, combat, skilling, session, Collections.emptyList());
-	}
-
-	LiveVitals(boolean loggedIn, Combat combat, Skilling skilling, List<Gain> session, List<Gain> totals)
-	{
-		this.loggedIn = loggedIn;
-		this.combat = combat;
-		this.skilling = skilling;
-		this.session = session;
-		this.totals = totals;
 	}
 
 	/**
@@ -65,9 +55,6 @@ final class LiveVitals
 		return Arrays.asList(period("This session", session, skills, nowMillis),
 			period("Total", total, skills, nowMillis));
 	}
-
-	/** Every skill's three rows, for the Overall card: the all-time row sits with the other totals. */
-	List<Period> overall = Collections.emptyList();
 
 	LiveVitals withOverall(List<Period> overall)
 	{
@@ -85,10 +72,10 @@ final class LiveVitals
 		{
 			return Period.nothingYet("All time");
 		}
-		final String gained = "+" + SessionRow.shortNumber(s.xp) + " xp";
-		final String time = SessionRow.duration(s.millis);
-		final long perHour = s.millis >= Period.MIN_RATE_MILLIS ? s.xp * 3_600_000L / s.millis : -1;
-		final String tip = "All time: " + GoalMath.number(s.xp) + " xp, " + GoalMath.number(s.actions)
+		String gained = "+" + SessionRow.shortNumber(s.xp) + " xp";
+		String time = SessionRow.duration(s.millis);
+		long perHour = s.millis >= Period.MIN_RATE_MILLIS ? s.xp * 3_600_000L / s.millis : -1;
+		String tip = "All time: " + GoalMath.number(s.xp) + " xp, " + GoalMath.number(s.actions)
 			+ " actions in " + time + (perHour < 0 ? "" : ", " + GoalMath.number(perHour) + " xp/h")
 			+ ". Kept across sessions.";
 		return new Period("All time", gained, time, perHour < 0 ? "-" : SessionRow.shortNumber(perHour) + "/h", tip);
@@ -98,6 +85,8 @@ final class LiveVitals
 	 * One compact row in three aligned columns after its label: xp, time, xp/h. Empty cells are "" (nothing yet) or
 	 * "-" (no rate yet); {@link #tip} says it all in words, for the row's tooltip.
 	 */
+	@AllArgsConstructor
+	@EqualsAndHashCode
 	static final class Period
 	{
 		/** The first minute has no rate to show; a rate over a shorter stretch would be noise. */
@@ -112,15 +101,6 @@ final class LiveVitals
 		final String rate;
 		final String tip;
 
-		Period(String label, String xp, String time, String rate, String tip)
-		{
-			this.label = label;
-			this.xp = xp;
-			this.time = time;
-			this.rate = rate;
-			this.tip = tip;
-		}
-
 		/** A row with nothing in it yet. */
 		static Period nothingYet(String label)
 		{
@@ -129,6 +109,7 @@ final class LiveVitals
 	}
 
 	/** One unmet skill goal: a single bar with its words inside ({@code bar.text}), and every detail in a tooltip. */
+	@AllArgsConstructor
 	static final class GoalLine
 	{
 		/** The goal in full, "Magic level 55". */
@@ -137,13 +118,6 @@ final class LiveVitals
 		final Bar bar;
 		/** xp to go, actions left and the session and last-hour rates ({@link GoalMath#summary}). */
 		final String tooltip;
-
-		GoalLine(String title, Bar bar, String tooltip)
-		{
-			this.title = title;
-			this.bar = bar;
-			this.tooltip = tooltip;
-		}
 	}
 
 	private static Period period(String label, SkillingSession s, Skill[] skills, long nowMillis)
@@ -165,48 +139,26 @@ final class LiveVitals
 		{
 			return Period.nothingYet(label);
 		}
-		final String gained = "+" + SessionRow.shortNumber((int) Math.min(Integer.MAX_VALUE, xp)) + " xp";
-		final String time = SessionRow.duration(millis);
-		final long perHour = millis >= Period.MIN_RATE_MILLIS ? xp * 3_600_000L / millis : -1;
-		final String rate = perHour < 0 ? "-" : SessionRow.shortNumber(perHour) + "/h";
-		final String tip = label + ": " + gained + " in " + time + (paused ? " (paused)" : "")
+		String gained = "+" + SessionRow.shortNumber((int) Math.min(Integer.MAX_VALUE, xp)) + " xp";
+		String time = SessionRow.duration(millis);
+		long perHour = millis >= Period.MIN_RATE_MILLIS ? xp * 3_600_000L / millis : -1;
+		String rate = perHour < 0 ? "-" : SessionRow.shortNumber(perHour) + "/h";
+		String tip = label + ": " + gained + " in " + time + (paused ? " (paused)" : "")
 			+ (perHour < 0 ? "" : ", " + GoalMath.number(perHour) + " xp/h");
 		return new Period(label, gained, time, paused ? "paused" : rate, tip);
 	}
 
 	/** A bar with its words: fraction 0 to 1, or -1 while unknown (drawn empty). */
+	@AllArgsConstructor
+	@EqualsAndHashCode
 	static final class Bar
 	{
 		final double fraction;
 		final String text;
 		final Color colour;
-
-		Bar(double fraction, String text, Color colour)
-		{
-			this.fraction = fraction;
-			this.text = text;
-			this.colour = colour;
-		}
-
-		@Override
-		public boolean equals(Object o)
-		{
-			if (!(o instanceof Bar))
-			{
-				return false;
-			}
-			final Bar b = (Bar) o;
-			return Double.compare(fraction, b.fraction) == 0 && Objects.equals(text, b.text)
-				&& Objects.equals(colour, b.colour);
-		}
-
-		@Override
-		public int hashCode()
-		{
-			return Objects.hash(fraction, text, colour);
-		}
 	}
 
+	@RequiredArgsConstructor
 	static final class Combat
 	{
 		final Bar hitpoints;
@@ -221,23 +173,10 @@ final class LiveVitals
 		/** "45.2k xp/h | lvl 71 in 1h 05m", or null before a rate exists. */
 		final String trainingRate;
 
-		Combat(Bar hitpoints, Bar prayer, String energy, String targetName, Bar target, Bar training,
-			String trainingRate)
-		{
-			this.hitpoints = hitpoints;
-			this.prayer = prayer;
-			this.energy = energy;
-			this.targetName = targetName;
-			this.target = target;
-			this.training = training;
-			this.trainingRate = trainingRate;
-		}
-
 		/** Unmet goals in the skills this card tracks, one line each, as the Skilling card has them. */
 		List<GoalLine> goals = Collections.emptyList();
 		/** The "This session" and "Total" rows, see {@link LiveVitals#periods}. */
 		List<Period> periods = Collections.emptyList();
-
 		/** "Active · running 14m", "Pauses in 0:42": the session's timers, see {@link CardTimers}. */
 		List<String> timers = Collections.emptyList();
 
@@ -255,6 +194,7 @@ final class LiveVitals
 		}
 	}
 
+	@RequiredArgsConstructor
 	static final class Skilling
 	{
 		/** The badge's header ("Fishing 72 (+3) 41s", "Not fishing"), or null: "Not skilling". */
@@ -270,7 +210,6 @@ final class LiveVitals
 		final List<String> chips;
 		/** Gear warning, the inventory line and each container's, as the badge has them. */
 		final List<String> lines;
-
 		/** The unmet goals in this skill, one line each ("Goal Mining level 90: 1,200 xp to go ..."); may be empty. */
 		final List<GoalLine> goals;
 
@@ -278,19 +217,6 @@ final class LiveVitals
 			List<String> chips, List<String> lines)
 		{
 			this(header, colour, icon, xp, stats, chips, lines, Collections.emptyList());
-		}
-
-		Skilling(String header, Color colour, BufferedImage icon, Bar xp, Map<SessionRow.Kind, String> stats,
-			List<String> chips, List<String> lines, List<GoalLine> goals)
-		{
-			this.goals = goals;
-			this.header = header;
-			this.colour = colour;
-			this.icon = icon;
-			this.xp = xp;
-			this.stats = stats;
-			this.chips = chips;
-			this.lines = lines;
 		}
 
 		/** "This session: ..." and "Total: ..." lines for the active skill, see {@link LiveVitals#periods}. */
@@ -318,6 +244,7 @@ final class LiveVitals
 	}
 
 	/** One skill gained in this session: its line (the words inside its bar), its XP for ranking, and its colour. */
+	@AllArgsConstructor
 	static final class Gain
 	{
 		final String text;
@@ -329,14 +256,6 @@ final class LiveVitals
 		Gain(String text, int xp, Color colour)
 		{
 			this(text, xp, colour, text);
-		}
-
-		Gain(String text, int xp, Color colour, String tip)
-		{
-			this.text = text;
-			this.xp = xp;
-			this.colour = colour;
-			this.tip = tip;
 		}
 	}
 
@@ -372,8 +291,8 @@ final class LiveVitals
 		{
 			return null;
 		}
-		final String text = readout.text(decimals);
-		final double fraction = HealthReadout.fraction(readout.getRatio(), readout.getScale(),
+		String text = readout.text(decimals);
+		double fraction = HealthReadout.fraction(readout.getRatio(), readout.getScale(),
 			readout.getExactHealth(), readout.getMaxHealth());
 		return new Bar(fraction, text == null ? "Health unknown" : text, TARGET);
 	}
@@ -387,12 +306,12 @@ final class LiveVitals
 	/** "45.2k xp/h | lvl 71 in 1h 05m", or null for the first minute. */
 	static String trainingRate(XpProgress xp, int xpPerHour)
 	{
-		final String rate = SessionRow.xpRate(xpPerHour);
+		String rate = SessionRow.xpRate(xpPerHour);
 		if (rate == null)
 		{
 			return null;
 		}
-		final String toLevel = SessionRow.timeToLevel(xp, xpPerHour);
+		String toLevel = SessionRow.timeToLevel(xp, xpPerHour);
 		return toLevel == null ? rate : rate + " | " + toLevel;
 	}
 
@@ -416,18 +335,18 @@ final class LiveVitals
 			return new Skilling(null, SkillColours.DEFAULT, null, null, Collections.emptyMap(),
 				Collections.emptyList(), Collections.emptyList());
 		}
-		final Bar xp = r.getXpText() == null || r.getXp() == null ? null
+		Bar xp = r.getXpText() == null || r.getXp() == null ? null
 			: new Bar(r.getXp().getFraction(), r.getXpText(), r.getColour());
-		final Map<SessionRow.Kind, String> stats = new EnumMap<>(SessionRow.Kind.class);
+		Map<SessionRow.Kind, String> stats = new EnumMap<>(SessionRow.Kind.class);
 		for (SessionRow.Cell c : r.getSessionCells())
 		{
 			stats.put(c.getKind(), c.getText());
 		}
 		// A training method puts its timers where the inventory line goes ("Active | Pump stops in 97:30").
-		final boolean timers = r.getTrainingMethod() != null && r.getInventoryLabel() != null;
-		final List<String> chips = timers ? Arrays.asList(r.getInventoryLabel().split(" \\| "))
+		boolean timers = r.getTrainingMethod() != null && r.getInventoryLabel() != null;
+		List<String> chips = timers ? Arrays.asList(r.getInventoryLabel().split(" \\| "))
 			: Collections.emptyList();
-		final Skilling out = new Skilling(SkillingBadgeRenderer.headerText(r), r.getColour(), icon, xp, stats, chips,
+		Skilling out = new Skilling(SkillingBadgeRenderer.headerText(r), r.getColour(), icon, xp, stats, chips,
 			lines(r, !timers), goals);
 		out.title = r.getSkill().getName() + " " + r.getReal();
 		return out;
@@ -436,7 +355,7 @@ final class LiveVitals
 	/** The badge's lines under its XP and session rows: gear warning, inventory, containers. */
 	private static List<String> lines(SkillingReadout r, boolean inventory)
 	{
-		final List<String> lines = new ArrayList<>();
+		List<String> lines = new ArrayList<>();
 		if (r.getGearText() != null)
 		{
 			lines.add(r.getGearText());
@@ -455,26 +374,26 @@ final class LiveVitals
 	/** Each skill gained in this session, the most XP first; colours from the Look tab's skill colours. */
 	static List<Gain> session(SkillingSession s, long nowMillis, Function<Skill, Color> colours)
 	{
-		final List<Gain> out = new ArrayList<>();
+		List<Gain> out = new ArrayList<>();
 		for (Skill skill : Skill.values())
 		{
-			final int gained = s.xpGained(skill);
+			int gained = s.xpGained(skill);
 			// Only gains: the login reading is a baseline, never shown as XP made.
 			if (s.actions(skill) == 0 || gained <= 0)
 			{
 				continue;
 			}
-			final StringBuilder line = new StringBuilder(skill.getName()).append(": +")
+			StringBuilder line = new StringBuilder(skill.getName()).append(": +")
 				.append(SessionRow.shortNumber(gained)).append(" xp");
-			final int levels = s.levelsGained(skill);
+			int levels = s.levelsGained(skill);
 			if (levels > 0)
 			{
 				line.append(", +").append(levels).append(levels == 1 ? " lvl" : " lvls");
 			}
-			final long elapsed = s.elapsed(skill, nowMillis);
+			long elapsed = s.elapsed(skill, nowMillis);
 			line.append(" in ").append(SessionRow.duration(elapsed));
-			final String text = line.toString();
-			final String tip = elapsed >= Period.MIN_RATE_MILLIS
+			String text = line.toString();
+			String tip = elapsed >= Period.MIN_RATE_MILLIS
 				? text + ", " + GoalMath.number(gained * 3_600_000L / elapsed) + " xp/h" : text;
 			out.add(new Gain(text, gained, colours.apply(skill), tip));
 		}

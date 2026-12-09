@@ -1,5 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
+import static com.vinnyvangogh.combatvitals.BuffTimer.Family.*;
+import static com.vinnyvangogh.combatvitals.BuffTimer.Group.*;
+import lombok.AllArgsConstructor;
+
 /**
  * The timers the stock RuneLite Timers &amp; Buffs plugin shows for skilling and
  * general play, so this plugin can stand in for it.
@@ -11,62 +15,63 @@ package com.vinnyvangogh.combatvitals;
  *
  * Pure: no client.
  */
+@AllArgsConstructor
 enum BuffTimer
 {
-	STAMINA("Stamina", Group.POTIONS, 0, false, Family.NONE),
-	ANTIFIRE("Antifire", Group.POTIONS, 0, false, Family.NONE),
-	SUPER_ANTIFIRE("Super antifire", Group.POTIONS, 0, false, Family.NONE),
-	OVERLOAD("Overload", Group.POTIONS, 0, false, Family.NONE),
-	ANTIPOISON("Antipoison", Group.POTIONS, 0, false, Family.POISON),
-	ANTIVENOM("Anti-venom", Group.POTIONS, 0, false, Family.POISON),
-	DIVINE_SUPER_ATTACK("Divine super attack", Group.POTIONS, 0, false, Family.NONE),
-	DIVINE_SUPER_STRENGTH("Divine super strength", Group.POTIONS, 0, false, Family.NONE),
-	DIVINE_SUPER_DEFENCE("Divine super defence", Group.POTIONS, 0, false, Family.NONE),
-	DIVINE_SUPER_COMBAT("Divine super combat", Group.POTIONS, 0, false, Family.NONE),
-	DIVINE_RANGING("Divine ranging", Group.POTIONS, 0, false, Family.NONE),
-	DIVINE_MAGIC("Divine magic", Group.POTIONS, 0, false, Family.NONE),
-	DIVINE_BASTION("Divine bastion", Group.POTIONS, 0, false, Family.NONE),
-	DIVINE_BATTLEMAGE("Divine battlemage", Group.POTIONS, 0, false, Family.NONE),
-	MOONLIGHT_POTION("Moonlight potion", Group.POTIONS, 0, false, Family.NONE),
-	IMBUED_HEART("Imbued heart", Group.POTIONS, 0, false, Family.NONE),
-	PRAYER_ENHANCE("Prayer enhance", Group.POTIONS, 290 * 5 / 3, true, Family.NONE),
-	LIQUID_ADRENALINE("Liquid adrenaline", Group.POTIONS, 150 * 5 / 3, false, Family.NONE),
-	MENAPHITE_REMEDY("Menaphite remedy", Group.POTIONS, 0, false, Family.NONE),
-	SMELLING_SALTS("Smelling salts", Group.POTIONS, 0, false, Family.NONE),
-	SILK_DRESSING("Silk dressing", Group.POTIONS, 100, true, Family.NONE),
-	BLESSED_CRYSTAL_SCARAB("Blessed crystal scarab", Group.POTIONS, 40, true, Family.NONE),
-	GOADING("Goading potion", Group.POTIONS, 0, false, Family.NONE),
-	PRAYER_REGENERATION("Prayer regeneration", Group.POTIONS, 0, false, Family.NONE),
-	SURGE_POTION("Surge potion", Group.POTIONS, 0, false, Family.NONE),
-	FARMERS_AFFINITY("Farmer's affinity", Group.MISC, 0, false, Family.NONE),
+	STAMINA("Stamina", POTIONS),
+	ANTIFIRE("Antifire", POTIONS),
+	SUPER_ANTIFIRE("Super antifire", POTIONS),
+	OVERLOAD("Overload", POTIONS),
+	ANTIPOISON("Antipoison", POTIONS, 0, false, POISON),
+	ANTIVENOM("Anti-venom", POTIONS, 0, false, POISON),
+	DIVINE_SUPER_ATTACK("Divine super attack", POTIONS),
+	DIVINE_SUPER_STRENGTH("Divine super strength", POTIONS),
+	DIVINE_SUPER_DEFENCE("Divine super defence", POTIONS),
+	DIVINE_SUPER_COMBAT("Divine super combat", POTIONS),
+	DIVINE_RANGING("Divine ranging", POTIONS),
+	DIVINE_MAGIC("Divine magic", POTIONS),
+	DIVINE_BASTION("Divine bastion", POTIONS),
+	DIVINE_BATTLEMAGE("Divine battlemage", POTIONS),
+	MOONLIGHT_POTION("Moonlight potion", POTIONS),
+	IMBUED_HEART("Imbued heart", POTIONS),
+	PRAYER_ENHANCE("Prayer enhance", POTIONS, 290 * 5 / 3, true),
+	LIQUID_ADRENALINE("Liquid adrenaline", POTIONS, 150 * 5 / 3, false),
+	MENAPHITE_REMEDY("Menaphite remedy", POTIONS),
+	SMELLING_SALTS("Smelling salts", POTIONS),
+	SILK_DRESSING("Silk dressing", POTIONS, 100, true),
+	BLESSED_CRYSTAL_SCARAB("Blessed crystal scarab", POTIONS, 40, true),
+	GOADING("Goading potion", POTIONS),
+	PRAYER_REGENERATION("Prayer regeneration", POTIONS),
+	SURGE_POTION("Surge potion", POTIONS),
+	FARMERS_AFFINITY("Farmer's affinity", MISC),
 
-	MAGIC_IMBUE("Magic imbue", Group.SPELLS, 0, false, Family.NONE),
-	CHARGE("Charge", Group.SPELLS, 0, false, Family.NONE),
-	VENGEANCE("Vengeance", Group.SPELLS, 30 * 5 / 3, false, Family.NONE),
-	HEAL_GROUP("Heal group", Group.SPELLS, 150, false, Family.NONE),
-	SPELLBOOK_SWAP("Spellbook reset", Group.SPELLS, 120 * 5 / 3, false, Family.NONE),
-	SHADOW_VEIL("Shadow veil", Group.SPELLS, 0, true, Family.NONE),
-	RESURRECT_THRALL("Resurrect thrall", Group.SPELLS, 0, false, Family.NONE),
-	WARD_OF_ARCEUUS("Ward of Arceuus", Group.SPELLS, 0, true, Family.NONE),
-	DEATH_CHARGE("Death charge", Group.SPELLS, 60 * 5 / 3, false, Family.NONE),
-	MARK_OF_DARKNESS("Mark of Darkness", Group.SPELLS, 0, true, Family.NONE),
+	MAGIC_IMBUE("Magic imbue", SPELLS),
+	CHARGE("Charge", SPELLS),
+	VENGEANCE("Vengeance", SPELLS, 30 * 5 / 3, false),
+	HEAL_GROUP("Heal group", SPELLS, 150, false),
+	SPELLBOOK_SWAP("Spellbook reset", SPELLS, 120 * 5 / 3, false),
+	SHADOW_VEIL("Shadow veil", SPELLS, 0, true),
+	RESURRECT_THRALL("Resurrect thrall", SPELLS),
+	WARD_OF_ARCEUUS("Ward of Arceuus", SPELLS, 0, true),
+	DEATH_CHARGE("Death charge", SPELLS, 60 * 5 / 3, false),
+	MARK_OF_DARKNESS("Mark of Darkness", SPELLS, 0, true),
 
-	TELEBLOCK("Teleblock", Group.MISC, 0, false, Family.NONE),
-	BIND("Bind", Group.MISC, 8, true, Family.FREEZE),
-	SNARE("Snare", Group.MISC, 16, true, Family.FREEZE),
-	ENTANGLE("Entangle", Group.MISC, 24, true, Family.FREEZE),
-	ICE_RUSH("Ice rush", Group.MISC, 8, true, Family.FREEZE),
-	ICE_BURST("Ice burst", Group.MISC, 16, true, Family.FREEZE),
-	ICE_BLITZ("Ice blitz", Group.MISC, 24, true, Family.FREEZE),
-	ICE_BARRAGE("Ice barrage", Group.MISC, 32, true, Family.FREEZE),
-	CANNON("Cannon", Group.MISC, 25 * 100, false, Family.CANNON),
-	CANNON_REPAIR("Broken cannon", Group.MISC, 10 * 100, false, Family.CANNON),
-	HOME_TELEPORT("Home teleport", Group.MISC, 30 * 100, false, Family.NONE),
-	MINIGAME_TELEPORT("Minigame teleport", Group.MISC, 20 * 100, false, Family.NONE),
-	DRAGONFIRE_SHIELD("Dragonfire shield special", Group.MISC, 0, false, Family.NONE),
-	STAFF_OF_THE_DEAD("Staff of the Dead", Group.MISC, 100, false, Family.NONE),
-	PICKPOCKET_STUN("Stunned", Group.MISC, 0, true, Family.NONE),
-	GOD_WARS_ALTAR("God wars altar", Group.MISC, 0, false, Family.NONE);
+	TELEBLOCK("Teleblock", MISC),
+	BIND("Bind", MISC, 8, true, FREEZE),
+	SNARE("Snare", MISC, 16, true, FREEZE),
+	ENTANGLE("Entangle", MISC, 24, true, FREEZE),
+	ICE_RUSH("Ice rush", MISC, 8, true, FREEZE),
+	ICE_BURST("Ice burst", MISC, 16, true, FREEZE),
+	ICE_BLITZ("Ice blitz", MISC, 24, true, FREEZE),
+	ICE_BARRAGE("Ice barrage", MISC, 32, true, FREEZE),
+	CANNON("Cannon", MISC, 2500, false, Family.CANNON),
+	CANNON_REPAIR("Broken cannon", MISC, 1000, false, Family.CANNON),
+	HOME_TELEPORT("Home teleport", MISC, 3000, false),
+	MINIGAME_TELEPORT("Minigame teleport", MISC, 2000, false),
+	DRAGONFIRE_SHIELD("Dragonfire shield special", MISC),
+	STAFF_OF_THE_DEAD("Staff of the Dead", MISC, 100, false),
+	PICKPOCKET_STUN("Stunned", MISC, 0, true),
+	GOD_WARS_ALTAR("God wars altar", MISC);
 
 	/** The stock plugin's settings sections. */
 	enum Group
@@ -86,13 +91,14 @@ enum BuffTimer
 	private final boolean removedOnDeath;
 	private final Family family;
 
-	BuffTimer(String label, Group group, int fixedTicks, boolean removedOnDeath, Family family)
+	BuffTimer(String label, Group group)
 	{
-		this.label = label;
-		this.group = group;
-		this.fixedTicks = fixedTicks;
-		this.removedOnDeath = removedOnDeath;
-		this.family = family;
+		this(label, group, 0, false, Family.NONE);
+	}
+
+	BuffTimer(String label, Group group, int fixedTicks, boolean removedOnDeath)
+	{
+		this(label, group, fixedTicks, removedOnDeath, Family.NONE);
 	}
 
 	String label()

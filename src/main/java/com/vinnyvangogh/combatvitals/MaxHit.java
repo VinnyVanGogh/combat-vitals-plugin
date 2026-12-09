@@ -16,8 +16,6 @@ final class MaxHit
 	/** The wiki's hidden stance bonus to the effective level. */
 	static final int STANCE_AGGRESSIVE = 3;
 	static final int STANCE_ACCURATE = 3;
-	static final int STANCE_CONTROLLED = 1;
-	static final int STANCE_NONE = 0;
 
 	private MaxHit()
 	{
