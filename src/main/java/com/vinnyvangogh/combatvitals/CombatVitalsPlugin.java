@@ -402,6 +402,10 @@ public class CombatVitalsPlugin extends Plugin
 	@Getter
 	private volatile Readout selfReadout;
 
+	/** The experience the fight is giving, drawn over you while in combat; null when none. */
+	@Getter
+	private volatile String combatXpText;
+
 	/**
 	 * The skilling badge, while a fishing spot, tree, rock or other skilling
 	 * NPC or object is being worked. Drawn over the local player, never over
@@ -919,6 +923,23 @@ public class CombatVitalsPlugin extends Plugin
 	 * zeroed. Any change, made in RuneLite's list or the sidebar panel,
 	 * redraws the panel on the Swing thread, so the two always agree.
 	 */
+	/** Quest Route asks for a skill-level goal: added as the Goals tab's Add goal does. Bad data is ignored. */
+	@Subscribe
+	public void onPluginMessage(net.runelite.client.events.PluginMessage event)
+	{
+		if (!GoalMessage.NAMESPACE.equals(event.getNamespace()) || !GoalMessage.NAME.equals(event.getName()))
+		{
+			return;
+		}
+		final GoalMessage goal = GoalMessage.parse(event.getData());
+		if (goal == null)
+		{
+			log.debug("Ignored a goal message with bad data");
+			return;
+		}
+		goalsHub.book().addSkill(goal.getSkill().getName(), true, goal.getLevel(), System.currentTimeMillis() / 1000);
+	}
+
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
@@ -2531,6 +2552,8 @@ public class CombatVitalsPlugin extends Plugin
 		// A half switched off builds nothing, so none of its overlays or pillars draws.
 		readout = VitalsHalves.combat(config) ? buildReadout() : null;
 		selfReadout = VitalsHalves.combat(config) ? buildSelfReadout() : null;
+		combatXpText = VitalsHalves.combat(config) && combat.inCombat(Instant.now(), timeout())
+			? CombatXpText.of(session.latest(LiveVitals.COMBAT_SKILLS), session::xpGained) : null;
 		skillingReadout = VitalsHalves.skilling(config) ? buildSkillingReadout() : null;
 		// Followed every tick, not only while the sidebar is open, so the card knows its skill when it is opened.
 		cardHold.seen(skillingReadout == null ? null : skillingReadout.getSkill());
