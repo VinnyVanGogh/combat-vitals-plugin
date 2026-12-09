@@ -398,6 +398,9 @@ public class CombatVitalsPlugin extends Plugin
 	@Getter
 	private volatile Readout readout;
 
+	/** The opponent for the pillars: the same readout, but kept while the game's boss health bar shows it. */
+	private volatile Readout pillarTarget;
+
 	/** Your own health. Exact, because the client knows it — never recovered. */
 	@Getter
 	private volatile Readout selfReadout;
@@ -872,6 +875,7 @@ public class CombatVitalsPlugin extends Plugin
 
 		readout = null;
 		selfReadout = null;
+		pillarTarget = null;
 		opponent = null;
 		combat.clear();
 		clearSkilling();
@@ -1112,6 +1116,7 @@ public class CombatVitalsPlugin extends Plugin
 				opponent = null;
 				combat.clear();
 				readout = null;
+				pillarTarget = null;
 				selfReadout = null;
 				clearSkilling();
 				if (spotPathing != null)
@@ -2206,6 +2211,7 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			opponent = null;
 			readout = null;
+			pillarTarget = null;
 			// The fight is over too: without this it stayed engaged with no opponent
 			// to time out against, and the skilling badge never came back (Board,
 			// 2026-11-14: still hidden 20 s into woodcutting after a kill).
@@ -2509,7 +2515,7 @@ public class CombatVitalsPlugin extends Plugin
 		buffTimers.tick();
 		buffSnapshot = buffTimers.active();
 		tickAlerts();
-		pillarController.tick(getReadout(), getSkillingReadout() != null);
+		pillarController.tick(pillarTarget,getSkillingReadout() != null);
 		final String splashBroke = splashWatcher.tick();
 		final Boolean autoSplash = splashWatcher.takeAutoSwitch();
 		if (autoSplash != null)
@@ -2552,6 +2558,7 @@ public class CombatVitalsPlugin extends Plugin
 		// A half switched off builds nothing, so none of its overlays or pillars draws.
 		readout = VitalsHalves.combat(config) ? buildReadout() : null;
 		selfReadout = VitalsHalves.combat(config) ? buildSelfReadout() : null;
+		pillarTarget = VitalsHalves.combat(config) ? buildReadout(false) : null;
 		combatXpText = VitalsHalves.combat(config) && combat.inCombat(Instant.now(), timeout())
 			? CombatXpText.of(session.latest(LiveVitals.COMBAT_SKILLS), session::xpGained) : null;
 		skillingReadout = VitalsHalves.skilling(config) ? buildSkillingReadout() : null;
@@ -3955,6 +3962,16 @@ public class CombatVitalsPlugin extends Plugin
 
 	private Readout buildReadout()
 	{
+		return buildReadout(true);
+	}
+
+	/**
+	 * @param honourHudHide true for the overlay and panel, which stand down behind the game's boss health bar.
+	 *                      The pillar's Target health passes false: the Gemstone Crab has that bar, and the pillar
+	 *                      is not drawing a second bar over it, so it still needs the target.
+	 */
+	private Readout buildReadout(boolean honourHudHide)
+	{
 		final Actor actor = opponent;
 		if (actor == null || actor.getName() == null || !combat.showTarget())
 		{
@@ -3977,7 +3994,7 @@ public class CombatVitalsPlugin extends Plugin
 		}
 
 		final boolean onHud = hasHpHud(actor);
-		if (config.hideWhenHpHud() && onHud)
+		if (honourHudHide && config.hideWhenHpHud() && onHud)
 		{
 			return null;
 		}
