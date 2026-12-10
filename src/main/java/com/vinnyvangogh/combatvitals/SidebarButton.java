@@ -20,6 +20,8 @@ final class SidebarButton
 	private final BufferedImage icon;
 	private final net.runelite.client.ui.PluginPanel panel;
 	private NavigationButton button;
+	/** Set by remove(): a move queued before shutDown must not put the button back. */
+	private boolean closed;
 
 	SidebarButton(Consumer<NavigationButton> add, Consumer<NavigationButton> remove, String tooltip,
 		BufferedImage icon, net.runelite.client.ui.PluginPanel panel)
@@ -31,10 +33,17 @@ final class SidebarButton
 		this.panel = panel;
 	}
 
-	/** Puts the button on the sidebar at this priority, replacing the one already there. */
-	void place(int priority)
+	/**
+	 * Puts the button on the sidebar at this priority, replacing the one already
+	 * there. Does nothing once remove() has run.
+	 */
+	synchronized void place(int priority)
 	{
-		remove();
+		if (closed)
+		{
+			return;
+		}
+		detach();
 		button = NavigationButton.builder()
 			.tooltip(tooltip)
 			.icon(icon)
@@ -44,8 +53,14 @@ final class SidebarButton
 		add.accept(button);
 	}
 
-	/** Takes the button off the sidebar. */
-	void remove()
+	/** Takes the button off the sidebar for good; later place() calls do nothing. */
+	synchronized void remove()
+	{
+		closed = true;
+		detach();
+	}
+
+	private void detach()
 	{
 		if (button != null)
 		{
@@ -54,7 +69,7 @@ final class SidebarButton
 		}
 	}
 
-	NavigationButton button()
+	synchronized NavigationButton button()
 	{
 		return button;
 	}
