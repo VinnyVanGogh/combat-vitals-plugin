@@ -1,10 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import net.runelite.api.Constants;
-import net.runelite.api.Skill;
+import java.util.*;
+import net.runelite.api.*;
 
 /**
  * What an action uses up, learned from the inventory, so the badge can say

@@ -1,21 +1,11 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
-import java.io.EOFException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import com.google.common.base.Charsets;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.function.Predicate;
+import java.io.*;
+import java.nio.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * What an alert sounds like: decides between RuneLite's own notification
@@ -30,6 +20,7 @@ final class AlertSounds
 	static final String USER_FOLDER = "sounds";
 
 	/** What to play for one alert. */
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Plan
 	{
 		/** RuneLite's own sound, through {@code Notifier}: the default, and every fallback. */
@@ -40,14 +31,6 @@ final class AlertSounds
 		final String file;
 		/** "My sounds" was chosen but the file is not there. */
 		final boolean missingFile;
-
-		private Plan(boolean runelite, List<String> resources, String file, boolean missingFile)
-		{
-			this.runelite = runelite;
-			this.resources = resources;
-			this.file = file;
-			this.missingFile = missingFile;
-		}
 
 		static Plan runelite()
 		{
@@ -116,6 +99,50 @@ final class AlertSounds
 	boolean shouldHint(Plan plan, ActivityAlerts.Type type)
 	{
 		return plan.missingFile && hinted.add(type);
+	}
+
+	static final String FOLLOW_KEY = "alertFollowGameVolume";
+	static final String FOLLOW_RESET_KEY = "followGameVolumeReset";
+
+	/**
+	 * Follow game volume once shipped defaulting on, and RuneLite stored that default as if the
+	 * player had ticked it, so the later default change never reached them. Clears it once; after
+	 * the marker is set the player's own choice is never touched again.
+	 */
+	static void resetStaleFollowGameVolume(ConfigStore store)
+	{
+		if (Boolean.TRUE.equals(store.get(FOLLOW_RESET_KEY, Boolean.class)))
+		{
+			return;
+		}
+		if (Boolean.TRUE.equals(store.get(FOLLOW_KEY, Boolean.class)))
+		{
+			store.setRaw(FOLLOW_KEY, "false");
+		}
+		store.setRaw(FOLLOW_RESET_KEY, "true");
+	}
+
+	/** True when the game's sound effects are muted while following them, so every own alert is silent. */
+	static boolean silentByGameVolume(boolean followGame, int gameVolume)
+	{
+		return effectiveVolume(100, followGame, gameVolume) <= 0;
+	}
+
+	/** The line said, once per client run, when Follow game volume made an alert silent. */
+	static final String SILENT_HINT = PluginName.NAME + ": alerts are silent because game sound is muted"
+		+ " (Follow game volume is on).";
+
+	private boolean silentHinted;
+
+	/** Whether to say {@link #SILENT_HINT} now: once while the client runs, never when the game is audible. Client thread only. */
+	boolean shouldHintSilent(boolean followGame, int gameVolume)
+	{
+		if (!silentByGameVolume(followGame, gameVolume) || silentHinted)
+		{
+			return false;
+		}
+		silentHinted = true;
+		return true;
 	}
 
 	/** The game's sound effects volume runs 0 to 127. */
@@ -219,39 +246,17 @@ final class AlertSounds
 		private static final int PCM = 1;
 
 		/** A PCM format: channels, sample rate and bits per sample. */
+		@AllArgsConstructor
+		@EqualsAndHashCode
 		static final class Format
 		{
 			final int channels;
 			final int sampleRate;
 			final int bits;
 
-			Format(int channels, int sampleRate, int bits)
-			{
-				this.channels = channels;
-				this.sampleRate = sampleRate;
-				this.bits = bits;
-			}
-
 			int frameSize()
 			{
 				return channels * ((bits + 7) / 8);
-			}
-
-			@Override
-			public boolean equals(Object o)
-			{
-				if (!(o instanceof Format))
-				{
-					return false;
-				}
-				final Format f = (Format) o;
-				return channels == f.channels && sampleRate == f.sampleRate && bits == f.bits;
-			}
-
-			@Override
-			public int hashCode()
-			{
-				return (channels * 31 + sampleRate) * 31 + bits;
 			}
 
 			@Override

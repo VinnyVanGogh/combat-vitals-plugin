@@ -1,5 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
+import lombok.AllArgsConstructor;
+
 /**
  * Gemstone Crab mode, the maths and the state, with no client in it.
  *
@@ -24,12 +26,27 @@ final class GemstoneCrab
 	/** How long the shell stays before it sinks into the ground. */
 	static final long SHELL_MS = 90_000L;
 
-	/** A crab that vanishes with no shell counts as burrowed only if its timer was this close to zero. */
-	static final long BURROW_GRACE_MS = 10_000L;
-
 	/** Samples younger than this, or with less drop than {@link #MIN_DROP}, are too noisy for a rate. */
 	private static final long MIN_SPAN_MS = 30_000L;
 	private static final double MIN_DROP = 0.05;
+
+	/** Farther than this from where the crab or its shell was last seen, the player has left the crab area. */
+	static final int AREA_TILES = 32;
+
+	/** True when the player is on another plane or more than {@link #AREA_TILES} tiles from the last sighting. */
+	static boolean left(int fromX, int fromY, int fromPlane, int x, int y, int plane)
+	{
+		return plane != fromPlane || Math.max(Math.abs(x - fromX), Math.abs(y - fromY)) > AREA_TILES;
+	}
+
+	/** A cave farther than this from the crab or its shell is not the one to crawl through. */
+	static final int CAVE_TILES = 12;
+
+	/** True when a cave is on the crab's plane and within {@link #CAVE_TILES} tiles of where it was last seen. */
+	static boolean nearCrab(int crabX, int crabY, int crabPlane, int caveX, int caveY, int cavePlane)
+	{
+		return cavePlane == crabPlane && Math.max(Math.abs(caveX - crabX), Math.abs(caveY - crabY)) <= CAVE_TILES;
+	}
 
 	/** Where the remaining time came from. */
 	enum Source
@@ -43,6 +60,7 @@ final class GemstoneCrab
 	}
 
 	/** One tick's read-out. */
+	@AllArgsConstructor
 	static final class Reading
 	{
 		final Phase phase;
@@ -53,18 +71,24 @@ final class GemstoneCrab
 		/** Remaining shell time while {@link Phase#SHELL}, else -1. */
 		final long shellMs;
 
-		Reading(Phase phase, double fraction, long remainingMs, Source source, long shellMs)
-		{
-			this.phase = phase;
-			this.fraction = fraction;
-			this.remainingMs = remainingMs;
-			this.source = source;
-			this.shellMs = shellMs;
-		}
-
+		/** The bar's percent, or, when it cannot be read, the percent the timer says is left; -1 with no crab. */
 		int percent()
 		{
-			return fraction < 0 ? -1 : (int) Math.round(fraction * 100);
+			if (fraction >= 0)
+			{
+				return (int) Math.round(fraction * 100);
+			}
+			if (phase != Phase.CRAB || remainingMs < 0)
+			{
+				return -1;
+			}
+			return (int) Math.round(Math.min(1.0, (double) remainingMs / FIGHT_MS) * 100);
+		}
+
+		/** True when {@link #percent()} comes from the timer, not the bar. */
+		boolean percentEstimated()
+		{
+			return fraction < 0 && percent() >= 0;
 		}
 	}
 
@@ -85,7 +109,6 @@ final class GemstoneCrab
 	private boolean sentSpawned;
 	private boolean sentWarn;
 	private boolean sentGo;
-	private long lastLeft = Long.MAX_VALUE;
 	private boolean lost;
 	private long lostAt;
 
@@ -102,7 +125,6 @@ final class GemstoneCrab
 		sentWarn = false;
 		sentGo = false;
 		lost = false;
-		lastLeft = Long.MAX_VALUE;
 	}
 
 	/** True while a crab or its shell is being tracked. */
@@ -123,7 +145,7 @@ final class GemstoneCrab
 	 */
 	static long remaining(double fraction, long spanMs, double dropped)
 	{
-		final double f = Math.max(0, Math.min(1, fraction));
+		double f = Math.max(0, Math.min(1, fraction));
 		if (spanMs >= MIN_SPAN_MS && dropped >= MIN_DROP)
 		{
 			return Math.round(f / dropped * spanMs);
@@ -152,12 +174,9 @@ final class GemstoneCrab
 		}
 		if (phase == Phase.CRAB)
 		{
-			// The crab vanished with no shell. Burrowed only if the timer had run
-			// out (or it was seen about to); otherwise it just left the scene.
-			if (lastLeft <= BURROW_GRACE_MS)
-			{
-				return shell(now, out);
-			}
+			// The crab vanished with no shell: it only left the scene. A burrow is
+			// the shell NPC appearing (wiki: it leaves a shell), never a guess from
+			// the timer, so the arrow and the go alert are never early.
 			phase = Phase.NONE;
 			firstSampleAt = -1;
 			lost = true;
@@ -208,8 +227,8 @@ final class GemstoneCrab
 				firstSampleAt = now;
 				firstFraction = fraction;
 			}
-			final long span = now - firstSampleAt;
-			final double dropped = firstFraction - fraction;
+			long span = now - firstSampleAt;
+			double dropped = firstFraction - fraction;
 			left = remaining(fraction, span, dropped);
 			source = span >= MIN_SPAN_MS && dropped >= MIN_DROP ? Source.OBSERVED : Source.BAR;
 		}
@@ -223,7 +242,6 @@ final class GemstoneCrab
 			sentWarn = true;
 			out.aboutToBurrow = true;
 		}
-		lastLeft = left;
 		return new Reading(Phase.CRAB, fraction, left, source, -1);
 	}
 
@@ -239,13 +257,13 @@ final class GemstoneCrab
 			sentGo = true;
 			out.goNow = true;
 		}
-		final long left = Math.max(0, SHELL_MS - (now - shellStart));
+		long left = Math.max(0, SHELL_MS - (now - shellStart));
 		return new Reading(Phase.SHELL, 0, 0, Source.CLOCK, left);
 	}
 
 	static String clock(long ms)
 	{
-		final long s = Math.max(0, (ms + 999) / 1000);
+		long s = Math.max(0, (ms + 999) / 1000);
 		return (s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
 	}
 }

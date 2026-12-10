@@ -1,9 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Color;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Shape;
+import static com.vinnyvangogh.combatvitals.PanelStyle.*;
+import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 import javax.swing.BorderFactory;
 import javax.swing.border.EmptyBorder;
@@ -43,13 +41,13 @@ class Card extends VitalsSidePanel.Column
 	/** A card on the panel's background, accented or not, with the usual padding and gap. */
 	static Card of(Color accent)
 	{
-		return new Card(PanelStyle.CARD, accent, PanelStyle.M, PanelStyle.M);
+		return new Card(CARD, accent, M, M);
 	}
 
 	/** A box inside a card. */
 	static Card inset()
 	{
-		return new Card(PanelStyle.INSET, null, PanelStyle.S, 0);
+		return new Card(INSET, null, S, 0);
 	}
 
 	/**
@@ -70,15 +68,15 @@ class Card extends VitalsSidePanel.Column
 	@Override
 	protected void paintComponent(Graphics g)
 	{
-		final int h = getHeight() - gapBelow;
+		int h = getHeight() - gapBelow;
 		if (h <= 0 || getWidth() <= 0)
 		{
 			return;
 		}
-		final Graphics2D g2 = PanelStyle.smooth(g);
+		Graphics2D g2 = smooth(g);
 		try
 		{
-			final Shape box = new RoundRectangle2D.Float(0, 0, getWidth(), h, PanelStyle.ARC, PanelStyle.ARC);
+			Shape box = new RoundRectangle2D.Float(0, 0, getWidth(), h, ARC, ARC);
 			g2.setColor(fill);
 			g2.fill(box);
 			if (accent != null)

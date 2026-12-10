@@ -1,29 +1,18 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.AlphaComposite;
-import java.awt.Color;
-import java.awt.Composite;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
+import java.util.*;
 import java.util.List;
 import java.util.function.IntFunction;
 import javax.inject.Inject;
-import net.runelite.api.Client;
-import net.runelite.api.Constants;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayMenuEntry;
-import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.*;
+import net.runelite.client.ui.overlay.*;
 
-import static net.runelite.api.MenuAction.RUNELITE_OVERLAY;
-import static net.runelite.api.MenuAction.RUNELITE_OVERLAY_CONFIG;
+import static net.runelite.api.MenuAction.*;
 import static net.runelite.client.ui.overlay.OverlayManager.OPTION_CONFIGURE;
 
 /**
@@ -215,8 +204,8 @@ class SplashOverlay extends Overlay
 			return;
 		}
 		final Color colour = due ? WARN : crab.remainingMs < 2 * 60_000L ? LOW : SAFE;
-		rows.add(Row.text(crab.percent() >= 0 ? "Health " + crab.percent() + "%" : "Health unknown", colour, true));
-		rows.add(Row.text("Burrows in " + GemstoneCrab.clock(crab.remainingMs), colour, false));
+		rows.add(Row.text("Health " + (crab.percentEstimated() ? "~" : "") + Math.max(0, crab.percent()) + "%", colour, true));
+		rows.add(Row.text("Burrows in ~" + GemstoneCrab.clock(crab.remainingMs), colour, false));
 	}
 
 	private static void castRows(List<Row> rows, SplashReadout r, boolean underCrab, long now, Color accent,
@@ -328,6 +317,7 @@ class SplashOverlay extends Overlay
 	}
 
 	/** One line of the card: header, text, the rune icons, a divider, or the logout bar. */
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Row
 	{
 		final String text;
@@ -339,19 +329,6 @@ class SplashOverlay extends Overlay
 		private final int[] counts;
 		private final double fraction;
 		private final boolean divider;
-
-		private Row(String text, String tag, Color colour, boolean bold, BufferedImage[] icons, int[] counts,
-			double fraction, boolean divider)
-		{
-			this.text = text;
-			this.tag = tag;
-			this.colour = colour;
-			this.bold = bold;
-			this.icons = icons;
-			this.counts = counts;
-			this.fraction = fraction;
-			this.divider = divider;
-		}
 
 		static Row header(String text, String tag, Color colour)
 		{
