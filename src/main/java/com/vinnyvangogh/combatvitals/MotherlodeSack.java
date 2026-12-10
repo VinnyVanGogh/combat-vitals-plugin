@@ -1,27 +1,51 @@
 package com.vinnyvangogh.combatvitals;
 
+import java.util.*;
+
 /**
- * Motherlode Mine sack numbers: capacity, what is waiting, deposits this
- * session and the level the player is on.
+ * Motherlode Mine sack numbers: capacity, what is waiting and deposits this
+ * session, for the Mining badge and the pay-dirt sack pillar.
  *
- * Capacity is 81 pay-dirt, 162 once the sack upgrade is bought (OSRS wiki,
- * Motherlode Mine). The sack count comes from the game's own varbit; a drop
- * in it with no deposit is a collect, a rise is a deposit.
+ * Read as the base client's Motherlode Mine plugin reads them: the sack count
+ * from VarbitID.MOTHERLODE_SACK_TRANSMIT, the bigger-sack upgrade from
+ * VarbitID.MOTHERLODE_BIGGERSACK == 1, and the same map regions. Capacity is
+ * 108 pay-dirt, 189 upgraded (base plugin SACK_SIZE / SACK_LARGE_SIZE; OSRS
+ * wiki, Motherlode Mine). A rise in the sack count is a deposit.
  *
- * Pure. Not thread safe; the plugin touches it from the client thread only.
+ * Not thread safe; the plugin touches it from the client thread only.
  */
 final class MotherlodeSack
 {
-	static final int BASE_CAPACITY = 81;
-	static final int UPGRADED_CAPACITY = 162;
+	/** The base Motherlode Mine plugin's MOTHERLODE_MAP_REGIONS. */
+	static final Set<Integer> REGIONS = new HashSet<>(
+		Arrays.asList(14679, 14680, 14681, 14935, 14936, 14937, 15191, 15192, 15193));
+
+	/** {@link #warning} results. */
+	static final int OK = 0;
+	static final int ONE_MORE_FILLS = 1;
+	static final int WONT_FIT = 2;
 
 	private int sack = -1;
 	private int deposits;
-	private int paydirtDeposited;
 
 	static int capacity(boolean upgraded)
 	{
-		return upgraded ? UPGRADED_CAPACITY : BASE_CAPACITY;
+		return upgraded ? 189 : 108;
+	}
+
+	/** WONT_FIT when the pay-dirt carried overflows the sack; ONE_MORE_FILLS when one more inventory would fill it. */
+	static int warning(int sack, int carried, int capacity)
+	{
+		final int after = sack + carried;
+		return after > capacity ? WONT_FIT : after + InventoryFill.SLOTS >= capacity ? ONE_MORE_FILLS : OK;
+	}
+
+	/** "Pay-dirt sack 60/108: room for 48, 1 more full inventory after the 12 carried". */
+	static String tooltip(int sack, int carried, int capacity)
+	{
+		final int left = Math.max(0, capacity - sack - carried) / InventoryFill.SLOTS;
+		return "Pay-dirt sack " + sack + "/" + capacity + ": room for " + Math.max(0, capacity - sack) + ", " + left
+			+ " more full " + (left == 1 ? "inventory" : "inventories") + " after the " + carried + " carried";
 	}
 
 	/** The sack count changed. The first reading only sets the baseline. */
@@ -30,7 +54,6 @@ final class MotherlodeSack
 		if (sack >= 0 && count > sack)
 		{
 			deposits++;
-			paydirtDeposited += count - sack;
 		}
 		sack = count;
 	}
@@ -40,48 +63,17 @@ final class MotherlodeSack
 		return Math.max(0, sack);
 	}
 
-	/** Deposits made this session. */
 	int deposits()
 	{
 		return deposits;
 	}
 
-	/** Pay-dirt put into the sack this session. */
-	int paydirtDeposited()
-	{
-		return paydirtDeposited;
-	}
-
-	/** True when a deposit of {@code inventory} pay-dirt would overflow the sack. */
-	static boolean wouldOverflow(int sack, int inventory, boolean upgraded)
-	{
-		return sack + inventory > capacity(upgraded);
-	}
-
-	/** Percent full, 0 to 100. */
-	static int percentFull(int sack, boolean upgraded)
-	{
-		return Math.min(100, Math.max(0, sack) * 100 / capacity(upgraded));
-	}
-
-	/** "Sack 45/81 | carrying 12 pay-dirt | 3 deposits | 2 nuggets", with a warning when a deposit would overflow. */
+	/** "Sack 45/108 | carrying 12 pay-dirt | 3 deposits | 2 nuggets", with a warning when a deposit would overflow. */
 	String label(int inventoryPaydirt, boolean upgraded, int nuggets)
 	{
-		final StringBuilder sb = new StringBuilder("Sack ").append(sack()).append('/').append(capacity(upgraded));
-		if (wouldOverflow(sack(), inventoryPaydirt, upgraded))
-		{
-			sb.append(" (full)");
-		}
-		sb.append(" | carrying ").append(inventoryPaydirt).append(" pay-dirt");
-		sb.append(" | ").append(deposits).append(deposits == 1 ? " deposit" : " deposits");
-		sb.append(" | ").append(nuggets).append(nuggets == 1 ? " nugget" : " nuggets");
-		return sb.toString();
-	}
-
-	void reset()
-	{
-		sack = -1;
-		deposits = 0;
-		paydirtDeposited = 0;
+		final int cap = capacity(upgraded);
+		return "Sack " + sack() + "/" + cap + (warning(sack(), inventoryPaydirt, cap) == WONT_FIT ? " (full)" : "")
+			+ " | carrying " + inventoryPaydirt + " pay-dirt | " + deposits + (deposits == 1 ? " deposit" : " deposits")
+			+ " | " + nuggets + (nuggets == 1 ? " nugget" : " nuggets");
 	}
 }

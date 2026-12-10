@@ -96,6 +96,41 @@ public class PillarValuesTest
 	}
 
 	@Test
+	public void sackPillarIsPaydirtOutOfCapacity()
+	{
+		final Pillar empty = of(PillarSource.SACK, PillarSnapshot.builder().sack(0).build());
+		assertEquals(0, empty.getFraction(), 1e-9);
+		assertEquals("0/108", empty.getNumber());
+		assertEquals("SACK", empty.getBottom());
+		assertEquals(PillarSource.SACK.getDefaultColour(), empty.getColour());
+		assertEquals("Pay-dirt sack 0/108: room for 108, 3 more full inventories after the 0 carried",
+			empty.getTooltip());
+
+		final Pillar upgraded = of(PillarSource.SACK, PillarSnapshot.builder().sack(63).sackCap(189).build());
+		assertEquals("63/189", upgraded.getNumber());
+		assertEquals(63 / 189.0, upgraded.getFraction(), 1e-9);
+	}
+
+	@Test
+	public void sackPillarWarnsRedWhenCarriedWontFitAndAmberWhenOneMoreFills()
+	{
+		final Pillar red = of(PillarSource.SACK, PillarSnapshot.builder().sack(81).paydirt(28).build());
+		assertEquals(Color.RED, red.getColour());
+		final Pillar exact = of(PillarSource.SACK, PillarSnapshot.builder().sack(80).paydirt(28).build());
+		assertEquals("fits exactly: not red", Color.ORANGE, exact.getColour());
+		assertEquals(Color.ORANGE, of(PillarSource.SACK, PillarSnapshot.builder().sack(52).paydirt(28).build()).getColour());
+		assertEquals(PillarSource.SACK.getDefaultColour(),
+			of(PillarSource.SACK, PillarSnapshot.builder().sack(51).paydirt(28).build()).getColour());
+	}
+
+	@Test
+	public void sackPillarIsHiddenOutsideTheMine()
+	{
+		// Outside the Motherlode Mine the controller leaves sack at -1.
+		assertNull(of(PillarSource.SACK, PillarSnapshot.builder().paydirt(28).build()));
+	}
+
+	@Test
 	public void hitpointsAndPrayerAreTheirShareOfTheLevel()
 	{
 		final PillarSnapshot s = PillarSnapshot.builder().hp(50).maxHp(99).prayer(20).maxPrayer(80).build();
@@ -252,7 +287,7 @@ public class PillarValuesTest
 		final PillarSnapshot s = PillarSnapshot.builder().hp(1).maxHp(1).prayer(1).maxPrayer(1).runEnergy(1)
 			.specPercent(1).ammoCount(1).runeCounts(runes).castsLeft(1).castsSpell("Wind Strike").charges(1)
 			.cannonballs(1).foodCount(1).prayerDoses(1).staminaDoses(1).boostLeft(1).boostPeak(1)
-			.targetName("Placeholder NPC").targetFraction(0.5).build();
+			.targetName("Placeholder NPC").targetFraction(0.5).sack(1).build();
 		for (PillarSource source : PillarSource.values())
 		{
 			if (source.custom())

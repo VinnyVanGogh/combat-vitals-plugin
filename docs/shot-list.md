@@ -44,6 +44,7 @@ plugins named below) on, GPU off, 100% UI scale, resizable modern layout.
 | 7 | `alert-voice.gif` | to take | Fishing; let the inventory fill | Inventory full sound: Voice line, Repeat on | Badge going red, the notification, then a click stopping the repeat. GIF under 1 MB |
 | 8 | `badge-follows.gif` | to take | Walking between two trees | Defaults | The badge staying over the player as they move. GIF under 1 MB |
 | 9 | `sidebar-panel.png` and a shot per preset | blocked on the sidebar panel task | Sidebar panel open | Each preset in turn (Skiller, PvM, Minimal) | The panel only; generated headless by the Swing harness once the panel exists |
+| 10 | `pillar-motherlode-sack.png` | to take | Motherlode Mine, sack part-full, carrying pay-dirt | Right pillar source: Pay-dirt sack | The sack pillar beside the inventory reading `N/108` (or `/189` upgraded), hover text showing room left; a second shot with it amber or red |
 
 ## Removed for showing a name
 

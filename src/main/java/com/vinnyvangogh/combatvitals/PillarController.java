@@ -11,7 +11,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.game.*;
@@ -109,6 +111,11 @@ class PillarController
 		inventory(s);
 		runesAndCasts(s);
 		boost(s);
+		if (MotherlodeSack.REGIONS.contains(client.getLocalPlayer().getWorldLocation().getRegionID()))
+		{
+			s.sack(client.getVarbitValue(VarbitID.MOTHERLODE_SACK_TRANSMIT))
+				.sackCap(MotherlodeSack.capacity(client.getVarbitValue(VarbitID.MOTHERLODE_BIGGERSACK) == 1));
+		}
 		if (target != null)
 		{
 			final double fraction = HealthReadout.fraction(target.getRatio(), target.getScale(),
@@ -180,11 +187,16 @@ class PillarController
 		int unknown = 0;
 		int prayer = 0;
 		int stamina = 0;
+		int paydirt = 0;
 		for (Item item : inventory.getItems())
 		{
 			if (item.getId() <= 0)
 			{
 				continue;
+			}
+			if (item.getId() == ItemID.PAYDIRT)
+			{
+				paydirt += item.getQuantity();
 			}
 			final ItemInfo info = info(item.getId());
 			if (info.lower.contains("cannonball"))
@@ -208,7 +220,7 @@ class PillarController
 			stamina += PillarSupplies.staminaDoses(info.name) * item.getQuantity();
 		}
 		s.cannonballs(cannonballs).foodCount(food).foodHeal(heal).foodUnknown(unknown).prayerDoses(prayer)
-			.staminaDoses(stamina);
+			.staminaDoses(stamina).paydirt(paydirt);
 	}
 
 	private void runesAndCasts(PillarSnapshot.PillarSnapshotBuilder s)
@@ -573,6 +585,8 @@ class PillarController
 				return Skill.COOKING;
 			case BOOST:
 				return Skill.STRENGTH;
+			case SACK:
+				return Skill.MINING;
 			default:
 				return null;
 		}

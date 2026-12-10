@@ -3268,10 +3268,6 @@ public class CombatVitalsPlugin extends Plugin
 			config.skillingContainersAsInventory());
 	}
 
-	/** Motherlode Mine regions, as the base Motherlode Mine plugin lists them. */
-	private static final Set<Integer> MOTHERLODE_REGIONS = new HashSet<>(
-		Arrays.asList(14679, 14680, 14681, 14935, 14936, 14937, 15191, 15192, 15193));
-
 	/** Star distance, in tiles, within which the player counts as at the star. */
 	private static final int STAR_NEAR = 20;
 
@@ -3287,7 +3283,7 @@ public class CombatVitalsPlugin extends Plugin
 			return null;
 		}
 		final WorldPoint at = self.getWorldLocation();
-		if (MOTHERLODE_REGIONS.contains(at.getRegionID()))
+		if (MotherlodeSack.REGIONS.contains(at.getRegionID()))
 		{
 			return motherlodeSack.label(inventoryNow.getOrDefault(ItemID.PAYDIRT, 0),
 				client.getVarbitValue(VarbitID.MOTHERLODE_BIGGERSACK) == 1,

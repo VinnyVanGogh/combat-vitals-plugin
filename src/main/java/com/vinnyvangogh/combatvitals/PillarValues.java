@@ -103,6 +103,9 @@ final class PillarValues
 			case TARGET_HP:
 				p = target(s);
 				break;
+			case SACK:
+				p = sack(s);
+				break;
 			default:
 				p = null;
 				break;
@@ -239,6 +242,21 @@ final class PillarValues
 		return Pillar.builder().fraction(clamp(s.getTargetFraction()))
 			.number(PillarText.targetNumber(hp, s.getTargetFraction()))
 			.tooltip("Target: " + s.getTargetName() + " " + health);
+	}
+
+	/** Pay-dirt in the sack out of its capacity: red when what is carried won't fit, amber when one more inventory fills it. */
+	private static Pillar.PillarBuilder sack(PillarSnapshot s)
+	{
+		final int sack = s.getSack();
+		final int cap = s.getSackCap();
+		if (sack < 0)
+		{
+			return null;
+		}
+		final int warning = MotherlodeSack.warning(sack, s.getPaydirt(), cap);
+		// A null colour falls back to the source's own.
+		return p((double) sack / cap, sack + "/" + cap, MotherlodeSack.tooltip(sack, s.getPaydirt(), cap))
+			.colour(warning == MotherlodeSack.WONT_FIT ? Color.RED : warning > 0 ? Color.ORANGE : null);
 	}
 
 	private static double clamp(double fraction)

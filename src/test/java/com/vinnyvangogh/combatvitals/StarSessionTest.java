@@ -20,6 +20,15 @@ public class StarSessionTest
 	}
 
 	@Test
+	public void maxTierFollowsMiningLevel()
+	{
+		assertEquals(0, StarSession.maxTier(9));
+		assertEquals(1, StarSession.maxTier(10));
+		assertEquals(5, StarSession.maxTier(59));
+		assertEquals(9, StarSession.maxTier(99));
+	}
+
+	@Test
 	public void firstReadingIsBaselineAndFallsAreNotLosses()
 	{
 		StarSession s = new StarSession();
@@ -66,8 +75,9 @@ public class StarSessionTest
 		MotherlodeSack sack = new MotherlodeSack();
 		sack.sackChanged(30);
 		sack.sackChanged(60);
-		assertEquals("Sack 60/81 | carrying 12 pay-dirt | 1 deposit | 2 nuggets", sack.label(12, false, 2));
-		assertTrue(sack.label(30, false, 0).contains("(full)"));
-		assertTrue(sack.label(30, true, 0).startsWith("Sack 60/162 |"));
+		assertEquals("Sack 60/108 | carrying 12 pay-dirt | 1 deposit | 2 nuggets", sack.label(12, false, 2));
+		assertTrue(sack.label(49, false, 0).contains("(full)"));
+		assertTrue(!sack.label(48, false, 0).contains("(full)"));
+		assertTrue(sack.label(49, true, 0).startsWith("Sack 60/189 |"));
 	}
 }
