@@ -1,21 +1,11 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
-import java.io.EOFException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import com.google.common.base.Charsets;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.function.Predicate;
+import java.io.*;
+import java.nio.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * What an alert sounds like: decides between RuneLite's own notification
@@ -30,6 +20,7 @@ final class AlertSounds
 	static final String USER_FOLDER = "sounds";
 
 	/** What to play for one alert. */
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Plan
 	{
 		/** RuneLite's own sound, through {@code Notifier}: the default, and every fallback. */
@@ -40,14 +31,6 @@ final class AlertSounds
 		final String file;
 		/** "My sounds" was chosen but the file is not there. */
 		final boolean missingFile;
-
-		private Plan(boolean runelite, List<String> resources, String file, boolean missingFile)
-		{
-			this.runelite = runelite;
-			this.resources = resources;
-			this.file = file;
-			this.missingFile = missingFile;
-		}
 
 		static Plan runelite()
 		{
@@ -263,39 +246,17 @@ final class AlertSounds
 		private static final int PCM = 1;
 
 		/** A PCM format: channels, sample rate and bits per sample. */
+		@AllArgsConstructor
+		@EqualsAndHashCode
 		static final class Format
 		{
 			final int channels;
 			final int sampleRate;
 			final int bits;
 
-			Format(int channels, int sampleRate, int bits)
-			{
-				this.channels = channels;
-				this.sampleRate = sampleRate;
-				this.bits = bits;
-			}
-
 			int frameSize()
 			{
 				return channels * ((bits + 7) / 8);
-			}
-
-			@Override
-			public boolean equals(Object o)
-			{
-				if (!(o instanceof Format))
-				{
-					return false;
-				}
-				final Format f = (Format) o;
-				return channels == f.channels && sampleRate == f.sampleRate && bits == f.bits;
-			}
-
-			@Override
-			public int hashCode()
-			{
-				return (channels * 31 + sampleRate) * 31 + bits;
 			}
 
 			@Override

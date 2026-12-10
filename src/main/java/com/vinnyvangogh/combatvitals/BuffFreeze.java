@@ -1,5 +1,6 @@
 package com.vinnyvangogh.combatvitals;
 
+import static com.vinnyvangogh.combatvitals.BuffTimer.*;
 import java.util.function.Predicate;
 import net.runelite.api.gameval.SpotanimID;
 
@@ -42,16 +43,16 @@ final class BuffFreeze
 	/** A chat line (colour tags removed) at game tick {@code tick}. */
 	void chat(String message, int tick, Predicate<BuffTimer> shown)
 	{
-		if (message != null && message.endsWith(BuffChat.FROZEN) && shown.test(BuffTimer.ICE_BARRAGE))
+		if (message != null && message.endsWith(BuffChat.FROZEN) && shown.test(ICE_BARRAGE))
 		{
-			begin(BuffTimer.ICE_BARRAGE, tick);
+			begin(ICE_BARRAGE, tick);
 		}
 	}
 
 	/** The local player's spot animation changed to {@code graphic} at game tick {@code tick}. */
 	void graphic(int graphic, int tick, Predicate<BuffTimer> shown)
 	{
-		final BuffTimer direct = direct(graphic);
+		BuffTimer direct = direct(graphic);
 		if (direct != null && shown.test(direct))
 		{
 			begin(direct, tick);
@@ -61,10 +62,10 @@ final class BuffFreeze
 		// the animation the spell that froze the player.
 		if (freezeTick == tick)
 		{
-			final BuffTimer ice = ice(graphic);
+			BuffTimer ice = ice(graphic);
 			if (ice != null && shown.test(ice))
 			{
-				timers.remove(BuffTimer.ICE_BARRAGE);
+				timers.remove(ICE_BARRAGE);
 				begin(ice, tick);
 			}
 		}
@@ -95,8 +96,8 @@ final class BuffFreeze
 	/** Vorkath's freeze spawn is gone: the barrage timer ends with it. */
 	void vorkathGone()
 	{
-		timers.remove(BuffTimer.ICE_BARRAGE);
-		if (current == BuffTimer.ICE_BARRAGE)
+		timers.remove(ICE_BARRAGE);
+		if (current == ICE_BARRAGE)
 		{
 			current = null;
 		}
@@ -105,13 +106,10 @@ final class BuffFreeze
 	/** Ends every freeze timer, for when they are switched off. */
 	void stop()
 	{
-		timers.remove(BuffTimer.BIND);
-		timers.remove(BuffTimer.SNARE);
-		timers.remove(BuffTimer.ENTANGLE);
-		timers.remove(BuffTimer.ICE_RUSH);
-		timers.remove(BuffTimer.ICE_BURST);
-		timers.remove(BuffTimer.ICE_BLITZ);
-		timers.remove(BuffTimer.ICE_BARRAGE);
+		for (BuffTimer t : new BuffTimer[]{BIND, SNARE, ENTANGLE, ICE_RUSH, ICE_BURST, ICE_BLITZ, ICE_BARRAGE})
+		{
+			timers.remove(t);
+		}
 		reset();
 	}
 
@@ -132,35 +130,13 @@ final class BuffFreeze
 
 	private static BuffTimer direct(int graphic)
 	{
-		if (graphic == BIND_GRAPHIC)
-		{
-			return BuffTimer.BIND;
-		}
-		if (graphic == SNARE_GRAPHIC)
-		{
-			return BuffTimer.SNARE;
-		}
-		if (graphic == ENTANGLE_GRAPHIC)
-		{
-			return BuffTimer.ENTANGLE;
-		}
-		return null;
+		return graphic == BIND_GRAPHIC ? BIND : graphic == SNARE_GRAPHIC ? SNARE
+			: graphic == ENTANGLE_GRAPHIC ? ENTANGLE : null;
 	}
 
 	private static BuffTimer ice(int graphic)
 	{
-		if (graphic == ICE_RUSH_GRAPHIC)
-		{
-			return BuffTimer.ICE_RUSH;
-		}
-		if (graphic == ICE_BURST_GRAPHIC)
-		{
-			return BuffTimer.ICE_BURST;
-		}
-		if (graphic == ICE_BLITZ_GRAPHIC)
-		{
-			return BuffTimer.ICE_BLITZ;
-		}
-		return null;
+		return graphic == ICE_RUSH_GRAPHIC ? ICE_RUSH : graphic == ICE_BURST_GRAPHIC ? ICE_BURST
+			: graphic == ICE_BLITZ_GRAPHIC ? ICE_BLITZ : null;
 	}
 }

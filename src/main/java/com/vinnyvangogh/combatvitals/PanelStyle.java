@@ -1,14 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.*;
 import javax.swing.JComponent;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.*;
 
 /**
  * The sidebar's one visual system (Board, 2026-11-14: "make it nice and

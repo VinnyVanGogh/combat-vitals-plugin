@@ -1,7 +1,6 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -28,20 +27,19 @@ final class UpdateNotes
 	static final String CONFIGURE = "Configure " + PluginName.NAME + " > Skilling badge";
 
 	/** What 1.3.0 adds over 1.2.0, written for the players updating from it. */
-	static final List<String> NOTES = Collections.unmodifiableList(Arrays.asList(
-		"NPC aggression timer: a ten minute countdown for when nearby NPCs stop being aggressive.",
-		"The log basket now shows what is inside it, and forestry kit leaves are counted.",
-		"Forestry events are named and tracked: your experience and rewards, in the chat when one ends.",
-		"New alert for gems found while mining and clue bottles while fishing (off by default).",
-		"The sidebar can hide each overlay and reset the session, or do it on a new activity (off by default).",
-		"Set it up in the sidebar panel, or in " + CONFIGURE + "."
-	));
+	static final List<String> NOTES = loadNotes();
 
 	static final String WELCOME = PluginName.NAME + " " + VERSION
 		+ " is on. Skilling badge, alerts and more: " + CONFIGURE + ".";
 
-	private UpdateNotes()
+	private static List<String> loadNotes()
 	{
+		List<String> out = new ArrayList<>();
+		for (String[] r : Tsv.rows("update_notes.tsv"))
+		{
+			out.add(r[0].replace("{CONFIGURE}", CONFIGURE));
+		}
+		return Collections.unmodifiableList(out);
 	}
 
 	/**
@@ -57,20 +55,17 @@ final class UpdateNotes
 		{
 			return Collections.emptyList();
 		}
-		if (isNullOrEmpty(lastSeen) && startedLoggedIn)
+		if ((lastSeen == null || lastSeen.isEmpty()) && startedLoggedIn)
 		{
 			return Collections.singletonList(WELCOME);
 		}
-		final List<String> lines = new ArrayList<>(NOTES.size() + 1);
-		lines.add(TITLE);
-		lines.addAll(NOTES);
-		return lines;
+		return all();
 	}
 
 	/** The title and every note, for a replay or a development build: no version check. */
 	static List<String> all()
 	{
-		final List<String> lines = new ArrayList<>(NOTES.size() + 1);
+		List<String> lines = new ArrayList<>(NOTES.size() + 1);
 		lines.add(TITLE);
 		lines.addAll(NOTES);
 		return lines;
@@ -86,10 +81,5 @@ final class UpdateNotes
 	static boolean needsRecord(String lastSeen)
 	{
 		return !VERSION.equals(lastSeen);
-	}
-
-	private static boolean isNullOrEmpty(String s)
-	{
-		return s == null || s.isEmpty();
 	}
 }

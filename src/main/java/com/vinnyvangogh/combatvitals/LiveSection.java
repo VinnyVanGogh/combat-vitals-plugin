@@ -1,26 +1,14 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridLayout;
+import static com.vinnyvangogh.combatvitals.PanelStyle.*;
+import com.vinnyvangogh.combatvitals.VitalsSidePanel.Column;
+import java.awt.*;
+import java.awt.event.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import javax.swing.AbstractButton;
-import javax.swing.Box;
-import javax.swing.ButtonGroup;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
+import java.util.function.Supplier;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
 /**
@@ -38,7 +26,7 @@ import javax.swing.border.EmptyBorder;
  * chip or skilling line beyond any shown before is the one thing ever added.
  * Swing thread only.
  */
-final class LiveSection extends VitalsSidePanel.Column
+final class LiveSection extends Column
 {
 	/** Hidden setting: the section is open. */
 	static final String OPEN_KEY = "sidebarLiveOpen";
@@ -59,6 +47,8 @@ final class LiveSection extends VitalsSidePanel.Column
 	/** The same setting as the Skilling tab's "Reset session" tick box. */
 	static final String RESET_KEY = "skillingSessionReset";
 	static final String PAUSED = " · Paused";
+	/** The Splashing mode setting, switched here beside the vitals as well as on the Targets tab. */
+	static final String SPLASH_KEY = "splashMode";
 
 	/** The secondary toggle under the Live tab: one card at a time, as in Group Ironman's live view. */
 	enum View
@@ -90,65 +80,62 @@ final class LiveSection extends VitalsSidePanel.Column
 		SessionRow.Kind.TIME_TO_LEVEL, SessionRow.Kind.COUNT};
 	private static final String[] CAPTIONS = {"XP / hour", "Actions / hour", "To level", "Done"};
 
-	/** The Splashing mode setting, switched here beside the vitals as well as on the Targets tab. */
-	static final String SPLASH_KEY = "splashMode";
-
-	private final javax.swing.JCheckBox splashSwitch = new javax.swing.JCheckBox("Splashing mode (AFK Magic)");
+	private final JCheckBox splashSwitch = new JCheckBox("Splashing mode (AFK Magic)");
 	private final ConfigStore store;
 	private final FoldCard.Header header = new FoldCard.Header(TITLE, null);
-	private final VitalsSidePanel.Column body = new VitalsSidePanel.Column();
+	private final Column body = new Column();
 
 	private final Card loggedOutCard = Card.of(null);
-	private final VitalsSidePanel.Column live = new VitalsSidePanel.Column();
+	private final Column live = new Column();
 
 	// Combat
 	private final FoldCard combatCard = new FoldCard("Combat", null, LiveVitals.HITPOINTS, true);
-	private final WrapLabel combatOff = new WrapLabel(COMBAT_OFF, PanelStyle.MUTED);
-	private final VitalsSidePanel.Column combat = new VitalsSidePanel.Column();
+	private final WrapLabel combatOff = new WrapLabel(COMBAT_OFF, MUTED);
+	private final Column combat = new Column();
 	private final MeterBar hitpoints = new MeterBar();
 	private final MeterBar prayer = new MeterBar();
-	private final JPanel energyRow = new JPanel(new GridLayout(1, 2, PanelStyle.S, 0));
+	private final JPanel energyRow = new JPanel(new GridLayout(1, 2, S, 0));
 	private final Chip run = new Chip();
 	private final Chip spec = new Chip();
 	private final Card targetBox = Card.inset();
-	private final WrapLabel targetName = new WrapLabel("", PanelStyle.ACCENT);
+	private final WrapLabel targetName = new WrapLabel("", ACCENT);
 	private final MeterBar target = new MeterBar();
-	private final WrapLabel notInCombat = new WrapLabel(NOT_IN_COMBAT, PanelStyle.MUTED);
+	private final WrapLabel notInCombat = new WrapLabel(NOT_IN_COMBAT, MUTED);
 	private final MeterBar training = new MeterBar();
-	private final WrapLabel trainingRate = new WrapLabel("", PanelStyle.MUTED);
+	private final WrapLabel trainingRate = new WrapLabel("", MUTED);
 	/** Goals in the skills a fight trains, the same lines as the Skilling card's. */
-	private final VitalsSidePanel.Column combatGoals = new VitalsSidePanel.Column();
+	private final Column combatGoals = new Column();
 	private final List<GoalRow> combatGoalPool = new ArrayList<>();
 	/** This session and Total, side by side in time: the session resets on an activity change, the total does not. */
-	private final VitalsSidePanel.Column combatPeriods = new VitalsSidePanel.Column();
+	private final Column combatPeriods = new Column();
 	private final List<PeriodRow> combatPeriodPool = new ArrayList<>();
-	private final VitalsSidePanel.Column skillPeriods = new VitalsSidePanel.Column();
+	private final Column skillPeriods = new Column();
 	private final List<PeriodRow> skillPeriodPool = new ArrayList<>();
 	/** "Active · running 14m", "Pauses in 0:42", "Session resets in 12:50", under the card's title. */
-	private final VitalsSidePanel.Column combatTimers = new VitalsSidePanel.Column();
+	private final Column combatTimers = new Column();
 	private final List<WrapLabel> combatTimerPool = new ArrayList<>();
-	private final VitalsSidePanel.Column skillTimers = new VitalsSidePanel.Column();
+	private final Column skillTimers = new Column();
 	private final List<WrapLabel> skillTimerPool = new ArrayList<>();
 	/** The Overall card's All time row. */
-	private final VitalsSidePanel.Column overallPeriods = new VitalsSidePanel.Column();
+	private final Column overallPeriods = new Column();
 	private final List<PeriodRow> overallPeriodPool = new ArrayList<>();
 	/** Right-click on any Live card: Reset session, Clear. */
-	private final javax.swing.JPopupMenu cardMenu = new javax.swing.JPopupMenu();
-	private final java.awt.event.MouseAdapter cardMenuTrigger = new java.awt.event.MouseAdapter()
+	private final JPopupMenu cardMenu = new JPopupMenu();
+	private final MouseAdapter cardMenuTrigger = new MouseAdapter()
 	{
 		@Override
-		public void mousePressed(java.awt.event.MouseEvent e)
+		public void mousePressed(MouseEvent e)
 		{
 			popup(e);
 		}
 
 		@Override
-		public void mouseReleased(java.awt.event.MouseEvent e)
+		public void mouseReleased(MouseEvent e)
 		{
 			popup(e);
 		}
 
-		private void popup(java.awt.event.MouseEvent e)
+		private void popup(MouseEvent e)
 		{
 			if (e.isPopupTrigger())
 			{
@@ -159,32 +146,32 @@ final class LiveSection extends VitalsSidePanel.Column
 
 	// Total (Overall view): every skill gained since login
 	private final FoldCard totalCard = new FoldCard("Total since login", null, null, true);
-	private final WrapLabel totalEmpty = new WrapLabel(NOTHING_YET, PanelStyle.MUTED);
-	private final VitalsSidePanel.Column totalLines = new VitalsSidePanel.Column();
+	private final WrapLabel totalEmpty = new WrapLabel(NOTHING_YET, MUTED);
+	private final Column totalLines = new Column();
 	private final List<GainRow> totalPool = new ArrayList<>();
 
 	// Skilling
 	private final FoldCard skillingCard = new FoldCard("Skilling", null, SkillColours.DEFAULT, true);
-	private final WrapLabel skillingOff = new WrapLabel(SKILLING_OFF, PanelStyle.MUTED);
-	private final VitalsSidePanel.Column skilling = new VitalsSidePanel.Column();
+	private final WrapLabel skillingOff = new WrapLabel(SKILLING_OFF, MUTED);
+	private final Column skilling = new Column();
 	private final SkillIcon skillIcon = new SkillIcon();
-	private final WrapLabel skillHeader = new WrapLabel("", PanelStyle.TEXT);
+	private final WrapLabel skillHeader = new WrapLabel("", TEXT);
 	private final MeterBar skillXp = new MeterBar();
-	private final JPanel statGrid = new JPanel(new GridLayout(2, 2, PanelStyle.S, PanelStyle.S));
+	private final JPanel statGrid = new JPanel(new GridLayout(2, 2, S, S));
 	private final Map<SessionRow.Kind, Card> statTiles = new EnumMap<>(SessionRow.Kind.class);
 	private final Map<SessionRow.Kind, WrapLabel> statValues = new EnumMap<>(SessionRow.Kind.class);
-	private final VitalsSidePanel.Column skillChips = new VitalsSidePanel.Column();
+	private final Column skillChips = new Column();
 	private final List<Chip> chipPool = new ArrayList<>();
-	private final VitalsSidePanel.Column skillLines = new VitalsSidePanel.Column();
+	private final Column skillLines = new Column();
 	private final List<WrapLabel> skillPool = new ArrayList<>();
 	/** The active skill's goals, each with what is left and the time to go. */
-	private final VitalsSidePanel.Column skillGoals = new VitalsSidePanel.Column();
+	private final Column skillGoals = new Column();
 	private final List<GoalRow> goalPool = new ArrayList<>();
 
 	// This session
 	private final FoldCard sessionCard = new FoldCard("This session", null, null, true);
-	private final WrapLabel sessionEmpty = new WrapLabel(NOTHING_YET, PanelStyle.MUTED);
-	private final VitalsSidePanel.Column sessionLines = new VitalsSidePanel.Column();
+	private final WrapLabel sessionEmpty = new WrapLabel(NOTHING_YET, MUTED);
+	private final Column sessionLines = new Column();
 	private final List<GainRow> sessionPool = new ArrayList<>();
 	private final JButton showAll = VitalsSidePanel.linkButton("", null);
 	private boolean allGains;
@@ -201,11 +188,11 @@ final class LiveSection extends VitalsSidePanel.Column
 		this.store = store;
 		header.setName("live-toggle");
 		header.setToolTipText("Fold or open the live readout.");
-		header.setBorder(new EmptyBorder(0, 0, PanelStyle.S, 0));
+		header.setBorder(new EmptyBorder(0, 0, S, 0));
 		header.addActionListener(e -> setOpen(!open, true));
 		add(header);
 
-		loggedOutCard.add(new WrapLabel(LOGGED_OUT, PanelStyle.MUTED));
+		loggedOutCard.add(new WrapLabel(LOGGED_OUT, MUTED));
 		body.add(loggedOutCard);
 		body.add(live);
 		add(body);
@@ -234,16 +221,24 @@ final class LiveSection extends VitalsSidePanel.Column
 	 */
 	private void buildCardMenu()
 	{
-		final javax.swing.JMenuItem reset = new javax.swing.JMenuItem(VitalsSidePanel.RESET_SESSION);
-		reset.setName("live-menu-reset");
-		reset.setToolTipText("Zero This session's counts. Total and All time stay.");
-		reset.addActionListener(e -> store.set(RESET_KEY, true));
-		final javax.swing.JMenuItem clear = new javax.swing.JMenuItem("Clear");
-		clear.setName("live-menu-clear");
-		clear.setToolTipText("Zero This session and empty the Skilling card until you train again. Total and All time stay.");
-		clear.addActionListener(e -> store.set(CLEAR_KEY, true));
-		cardMenu.add(reset);
-		cardMenu.add(clear);
+		addMenuItem(VitalsSidePanel.RESET_SESSION, "live-menu-reset",
+			"Zero This session's counts. Total and All time stay.", RESET_KEY);
+		addMenuItem("Clear", "live-menu-clear",
+			"Zero This session and empty the Skilling card until you train again. Total and All time stay.", CLEAR_KEY);
+		popupOnAll();
+	}
+
+	private void addMenuItem(String label, String name, String tip, String key)
+	{
+		JMenuItem item = new JMenuItem(label);
+		item.setName(name);
+		item.setToolTipText(tip);
+		item.addActionListener(e -> store.set(key, true));
+		cardMenu.add(item);
+	}
+
+	private void popupOnAll()
+	{
 		popupOn(combatCard);
 		popupOn(skillingCard);
 		popupOn(sessionCard);
@@ -258,9 +253,9 @@ final class LiveSection extends VitalsSidePanel.Column
 			((JComponent) c).putClientProperty(cardMenuTrigger, Boolean.TRUE);
 			c.addMouseListener(cardMenuTrigger);
 		}
-		if (c instanceof java.awt.Container)
+		if (c instanceof Container)
 		{
-			for (Component child : ((java.awt.Container) c).getComponents())
+			for (Component child : ((Container) c).getComponents())
 			{
 				popupOn(child);
 			}
@@ -268,7 +263,7 @@ final class LiveSection extends VitalsSidePanel.Column
 	}
 
 	/** For tests: the right-click menu's items, to click. */
-	javax.swing.JPopupMenu cardMenu()
+	JPopupMenu cardMenu()
 	{
 		return cardMenu;
 	}
@@ -276,13 +271,13 @@ final class LiveSection extends VitalsSidePanel.Column
 	/** Combat / Skilling / Overall as a small segmented row; the choice is remembered. */
 	private JComponent viewBar()
 	{
-		final JPanel bar = new JPanel(new GridLayout(1, 0, 0, 0));
+		JPanel bar = new JPanel(new GridLayout(1, 0, 0, 0));
 		bar.setOpaque(false);
-		bar.setBorder(new EmptyBorder(0, 0, PanelStyle.S, 0));
-		final ButtonGroup group = new ButtonGroup();
+		bar.setBorder(new EmptyBorder(0, 0, S, 0));
+		ButtonGroup group = new ButtonGroup();
 		for (View v : View.values())
 		{
-			final VitalsSidePanel.Segment b = new VitalsSidePanel.Segment(v.label);
+			VitalsSidePanel.Segment b = new VitalsSidePanel.Segment(v.label);
 			b.setName("live-view-" + v.name());
 			b.addActionListener(e ->
 			{
@@ -319,14 +314,14 @@ final class LiveSection extends VitalsSidePanel.Column
 		energyRow.setOpaque(false);
 		energyRow.add(run);
 		energyRow.add(spec);
-		targetName.setFont(PanelStyle.title());
+		targetName.setFont(title());
 		targetBox.add(targetName);
 		targetBox.add(notInCombat);
 		targetBox.add(target);
 		// The same setting as the Targets tab and the card's right-click, so all three agree.
 		splashSwitch.setName("live-splash-mode");
-		splashSwitch.setFont(PanelStyle.body());
-		splashSwitch.setForeground(PanelStyle.TEXT);
+		splashSwitch.setFont(body());
+		splashSwitch.setForeground(TEXT);
 		splashSwitch.setOpaque(false);
 		splashSwitch.setFocusable(false);
 		splashSwitch.setToolTipText("Splashing mode: show your Magic bonus and hit chance on the combat card. "
@@ -343,22 +338,22 @@ final class LiveSection extends VitalsSidePanel.Column
 
 	private void buildSkilling()
 	{
-		final JPanel title = new JPanel(new BorderLayout(PanelStyle.S, 0));
+		JPanel title = new JPanel(new BorderLayout(S, 0));
 		title.setOpaque(false);
 		title.add(skillIcon, BorderLayout.WEST);
-		final VitalsSidePanel.Column name = new VitalsSidePanel.Column();
-		skillHeader.setFont(PanelStyle.title());
+		Column name = new Column();
+		skillHeader.setFont(title());
 		name.add(skillHeader);
 		title.add(name, BorderLayout.CENTER);
 
 		statGrid.setOpaque(false);
 		for (int i = 0; i < STATS.length; i++)
 		{
-			final Card tile = Card.inset();
-			final JLabel caption = new JLabel(CAPTIONS[i]);
-			caption.setFont(PanelStyle.body());
-			caption.setForeground(PanelStyle.MUTED);
-			final WrapLabel value = new WrapLabel("", PanelStyle.TEXT);
+			Card tile = Card.inset();
+			JLabel caption = new JLabel(CAPTIONS[i]);
+			caption.setFont(body());
+			caption.setForeground(MUTED);
+			WrapLabel value = new WrapLabel("", TEXT);
 			tile.add(caption);
 			tile.add(value);
 			statTiles.put(STATS[i], tile);
@@ -389,7 +384,7 @@ final class LiveSection extends VitalsSidePanel.Column
 
 	private static Component gap()
 	{
-		return Box.createVerticalStrut(PanelStyle.S);
+		return Box.createVerticalStrut(S);
 	}
 
 	/** Open, as last set on the Swing thread; read from the client thread. */
@@ -437,25 +432,23 @@ final class LiveSection extends VitalsSidePanel.Column
 
 	private void show(LiveVitals v)
 	{
-		final int before = changes;
+		int before = changes;
 		visible(loggedOutCard, !v.loggedIn);
 		visible(live, v.loggedIn);
 		if (v.loggedIn)
 		{
 			showCombat(v.combat);
 			showSkilling(v.skilling);
-			showSession(v.session);
+			showGains(sessionEmpty, sessionLines, sessionPool, v.session, allGains ? v.session.size() : Math.min(TOP, v.session.size()));
+			text(showAll, v.session.size() <= TOP ? null : allGains ? SHOW_TOP : "Show all " + v.session.size());
 			periods(overallPeriods, overallPeriodPool, v.overall);
 			visible(overallPeriods, !v.overall.isEmpty());
-			showTotals(v.totals);
+			showGains(totalEmpty, totalLines, totalPool, v.totals, v.totals.size());
 		}
 		if (changes != before)
 		{
 			// Rows added by this update are right-clickable too.
-			popupOn(combatCard);
-			popupOn(skillingCard);
-			popupOn(sessionCard);
-			popupOn(totalCard);
+			popupOnAll();
 			revalidate();
 			repaint();
 		}
@@ -471,11 +464,11 @@ final class LiveSection extends VitalsSidePanel.Column
 		}
 		bar(hitpoints, c.hitpoints);
 		bar(prayer, c.prayer);
-		final String[] energy = c.energy == null ? new String[0] : c.energy.split(" \\| ");
+		String[] energy = c.energy == null ? new String[0] : c.energy.split(" \\| ");
 		chip(run, energy.length > 0 ? energy[0] : null);
 		chip(spec, energy.length > 1 ? energy[1] : null);
 		visible(energyRow, energy.length > 0);
-		final boolean fighting = c.targetName != null;
+		boolean fighting = c.targetName != null;
 		text(targetName, c.targetName);
 		bar(target, fighting ? c.target : null);
 		visible(notInCombat, !fighting);
@@ -487,25 +480,6 @@ final class LiveSection extends VitalsSidePanel.Column
 		visible(combatPeriods, !c.periods.isEmpty());
 		goals(combatGoals, combatGoalPool, c.goals);
 		visible(combatGoals, !c.goals.isEmpty());
-	}
-
-	/** Every skill gained since login, most XP first, with no fold: the session list's twin for the Overall view. */
-	private void showTotals(List<LiveVitals.Gain> gains)
-	{
-		visible(totalEmpty, gains.isEmpty());
-		while (totalPool.size() < gains.size())
-		{
-			final GainRow row = new GainRow();
-			row.setVisible(false);
-			totalPool.add(row);
-			totalLines.add(row);
-			changes++;
-		}
-		final int top = gains.isEmpty() ? 1 : Math.max(1, gains.get(0).xp);
-		for (int i = 0; i < totalPool.size(); i++)
-		{
-			gain(totalPool.get(i), i < gains.size() ? gains.get(i) : null, top);
-		}
 	}
 
 	private void showSkilling(LiveVitals.Skilling s)
@@ -532,64 +506,55 @@ final class LiveSection extends VitalsSidePanel.Column
 		bar(skillXp, s.xp);
 		for (SessionRow.Kind kind : STATS)
 		{
-			final String value = s.stats.get(kind);
+			String value = s.stats.get(kind);
 			text(statValues.get(kind), value);
 			visible(statTiles.get(kind), value != null);
 		}
 		visible(statGrid, !s.stats.isEmpty());
 		chips(s.chips);
 		lines(skillLines, skillPool, s.lines);
-		periods(skillPeriods, skillPeriodPool, s.header == null ? java.util.Collections.emptyList() : s.periods);
+		periods(skillPeriods, skillPeriodPool, s.header == null ? Collections.emptyList() : s.periods);
 		visible(skillPeriods, s.header != null && !s.periods.isEmpty());
-		goals(skillGoals, goalPool, s.header == null ? java.util.Collections.emptyList() : s.goals);
+		goals(skillGoals, goalPool, s.header == null ? Collections.emptyList() : s.goals);
 		visible(skillGoals, s.header != null && !s.goals.isEmpty());
 	}
 
-	/** The three skills with the most XP gained; the rest only after Show all. */
-	private void showSession(List<LiveVitals.Gain> gains)
+	private <T extends Component> void ensurePool(Column parent, List<T> pool, int need, Supplier<T> make)
 	{
-		visible(sessionEmpty, gains.isEmpty());
-		while (sessionPool.size() < gains.size())
+		while (pool.size() < need)
 		{
-			final GainRow row = new GainRow();
+			T row = make.get();
 			row.setVisible(false);
-			sessionPool.add(row);
-			sessionLines.add(row);
+			pool.add(row);
+			parent.add(row);
 			changes++;
 		}
-		final int top = gains.isEmpty() ? 1 : Math.max(1, gains.get(0).xp);
-		final int shown = allGains ? gains.size() : Math.min(TOP, gains.size());
-		for (int i = 0; i < sessionPool.size(); i++)
-		{
-			gain(sessionPool.get(i), i < shown ? gains.get(i) : null, top);
-		}
-		text(showAll, gains.size() <= TOP ? null : allGains ? SHOW_TOP : "Show all " + gains.size());
 	}
 
-	/** One Overall row: the gain's line inside its bar against the top skill's XP, details in the tooltip; hidden for null. */
-	private void gain(GainRow row, LiveVitals.Gain g, int top)
+	private void showGains(WrapLabel empty, Column parent, List<GainRow> pool,
+		List<LiveVitals.Gain> gains, int shown)
 	{
-		bar(row.bar, g == null ? null : new LiveVitals.Bar((double) g.xp / top, g.text, g.colour));
-		final String tip = g == null ? null : g.tip;
-		if (g != null && !g.tip.equals(row.bar.getToolTipText()))
+		visible(empty, gains.isEmpty());
+		ensurePool(parent, pool, gains.size(), GainRow::new);
+		int top = gains.isEmpty() ? 1 : Math.max(1, gains.get(0).xp);
+		for (int i = 0; i < pool.size(); i++)
 		{
-			row.bar.setToolTipText(tip);
-			changes++;
+			GainRow row = pool.get(i);
+			LiveVitals.Gain g = i < shown ? gains.get(i) : null;
+			bar(row.bar, g == null ? null : new LiveVitals.Bar((double) g.xp / top, g.text, g.colour));
+			if (g != null && !g.tip.equals(row.bar.getToolTipText()))
+			{
+				row.bar.setToolTipText(g.tip);
+				changes++;
+			}
+			visible(row, g != null);
 		}
-		visible(row, g != null);
 	}
 
 	/** The first {@code texts.size()} chips of the pool show the timers; the rest hide. */
 	private void chips(List<String> texts)
 	{
-		while (chipPool.size() < texts.size())
-		{
-			final Chip chip = new Chip();
-			chip.setVisible(false);
-			chipPool.add(chip);
-			skillChips.add(chip);
-			changes++;
-		}
+		ensurePool(skillChips, chipPool, texts.size(), Chip::new);
 		for (int i = 0; i < chipPool.size(); i++)
 		{
 			chip(chipPool.get(i), i < texts.size() ? texts.get(i) : null);
@@ -597,20 +562,13 @@ final class LiveSection extends VitalsSidePanel.Column
 	}
 
 	/** The first rows of the pool show the goals (one bar each, its words inside, the detail in a tooltip); the rest hide. */
-	private void goals(VitalsSidePanel.Column parent, List<GoalRow> pool, List<LiveVitals.GoalLine> goals)
+	private void goals(Column parent, List<GoalRow> pool, List<LiveVitals.GoalLine> goals)
 	{
-		while (pool.size() < goals.size())
-		{
-			final GoalRow row = new GoalRow();
-			row.setVisible(false);
-			pool.add(row);
-			parent.add(row);
-			changes++;
-		}
+		ensurePool(parent, pool, goals.size(), GoalRow::new);
 		for (int i = 0; i < pool.size(); i++)
 		{
-			final GoalRow row = pool.get(i);
-			final LiveVitals.GoalLine g = i < goals.size() ? goals.get(i) : null;
+			GoalRow row = pool.get(i);
+			LiveVitals.GoalLine g = i < goals.size() ? goals.get(i) : null;
 			if (g != null && row.set(g))
 			{
 				changes++;
@@ -620,20 +578,13 @@ final class LiveSection extends VitalsSidePanel.Column
 	}
 
 	/** The first rows of the pool show the periods (label left, value right); the rest hide. */
-	private void periods(VitalsSidePanel.Column parent, List<PeriodRow> pool, List<LiveVitals.Period> periods)
+	private void periods(Column parent, List<PeriodRow> pool, List<LiveVitals.Period> periods)
 	{
-		while (pool.size() < periods.size())
-		{
-			final PeriodRow row = new PeriodRow();
-			row.setVisible(false);
-			pool.add(row);
-			parent.add(row);
-			changes++;
-		}
+		ensurePool(parent, pool, periods.size(), PeriodRow::new);
 		for (int i = 0; i < pool.size(); i++)
 		{
-			final PeriodRow row = pool.get(i);
-			final LiveVitals.Period p = i < periods.size() ? periods.get(i) : null;
+			PeriodRow row = pool.get(i);
+			LiveVitals.Period p = i < periods.size() ? periods.get(i) : null;
 			if (p != null && row.set(p))
 			{
 				changes++;
@@ -643,14 +594,14 @@ final class LiveSection extends VitalsSidePanel.Column
 	}
 
 	/** One goal: a single bar like the level bar, its words inside, and every detail in the tooltip. */
-	private static final class GoalRow extends VitalsSidePanel.Column
+	private static final class GoalRow extends Column
 	{
 		private final MeterBar bar = new MeterBar();
 		private LiveVitals.GoalLine shown;
 
 		GoalRow()
 		{
-			setBorder(new EmptyBorder(PanelStyle.S, 0, 0, 0));
+			setBorder(new EmptyBorder(S, 0, 0, 0));
 			add(bar);
 		}
 
@@ -665,11 +616,6 @@ final class LiveSection extends VitalsSidePanel.Column
 			bar.set(g.bar);
 			bar.setToolTipText(g.tooltip);
 			return true;
-		}
-
-		MeterBar bar()
-		{
-			return bar;
 		}
 	}
 
@@ -697,9 +643,9 @@ final class LiveSection extends VitalsSidePanel.Column
 			for (int i = 0; i < cells.length; i++)
 			{
 				cells[i] = new JLabel();
-				cells[i].setFont(PanelStyle.body());
-				cells[i].setForeground(i == 0 ? PanelStyle.MUTED : PanelStyle.TEXT);
-				cells[i].setHorizontalAlignment(i == 0 ? javax.swing.SwingConstants.LEFT : javax.swing.SwingConstants.RIGHT);
+				cells[i].setFont(body());
+				cells[i].setForeground(i == 0 ? MUTED : TEXT);
+				cells[i].setHorizontalAlignment(i == 0 ? SwingConstants.LEFT : SwingConstants.RIGHT);
 				add(cells[i]);
 			}
 		}
@@ -707,7 +653,7 @@ final class LiveSection extends VitalsSidePanel.Column
 		@Override
 		public Dimension getPreferredSize()
 		{
-			final java.awt.Insets in = getInsets();
+			Insets in = getInsets();
 			return new Dimension(10, cells[0].getPreferredSize().height + in.top + in.bottom);
 		}
 
@@ -720,7 +666,7 @@ final class LiveSection extends VitalsSidePanel.Column
 		@Override
 		public Dimension getMaximumSize()
 		{
-			return PanelStyle.fullWidth(this);
+			return fullWidth(this);
 		}
 
 		/**
@@ -730,15 +676,15 @@ final class LiveSection extends VitalsSidePanel.Column
 		@Override
 		public void doLayout()
 		{
-			final java.awt.Insets in = getInsets();
-			final int width = getWidth() - in.left - in.right;
-			final int height = getHeight() - in.top - in.bottom;
-			final int[] widths = columnWidths(width);
+			Insets in = getInsets();
+			int width = getWidth() - in.left - in.right;
+			int height = getHeight() - in.top - in.bottom;
+			int[] widths = columnWidths(width);
 			int x = in.left;
 			for (int i = 0; i < cells.length; i++)
 			{
-				final int gap = i == 0 ? 0 : COLUMN_GAP;
-				final int w = i == cells.length - 1 ? in.left + width - x - gap : widths[i];
+				int gap = i == 0 ? 0 : COLUMN_GAP;
+				int w = i == cells.length - 1 ? in.left + width - x - gap : widths[i];
 				cells[i].setBounds(x + gap, in.top, Math.max(0, w), height);
 				x += widths[i] + gap;
 			}
@@ -747,10 +693,10 @@ final class LiveSection extends VitalsSidePanel.Column
 		/** Label, xp, time, xp/h widths for a row {@code width} wide; the last column is flush right. */
 		private int[] columnWidths(int width)
 		{
-			final int[] want = new int[cells.length];
-			final java.awt.Container parent = getParent();
-			final java.awt.Component[] rows = parent == null ? new java.awt.Component[] {this} : parent.getComponents();
-			for (java.awt.Component c : rows)
+			int[] want = new int[cells.length];
+			Container parent = getParent();
+			Component[] rows = parent == null ? new Component[]{this} : parent.getComponents();
+			for (Component c : rows)
 			{
 				if (c instanceof PeriodRow && c.isVisible())
 				{
@@ -760,19 +706,16 @@ final class LiveSection extends VitalsSidePanel.Column
 					}
 				}
 			}
-			final int gaps = COLUMN_GAP * (want.length - 1);
-			int over = 0;
+			int over = COLUMN_GAP * (want.length - 1) - width;
 			for (int w : want)
 			{
 				over += w;
 			}
-			over += gaps - width;
-			final int[] out = new int[want.length];
-			System.arraycopy(want, 0, out, 0, want.length);
+			int[] out = want.clone();
 			if (over > 0)
 			{
 				// Too wide: the label gives way first, down to a third of the row, then the xp column.
-				final int cutLabel = Math.min(over, Math.max(0, want[0] - width / 3));
+				int cutLabel = Math.min(over, Math.max(0, want[0] - width / 3));
 				out[0] -= cutLabel;
 				over -= cutLabel;
 				out[1] -= Math.min(over, Math.max(0, want[1] / 2));
@@ -787,8 +730,7 @@ final class LiveSection extends VitalsSidePanel.Column
 
 		boolean set(LiveVitals.Period p)
 		{
-			if (shown != null && shown.label.equals(p.label) && shown.xp.equals(p.xp) && shown.time.equals(p.time)
-				&& shown.rate.equals(p.rate) && shown.tip.equals(p.tip))
+			if (Objects.equals(shown, p))
 			{
 				return false;
 			}
@@ -809,16 +751,9 @@ final class LiveSection extends VitalsSidePanel.Column
 	}
 
 	/** The first {@code texts.size()} labels of the pool show the lines; the rest hide. */
-	private void lines(VitalsSidePanel.Column parent, List<WrapLabel> pool, List<String> texts)
+	private void lines(Column parent, List<WrapLabel> pool, List<String> texts)
 	{
-		while (pool.size() < texts.size())
-		{
-			final WrapLabel l = new WrapLabel("", PanelStyle.SOFT);
-			l.setVisible(false);
-			pool.add(l);
-			parent.add(l);
-			changes++;
-		}
+		ensurePool(parent, pool, texts.size(), () -> new WrapLabel("", SOFT));
 		for (int i = 0; i < pool.size(); i++)
 		{
 			text(pool.get(i), i < texts.size() ? texts.get(i) : null);
@@ -873,13 +808,13 @@ final class LiveSection extends VitalsSidePanel.Column
 	}
 
 	/** One of the Overall card's skills: a single bar of its XP against the top skill's, its line inside it. */
-	private static final class GainRow extends VitalsSidePanel.Column
+	private static final class GainRow extends Column
 	{
 		final MeterBar bar = new MeterBar();
 
 		GainRow()
 		{
-			setBorder(new EmptyBorder(0, 0, PanelStyle.S, 0));
+			setBorder(new EmptyBorder(0, 0, S, 0));
 			add(bar);
 		}
 	}
@@ -918,7 +853,7 @@ final class LiveSection extends VitalsSidePanel.Column
 				g.drawImage(image, (SIZE - image.getWidth()) / 2, (SIZE - image.getHeight()) / 2, null);
 				return;
 			}
-			final Graphics2D g2 = PanelStyle.smooth(g);
+			Graphics2D g2 = smooth(g);
 			try
 			{
 				g2.setColor(colour == null ? SkillColours.DEFAULT : colour);
@@ -934,7 +869,7 @@ final class LiveSection extends VitalsSidePanel.Column
 	/** For tests: the session lines showing, top first. */
 	List<String> sessionShown()
 	{
-		final List<String> out = new ArrayList<>();
+		List<String> out = new ArrayList<>();
 		for (GainRow r : sessionPool)
 		{
 			if (r.isVisible())

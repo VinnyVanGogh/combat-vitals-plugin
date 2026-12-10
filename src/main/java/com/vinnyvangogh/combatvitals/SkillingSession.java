@@ -41,8 +41,8 @@ final class SkillingSession
 
 	void xp(Skill skill, int xp, long nowMillis)
 	{
-		final int i = skill.ordinal();
-		final int previous = lastXp[i];
+		int i = skill.ordinal();
+		int previous = lastXp[i];
 		lastXp[i] = xp;
 		if (previous < 0)
 		{
@@ -74,14 +74,14 @@ final class SkillingSession
 	/** XP gained this session, the first gain included; 0 before it. */
 	int xpGained(Skill skill)
 	{
-		final int i = skill.ordinal();
+		int i = skill.ordinal();
 		return actions[i] == 0 ? 0 : lastXp[i] - baseXp[i];
 	}
 
 	/** Levels gained this session, from the XP table (past 99 counts nothing). */
 	int levelsGained(Skill skill)
 	{
-		final int i = skill.ordinal();
+		int i = skill.ordinal();
 		return actions[i] == 0 ? 0
 			: XpProgress.of(lastXp[i]).getLevel() - XpProgress.of(baseXp[i]).getLevel();
 	}
@@ -93,7 +93,7 @@ final class SkillingSession
 		long when = 0;
 		for (Skill s : skills)
 		{
-			final int i = s.ordinal();
+			int i = s.ordinal();
 			if (actions[i] > 0 && (latest == null || lastGain[i] > when))
 			{
 				latest = s;
@@ -106,7 +106,7 @@ final class SkillingSession
 	/** The average experience of one action this session (the badge's actions), or 0 before the first. */
 	double xpPerAction(Skill skill)
 	{
-		final int i = skill.ordinal();
+		int i = skill.ordinal();
 		return actions[i] == 0 ? 0 : (double) (lastXp[i] - baseXp[i]) / actions[i];
 	}
 
@@ -124,7 +124,7 @@ final class SkillingSession
 	/** True while the skill's clock is paused: its last gain is older than the idle limit. */
 	boolean paused(Skill skill, long nowMillis)
 	{
-		final int i = skill.ordinal();
+		int i = skill.ordinal();
 		return actions[i] > 0 && idleMillis > 0 && nowMillis - lastGain[i] > idleMillis;
 	}
 
@@ -137,39 +137,39 @@ final class SkillingSession
 	/** Milliseconds since the skill's last gain this session; -1 before the first. */
 	long sinceLastGain(Skill skill, long nowMillis)
 	{
-		final int i = skill.ordinal();
+		int i = skill.ordinal();
 		return actions[i] == 0 ? -1 : Math.max(0, nowMillis - lastGain[i]);
 	}
 
 	/** Milliseconds of active time since this session's first gain in the skill, paused time left out; -1 before it. */
 	long elapsed(Skill skill, long nowMillis)
 	{
-		final int i = skill.ordinal();
+		int i = skill.ordinal();
 		if (actions[i] == 0)
 		{
 			return -1;
 		}
-		final long open = idleMillis > 0 ? Math.max(0, nowMillis - lastGain[i] - idleMillis) : 0;
+		long open = idleMillis > 0 ? Math.max(0, nowMillis - lastGain[i] - idleMillis) : 0;
 		return Math.max(0, nowMillis - firstGain[i] - pausedMillis[i] - open);
 	}
 
 	/** XP per hour since the first gain, or -1 until {@link #MIN_RATE_MILLIS} has passed. */
 	int xpPerHour(Skill skill, long nowMillis)
 	{
-		final int i = skill.ordinal();
+		int i = skill.ordinal();
 		return perHour(xpSinceFirst[i], i, nowMillis);
 	}
 
 	/** Actions per hour since the first gain, or -1 until {@link #MIN_RATE_MILLIS} has passed. */
 	int actionsPerHour(Skill skill, long nowMillis)
 	{
-		final int i = skill.ordinal();
+		int i = skill.ordinal();
 		return perHour(actions[i] - 1, i, nowMillis);
 	}
 
 	private int perHour(long amount, int i, long nowMillis)
 	{
-		final long elapsed = elapsed(Skill.values()[i], nowMillis);
+		long elapsed = elapsed(Skill.values()[i], nowMillis);
 		if (actions[i] == 0 || elapsed < MIN_RATE_MILLIS)
 		{
 			return -1;

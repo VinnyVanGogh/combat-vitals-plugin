@@ -1,30 +1,15 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.util.HashSet;
-import java.util.Set;
+import java.awt.*;
+import java.util.*;
 import java.util.function.Supplier;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.Actor;
-import net.runelite.api.Client;
-import net.runelite.api.NPC;
-import net.runelite.api.Perspective;
-import net.runelite.api.Player;
+import net.runelite.api.*;
 import net.runelite.api.Point;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayLayer;
-import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.OverlayUtil;
+import net.runelite.client.ui.overlay.*;
 
 /**
  * Draws the readout over the target itself, which is the thing the stock
@@ -78,7 +63,7 @@ class CombatVitalsOverheadOverlay extends Overlay
 	{
 		// Rebuilt every frame and handed over whole: an actor missing from it
 		// gets its chat line back from the plugin on the next client tick.
-		final Set<Actor> covered = new HashSet<>();
+		Set<Actor> covered = new HashSet<>();
 		spotBadgeBox = null;
 		Rectangle overHead = null;
 		try
@@ -88,7 +73,7 @@ class CombatVitalsOverheadOverlay extends Overlay
 				return null;
 			}
 
-			final CombatVitalsPlugin.Readout opponent = gated(plugin.getReadout());
+			CombatVitalsPlugin.Readout opponent = gated(plugin.getReadout());
 			if (opponent != null && (opponent.isNpc() || config.overheadForPlayers()))
 			{
 				liftChat(graphics, opponent.getActor(), draw(graphics, opponent), covered);
@@ -97,9 +82,9 @@ class CombatVitalsOverheadOverlay extends Overlay
 			// Both sides in one visual language. Getting your own health from some
 			// other plugin would render it in a different style beside your
 			// opponent's, which is the main reason this belongs here.
-			final CombatVitalsPlugin.Readout self = gated(plugin.getSelfReadout());
-			final SkillingReadout skilling = plugin.getSkillingReadout();
-			final Rectangle selfBar;
+			CombatVitalsPlugin.Readout self = gated(plugin.getSelfReadout());
+			SkillingReadout skilling = plugin.getSkillingReadout();
+			Rectangle selfBar;
 			if (skilling != null && skilling.isHealthAbove())
 			{
 				// Pickpocketing: the badge keeps its place and your health sits
@@ -184,15 +169,15 @@ class CombatVitalsOverheadOverlay extends Overlay
 			return null;
 		}
 
-		final Point spot = config.skillingPosition() == BadgePosition.OVER_SPOT ? spotAnchor(graphics, readout) : null;
+		Point spot = config.skillingPosition() == BadgePosition.OVER_SPOT ? spotAnchor(graphics, readout) : null;
 		if (spot != null)
 		{
 			spotBadgeBox = badge.drawAt(graphics, readout, spot.getX(), spot.getY() - config.skillingOffset());
 			return null;
 		}
 
-		final Player self = client.getLocalPlayer();
-		final Point head = self == null ? null : onScreen(() -> self.getCanvasTextLocation(graphics, "", zOffset(self)));
+		Player self = client.getLocalPlayer();
+		Point head = self == null ? null : onScreen(() -> self.getCanvasTextLocation(graphics, "", zOffset(self)));
 		if (head == null)
 		{
 			return null;
@@ -200,7 +185,7 @@ class CombatVitalsOverheadOverlay extends Overlay
 
 		// The bottom sits where the badge's own bottom always sat, clear of
 		// the health bar below; the rows stack upward from there.
-		final int bottom = head.getY() + graphics.getFontMetrics().getDescent() + PAD_Y
+		int bottom = head.getY() + graphics.getFontMetrics().getDescent() + PAD_Y
 			- OverheadStack.liftAbove(below) - config.skillingOffset();
 		return badge.drawAt(graphics, readout, head.getX(), bottom);
 	}
@@ -229,21 +214,21 @@ class CombatVitalsOverheadOverlay extends Overlay
 	/** Above the fishing spot, or the middle of the tree or rock; null when neither is known or on screen. */
 	private Point spotAnchor(Graphics2D graphics, SkillingReadout readout)
 	{
-		final NPC npc = readout.getSpotNpc();
+		NPC npc = readout.getSpotNpc();
 		if (npc != null)
 		{
 			return onScreen(() -> npc.getCanvasTextLocation(graphics, "", zOffset(npc)));
 		}
 
-		final WorldPoint tile = readout.getSpotTile();
-		final WorldView view = client.getTopLevelWorldView();
-		final LocalPoint corner = tile == null || view == null ? null : LocalPoint.fromWorld(view, tile);
+		WorldPoint tile = readout.getSpotTile();
+		WorldView view = client.getTopLevelWorldView();
+		LocalPoint corner = tile == null || view == null ? null : LocalPoint.fromWorld(view, tile);
 		if (corner == null)
 		{
 			return null;
 		}
 
-		final int extra = (Math.max(1, readout.getSpotSize()) - 1) * HALF_TILE;
+		int extra = (Math.max(1, readout.getSpotSize()) - 1) * HALF_TILE;
 		return Perspective.getCanvasTextLocation(client, graphics, corner.plus(extra, extra), "", OBJECT_HEIGHT);
 	}
 
@@ -258,14 +243,14 @@ class CombatVitalsOverheadOverlay extends Overlay
 			return null;
 		}
 
-		final String text = readout.text(config.percentageDecimals());
+		String text = readout.text(config.percentageDecimals());
 		if (text == null)
 		{
 			return null;
 		}
 
-		final Actor actor = readout.getActor();
-		final Point location = onScreen(() -> actor.getCanvasTextLocation(graphics, text, zOffset(actor)));
+		Actor actor = readout.getActor();
+		Point location = onScreen(() -> actor.getCanvasTextLocation(graphics, text, zOffset(actor)));
 		return location == null ? null : drawText(graphics, readout, text, location);
 	}
 
@@ -276,15 +261,15 @@ class CombatVitalsOverheadOverlay extends Overlay
 	 */
 	private Rectangle drawAbove(Graphics2D graphics, CombatVitalsPlugin.Readout readout, Rectangle below)
 	{
-		final String text = readout == null ? null : readout.text(config.percentageDecimals());
+		String text = readout == null ? null : readout.text(config.percentageDecimals());
 		if (text == null)
 		{
 			return null;
 		}
 
-		final FontMetrics metrics = graphics.getFontMetrics();
-		final int padding = config.overheadStyle() == OverheadStyle.BAR ? PAD_Y : 0;
-		final Point location = new Point(below.x + (below.width - metrics.stringWidth(text)) / 2,
+		FontMetrics metrics = graphics.getFontMetrics();
+		int padding = config.overheadStyle() == OverheadStyle.BAR ? PAD_Y : 0;
+		Point location = new Point(below.x + (below.width - metrics.stringWidth(text)) / 2,
 			below.y - OverheadStack.GAP - padding - metrics.getDescent());
 		return drawText(graphics, readout, text, location);
 	}
@@ -292,12 +277,12 @@ class CombatVitalsOverheadOverlay extends Overlay
 	/** The readout with its text's baseline starting at {@code location}. */
 	private Rectangle drawText(Graphics2D graphics, CombatVitalsPlugin.Readout readout, String text, Point location)
 	{
-		final double fraction = HealthReadout.fraction(readout.getRatio(), readout.getScale(),
+		double fraction = HealthReadout.fraction(readout.getRatio(), readout.getScale(),
 			readout.getExactHealth(), readout.getMaxHealth());
 
 		if (config.overheadStyle() == OverheadStyle.BAR)
 		{
-			final Rectangle bounds = drawBar(graphics, location, text, fraction);
+			Rectangle bounds = drawBar(graphics, location, text, fraction);
 
 			// White on a filled bar. Colouring the text as well as the bar makes
 			// the two fight each other — red text on a green bar is the worst
@@ -306,10 +291,10 @@ class CombatVitalsOverheadOverlay extends Overlay
 			return bounds;
 		}
 
-		final Color colour = config.colourGradient() ? gradient(fraction) : Color.WHITE;
+		Color colour = config.colourGradient() ? gradient(fraction) : Color.WHITE;
 		OverlayUtil.renderTextLocation(graphics, location, text, colour);
 
-		final FontMetrics metrics = graphics.getFontMetrics();
+		FontMetrics metrics = graphics.getFontMetrics();
 		return new Rectangle(location.getX(), location.getY() - metrics.getAscent(),
 			metrics.stringWidth(text), metrics.getAscent() + metrics.getDescent());
 	}
@@ -323,8 +308,8 @@ class CombatVitalsOverheadOverlay extends Overlay
 	 */
 	private Rectangle drawBar(Graphics2D graphics, Point location, String text, double fraction)
 	{
-		final FontMetrics metrics = graphics.getFontMetrics();
-		final Rectangle box = new Rectangle(location.getX() - PAD_X, location.getY() - metrics.getAscent() - PAD_Y,
+		FontMetrics metrics = graphics.getFontMetrics();
+		Rectangle box = new Rectangle(location.getX() - PAD_X, location.getY() - metrics.getAscent() - PAD_Y,
 			metrics.stringWidth(text) + PAD_X * 2, metrics.getAscent() + metrics.getDescent() + PAD_Y * 2);
 
 		// Opaque background by default: a translucent one lets the game's own
@@ -354,7 +339,7 @@ class CombatVitalsOverheadOverlay extends Overlay
 	 */
 	private void drawHeldChat(Graphics2D graphics, Actor actor, Rectangle readout)
 	{
-		final String chat = plugin.heldChat(actor);
+		String chat = plugin.heldChat(actor);
 		if (chat == null)
 		{
 			return;
@@ -362,21 +347,21 @@ class CombatVitalsOverheadOverlay extends Overlay
 
 		// The game's overhead chat font. Set before measuring: the canvas text
 		// location centres on the width of the current font.
-		final Font previous = graphics.getFont();
+		Font previous = graphics.getFont();
 		graphics.setFont(FontManager.getRunescapeBoldFont());
 		try
 		{
-			final Point chatAt = onScreen(() -> actor.getCanvasTextLocation(graphics, chat,
+			Point chatAt = onScreen(() -> actor.getCanvasTextLocation(graphics, chat,
 				Math.max(0, actor.getLogicalHeight())));
 			if (chatAt == null)
 			{
 				return;
 			}
 
-			final FontMetrics metrics = graphics.getFontMetrics();
-			final Rectangle line = new Rectangle(chatAt.getX(), chatAt.getY() - metrics.getAscent(),
+			FontMetrics metrics = graphics.getFontMetrics();
+			Rectangle line = new Rectangle(chatAt.getX(), chatAt.getY() - metrics.getAscent(),
 				metrics.stringWidth(chat), metrics.getAscent() + metrics.getDescent());
-			final int baseline = OverheadChat.baseline(readout, line, metrics.getDescent());
+			int baseline = OverheadChat.baseline(readout, line, metrics.getDescent());
 
 			// Centred on the actor like the game's line, in its default yellow
 			// with the black shadow renderTextLocation adds. The API does not
@@ -422,9 +407,9 @@ class CombatVitalsOverheadOverlay extends Overlay
 	 */
 	private int zOffset(Actor actor)
 	{
-		final int logicalHeight = Math.max(0, actor.getLogicalHeight());
+		int logicalHeight = Math.max(0, actor.getLogicalHeight());
 
-		final int base;
+		int base;
 		switch (config.overheadPosition())
 		{
 			case MIDDLE:
@@ -441,7 +426,7 @@ class CombatVitalsOverheadOverlay extends Overlay
 
 		// ABOVE_BAR has to clear the game's bar; the other styles either cover it
 		// or deliberately sit where it falls.
-		final int clearance = config.overheadStyle() == OverheadStyle.ABOVE_BAR ? BAR_CLEARANCE : 0;
+		int clearance = config.overheadStyle() == OverheadStyle.ABOVE_BAR ? BAR_CLEARANCE : 0;
 
 		return base + clearance + config.overheadOffset();
 	}

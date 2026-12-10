@@ -1,18 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import static com.vinnyvangogh.combatvitals.ActivityAlerts.Type.*;
+import com.vinnyvangogh.combatvitals.ActivityAlerts.Alert;
+import java.util.*;
+import java.util.regex.*;
 import net.runelite.api.Skill;
 
 /**
@@ -55,9 +46,7 @@ final class SkillingEvents
 
 	/** The alerts this class sends; the rest are {@link ActivityAlerts}'. */
 	static final Set<ActivityAlerts.Type> TYPES = Collections.unmodifiableSet(EnumSet.of(
-		ActivityAlerts.Type.BIRD_NEST, ActivityAlerts.Type.CLUE_DROP, ActivityAlerts.Type.FORESTRY_EVENT,
-		ActivityAlerts.Type.PET, ActivityAlerts.Type.LEVEL_UP, ActivityAlerts.Type.RANDOM_EVENT,
-		ActivityAlerts.Type.SKILLING_EVENT));
+		BIRD_NEST, CLUE_DROP, FORESTRY_EVENT, PET, LEVEL_UP, RANDOM_EVENT, SKILLING_EVENT));
 
 	/** A Forestry event whose parts have all been gone this many ticks is over. */
 	static final int EVENT_END_TICKS = 10;
@@ -128,7 +117,7 @@ final class SkillingEvents
 	private int lastRandomTick;
 
 	/** Set as events arrive, sent and emptied by {@link #tick}. */
-	private final List<ActivityAlerts.Alert> pending = new ArrayList<>();
+	private final List<Alert> pending = new ArrayList<>();
 	private boolean nestFell;
 
 	SkillingEvents()
@@ -171,7 +160,7 @@ final class SkillingEvents
 		{
 			return null;
 		}
-		final Matcher m = CLUE_ITEM.matcher(itemName.trim());
+		Matcher m = CLUE_ITEM.matcher(itemName.trim());
 		return m.matches() ? m.group(2).toLowerCase(Locale.ROOT) : null;
 	}
 
@@ -190,11 +179,11 @@ final class SkillingEvents
 	 * A clue nest goes to the clue drop alert, or to the bird nest alert when
 	 * that one is off (Board, 2026-11-14). Anything else is unchanged.
 	 */
-	static ActivityAlerts.Alert route(ActivityAlerts.Alert alert, boolean clueDropOn)
+	static Alert route(Alert alert, boolean clueDropOn)
 	{
-		if (alert.type == ActivityAlerts.Type.CLUE_DROP && !clueDropOn && isClueNest(alert.detail))
+		if (alert.type == CLUE_DROP && !clueDropOn && isClueNest(alert.detail))
 		{
-			return new ActivityAlerts.Alert(ActivityAlerts.Type.BIRD_NEST, alert.skill, alert.detail);
+			return new Alert(BIRD_NEST, alert.skill, alert.detail);
 		}
 		return alert;
 	}
@@ -212,7 +201,7 @@ final class SkillingEvents
 	}
 
 	/** The notification text for one of these alerts, or null for any other. */
-	static String message(ActivityAlerts.Alert alert)
+	static String message(Alert alert)
 	{
 		switch (alert.type)
 		{
@@ -239,7 +228,7 @@ final class SkillingEvents
 	 * The voice word list's key for a line more particular than the alert's
 	 * own ("CLUE_DROP|hard"), or null when the alert's line says it all.
 	 */
-	static String voiceKey(ActivityAlerts.Alert alert)
+	static String voiceKey(Alert alert)
 	{
 		if (alert.detail == null)
 		{
@@ -252,7 +241,7 @@ final class SkillingEvents
 			case BIRD_NEST:
 				return isClueNest(alert.detail) ? alert.type.name() + "|clue" : null;
 			case FORESTRY_EVENT:
-				final Forestry kind = byTitle(alert.detail);
+				Forestry kind = byTitle(alert.detail);
 				return kind == null ? null : alert.type.name() + "|" + kind.name();
 			case PET:
 				return DUPLICATE.equals(alert.detail) ? alert.type.name() + "|" + DUPLICATE : null;
@@ -284,10 +273,10 @@ final class SkillingEvents
 	 */
 	void stat(Skill skill, int xp, int level, int tick)
 	{
-		final int i = skill.ordinal();
+		int i = skill.ordinal();
 		if (levels[i] >= 0 && level > levels[i])
 		{
-			pending.add(new ActivityAlerts.Alert(ActivityAlerts.Type.LEVEL_UP, skill, Integer.toString(level)));
+			pending.add(new Alert(LEVEL_UP, skill, Integer.toString(level)));
 		}
 		if (skill == Skill.WOODCUTTING && xps[i] >= 0 && xp > xps[i])
 		{
@@ -336,28 +325,27 @@ final class SkillingEvents
 	/** One pet alert per tick, however many chat types carry the line. */
 	private void petOnce(String detail)
 	{
-		for (ActivityAlerts.Alert alert : pending)
+		for (Alert alert : pending)
 		{
-			if (alert.type == ActivityAlerts.Type.PET)
+			if (alert.type == PET)
 			{
 				return;
 			}
 		}
-		pending.add(new ActivityAlerts.Alert(ActivityAlerts.Type.PET, null, detail));
+		pending.add(new Alert(PET, null, detail));
 	}
 
 	/** Mining gems and fishing clue bottles, as one alert each (Board, 2026-11-16). */
 	private void gatheringEvent(String message)
 	{
-		final Matcher gem = GEM_LINE.matcher(message);
+		Matcher gem = GEM_LINE.matcher(message);
 		if (gem.matches())
 		{
-			pending.add(new ActivityAlerts.Alert(ActivityAlerts.Type.SKILLING_EVENT, Skill.MINING,
-				"Gem found: " + gem.group(1)));
+			pending.add(new Alert(SKILLING_EVENT, Skill.MINING, "Gem found: " + gem.group(1)));
 		}
 		else if (message.startsWith("You catch") && message.toLowerCase(Locale.ROOT).contains("clue bottle"))
 		{
-			pending.add(new ActivityAlerts.Alert(ActivityAlerts.Type.SKILLING_EVENT, Skill.FISHING, "Clue bottle caught"));
+			pending.add(new Alert(SKILLING_EVENT, Skill.FISHING, "Clue bottle caught"));
 		}
 	}
 
@@ -368,7 +356,7 @@ final class SkillingEvents
 		{
 			return Collections.emptyList();
 		}
-		final List<String> out = new ArrayList<>(summaries);
+		List<String> out = new ArrayList<>(summaries);
 		summaries.clear();
 		return out;
 	}
@@ -384,7 +372,7 @@ final class SkillingEvents
 		// A clue nest alerted when it fell; picking it up is not news.
 		if (skilling && clueTier(name) != null && !isClueNest(name))
 		{
-			pending.add(new ActivityAlerts.Alert(ActivityAlerts.Type.CLUE_DROP, null, name.trim()));
+			pending.add(new Alert(CLUE_DROP, null, name.trim()));
 		}
 	}
 
@@ -396,16 +384,16 @@ final class SkillingEvents
 	 */
 	void forestrySpawned(Forestry kind, Object key, boolean near, int tick)
 	{
-		final Set<Object> live = forestryLive.computeIfAbsent(kind, k -> new HashSet<>());
-		final boolean fresh = live.isEmpty();
+		Set<Object> live = forestryLive.computeIfAbsent(kind, k -> new HashSet<>());
+		boolean fresh = live.isEmpty();
 		live.add(key);
-		final Integer lastLive = forestryLastLive.get(kind);
-		final boolean rearmed = lastLive == null || tick - lastLive > FORESTRY_REARM_TICKS;
+		Integer lastLive = forestryLastLive.get(kind);
+		boolean rearmed = lastLive == null || tick - lastLive > FORESTRY_REARM_TICKS;
 		forestryLastLive.put(kind, tick);
 		if (fresh && rearmed && near && !loading && choppedRecently(tick))
 		{
-			pending.add(new ActivityAlerts.Alert(ActivityAlerts.Type.FORESTRY_EVENT, Skill.WOODCUTTING, kind.title));
-			final String previous = eventLog.started(kind.title, tick);
+			pending.add(new Alert(FORESTRY_EVENT, Skill.WOODCUTTING, kind.title));
+			String previous = eventLog.started(kind.title, tick);
 			if (previous != null)
 			{
 				summaries.add(previous);
@@ -416,7 +404,7 @@ final class SkillingEvents
 
 	void forestryDespawned(Forestry kind, Object key, int tick)
 	{
-		final Set<Object> live = forestryLive.get(kind);
+		Set<Object> live = forestryLive.get(kind);
 		if (live != null && live.remove(key))
 		{
 			forestryLastLive.put(kind, tick);
@@ -434,7 +422,7 @@ final class SkillingEvents
 		if (tick - lastRandomTick > RANDOM_EVENT_COOLDOWN)
 		{
 			lastRandomTick = tick;
-			pending.add(new ActivityAlerts.Alert(ActivityAlerts.Type.RANDOM_EVENT, null, name));
+			pending.add(new Alert(RANDOM_EVENT, null, name));
 		}
 	}
 
@@ -450,7 +438,7 @@ final class SkillingEvents
 	}
 
 	/** @return the alerts to send this tick, in arrival order; empty most ticks */
-	List<ActivityAlerts.Alert> tick(int tick)
+	List<Alert> tick(int tick)
 	{
 		loading = false;
 		for (Map.Entry<Forestry, Set<Object>> entry : forestryLive.entrySet())
@@ -464,10 +452,10 @@ final class SkillingEvents
 		if (nestFell)
 		{
 			// The clue nest's ground item arrives just before the chat line.
-			final boolean clue = clueNest != null && clueNestTick >= tick - 1;
+			boolean clue = clueNest != null && clueNestTick >= tick - 1;
 			pending.add(0, clue
-				? new ActivityAlerts.Alert(ActivityAlerts.Type.CLUE_DROP, Skill.WOODCUTTING, clueNest)
-				: new ActivityAlerts.Alert(ActivityAlerts.Type.BIRD_NEST, Skill.WOODCUTTING));
+				? new Alert(CLUE_DROP, Skill.WOODCUTTING, clueNest)
+				: new Alert(BIRD_NEST, Skill.WOODCUTTING));
 			nestFell = false;
 			clueNest = null;
 		}
@@ -475,7 +463,7 @@ final class SkillingEvents
 		{
 			return Collections.emptyList();
 		}
-		final List<ActivityAlerts.Alert> out = new ArrayList<>(pending);
+		List<Alert> out = new ArrayList<>(pending);
 		pending.clear();
 		return out;
 	}
@@ -487,11 +475,11 @@ final class SkillingEvents
 		{
 			return;
 		}
-		final Set<Object> live = forestryLive.get(openEvent);
-		final Integer last = forestryLastLive.get(openEvent);
+		Set<Object> live = forestryLive.get(openEvent);
+		Integer last = forestryLastLive.get(openEvent);
 		if ((live == null || live.isEmpty()) && last != null && tick - last >= EVENT_END_TICKS)
 		{
-			final String summary = eventLog.finish();
+			String summary = eventLog.finish();
 			if (summary != null)
 			{
 				summaries.add(summary);

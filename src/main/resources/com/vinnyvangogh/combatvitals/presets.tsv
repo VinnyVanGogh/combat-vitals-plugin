@@ -1,0 +1,5 @@
+# preset	summary	k=v pairs...
+SKILLER	The skilling badge, skilling side pillars, and every alert as a voice line that repeats until you are back.	skillingVitals=true	skillingEnabled=true	pillarMode=SKILLING	alertSoundShared=true	alertSoundAll=VOICE	alertRepeatAll=true
+PVM	Your target's and your own health, over the target and in the panel, the stat comparison, and the combat side pillar.	combatVitals=true	showOverhead=true	showPanel=true	showOwnHealth=true	showForNpcs=true	showStatComparison=true	pillarMode=COMBAT
+MINIMAL	Just the health bar over your target. No panel, no badge, no pillars.	combatVitals=true	showOverhead=true	showPanel=false	showOwnHealth=false	showStatComparison=false	skillingVitals=false	pillarMode=OFF
+EVERYTHING	Both halves on: readout, panel, your own health, the skilling badge, and both side pillars.	combatVitals=true	skillingVitals=true	showOverhead=true	showPanel=true	showOwnHealth=true	showStatComparison=true	skillingEnabled=true	pillarMode=BOTH

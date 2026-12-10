@@ -1,10 +1,12 @@
 package com.vinnyvangogh.combatvitals;
 
+import lombok.AllArgsConstructor;
 import net.runelite.client.config.Notification;
 import net.runelite.client.config.NotificationSound;
 import net.runelite.client.config.RuneLiteConfig;
 
 /** One activity alert's settings: its notification, sound, volume and repeat. */
+@AllArgsConstructor
 final class AlertSettings
 {
 	final Notification notification;
@@ -12,121 +14,76 @@ final class AlertSettings
 	final int volume;
 	final boolean repeat;
 
-	AlertSettings(Notification notification, AlertSound sound, int volume, boolean repeat)
-	{
-		this.notification = notification;
-		this.sound = sound;
-		this.volume = volume;
-		this.repeat = repeat;
-	}
-
 	/**
 	 * With "Same for every alert" on, the shared sound, volume and repeat
 	 * replace the alert's own; whether the alert is on at all stays its own.
 	 */
 	static AlertSettings of(CombatVitalsConfig config, ActivityAlerts.Type type)
 	{
-		final boolean event = SkillingEvents.isEvent(type);
-		final AlertSettings own = event ? ofEvent(config, type) : ofActivity(config, type);
+		boolean event = SkillingEvents.isEvent(type);
+		AlertSettings own = own(config, type);
 		if (!config.alertSoundShared())
 		{
 			// One-off events (level-up, bird nest, clue...) never repeat.
-			return event ? new AlertSettings(own.notification, own.sound, own.volume, false) : own;
+			return event ? s(own.notification, own.sound, own.volume, false) : own;
 		}
-		return new AlertSettings(own.notification, config.alertSoundAll(), config.alertVolumeAll(),
-			!event && config.alertRepeatAll());
+		return s(own.notification, config.alertSoundAll(), config.alertVolumeAll(), !event && config.alertRepeatAll());
 	}
 
-	private static AlertSettings ofActivity(CombatVitalsConfig config, ActivityAlerts.Type type)
+	private static AlertSettings s(Notification n, AlertSound sound, int vol, boolean rep)
+	{
+		return new AlertSettings(n, sound, vol, rep);
+	}
+
+	private static AlertSettings own(CombatVitalsConfig config, ActivityAlerts.Type type)
 	{
 		switch (type)
 		{
 			case INVENTORY_FULL:
-				return new AlertSettings(config.alertInventoryFull(), config.soundInventoryFull(),
-					config.volumeInventoryFull(), config.repeatInventoryFull());
+				return s(config.alertInventoryFull(), config.soundInventoryFull(), config.volumeInventoryFull(), config.repeatInventoryFull());
 			case GATHERING_STOPPED:
-				return new AlertSettings(config.alertGatheringStopped(), config.soundGatheringStopped(),
-					config.volumeGatheringStopped(), config.repeatGatheringStopped());
+				return s(config.alertGatheringStopped(), config.soundGatheringStopped(), config.volumeGatheringStopped(), config.repeatGatheringStopped());
 			case THIEVING_STOPPED:
-				return new AlertSettings(config.alertThievingStopped(), config.soundThievingStopped(),
-					config.volumeThievingStopped(), config.repeatThievingStopped());
+				return s(config.alertThievingStopped(), config.soundThievingStopped(), config.volumeThievingStopped(), config.repeatThievingStopped());
 			case PRODUCTION_FINISHED:
-				return new AlertSettings(config.alertMakeFinished(), config.soundMakeFinished(),
-					config.volumeMakeFinished(), config.repeatMakeFinished());
+				return s(config.alertMakeFinished(), config.soundMakeFinished(), config.volumeMakeFinished(), config.repeatMakeFinished());
 			case SPOT_MOVED:
-				return new AlertSettings(config.alertSpotMoved(), config.soundSpotMoved(),
-					config.volumeSpotMoved(), config.repeatSpotMoved());
+				return s(config.alertSpotMoved(), config.soundSpotMoved(), config.volumeSpotMoved(), config.repeatSpotMoved());
 			case STUNNED:
-				return new AlertSettings(config.alertStunned(), config.soundStunned(),
-					config.volumeStunned(), config.repeatStunned());
+				return s(config.alertStunned(), config.soundStunned(), config.volumeStunned(), config.repeatStunned());
 			case COIN_POUCH_CAP:
-				return new AlertSettings(config.alertCoinPouch(), config.soundCoinPouch(),
-					config.volumeCoinPouch(), config.repeatCoinPouch());
+				return s(config.alertCoinPouch(), config.soundCoinPouch(), config.volumeCoinPouch(), config.repeatCoinPouch());
 			case NECKLACE_BROKE:
-				return new AlertSettings(config.alertNecklaceBroke(), config.soundNecklaceBroke(),
-					config.volumeNecklaceBroke(), config.repeatNecklaceBroke());
+				return s(config.alertNecklaceBroke(), config.soundNecklaceBroke(), config.volumeNecklaceBroke(), config.repeatNecklaceBroke());
 			case LOW_RUN_ENERGY:
-				return new AlertSettings(config.alertLowRunEnergy(), config.soundLowRunEnergy(),
-					config.volumeLowRunEnergy(), config.repeatLowRunEnergy());
-			default:
-				return ofMethod(config, type);
-		}
-	}
-
-	/** The training method alerts: the Blast Furnace pump's stopped, idle logout, auto stop, world, stove and coke. */
-	private static AlertSettings ofMethod(CombatVitalsConfig config, ActivityAlerts.Type type)
-	{
-		switch (type)
-		{
+				return s(config.alertLowRunEnergy(), config.soundLowRunEnergy(), config.volumeLowRunEnergy(), config.repeatLowRunEnergy());
 			case RECLICK_SOON:
-				return new AlertSettings(config.alertReclickSoon(), config.soundReclickSoon(),
-					config.volumeReclickSoon(), config.repeatReclickSoon());
+				return s(config.alertReclickSoon(), config.soundReclickSoon(), config.volumeReclickSoon(), config.repeatReclickSoon());
 			case AUTO_STOP_SOON:
-				return new AlertSettings(config.alertAutoStopSoon(), config.soundAutoStopSoon(),
-					config.volumeAutoStopSoon(), config.repeatAutoStopSoon());
+				return s(config.alertAutoStopSoon(), config.soundAutoStopSoon(), config.volumeAutoStopSoon(), config.repeatAutoStopSoon());
 			case WRONG_WORLD:
-				return new AlertSettings(config.alertWrongWorld(), config.soundWrongWorld(),
-					config.volumeWrongWorld(), config.repeatWrongWorld());
+				return s(config.alertWrongWorld(), config.soundWrongWorld(), config.volumeWrongWorld(), config.repeatWrongWorld());
 			case NO_STOKING:
-				return new AlertSettings(config.alertNoStoking(), config.soundNoStoking(),
-					config.volumeNoStoking(), config.repeatNoStoking());
+				return s(config.alertNoStoking(), config.soundNoStoking(), config.volumeNoStoking(), config.repeatNoStoking());
 			case COKE_LOW:
-				return new AlertSettings(config.alertCokeLow(), config.soundCokeLow(),
-					config.volumeCokeLow(), config.repeatCokeLow());
+				return s(config.alertCokeLow(), config.soundCokeLow(), config.volumeCokeLow(), config.repeatCokeLow());
+			case BIRD_NEST:
+				return s(config.alertBirdNest(), config.soundBirdNest(), config.volumeBirdNest(), config.repeatBirdNest());
+			case CLUE_DROP:
+				return s(config.alertClueDrop(), config.soundClueDrop(), config.volumeClueDrop(), config.repeatClueDrop());
+			case FORESTRY_EVENT:
+				return s(config.alertForestryEvent(), config.soundForestryEvent(), config.volumeForestryEvent(), config.repeatForestryEvent());
+			case PET:
+				return s(config.alertPet(), config.soundPet(), config.volumePet(), config.repeatPet());
+			case LEVEL_UP:
+				return s(config.alertLevelUp(), config.soundLevelUp(), config.volumeLevelUp(), config.repeatLevelUp());
+			case SKILLING_EVENT:
+				return s(config.alertSkillingEvent(), config.soundSkillingEvent(), config.volumeSkillingEvent(), config.repeatSkillingEvent());
+			case RANDOM_EVENT:
+				return s(config.alertRandomEvent(), config.soundRandomEvent(), config.volumeRandomEvent(), config.repeatRandomEvent());
 			case METHOD_STOPPED:
 			default:
-				return new AlertSettings(config.alertMethodStopped(), config.soundMethodStopped(),
-					config.volumeMethodStopped(), config.repeatMethodStopped());
-		}
-	}
-
-	/** The skilling events' settings ({@link SkillingEvents#TYPES}). */
-	private static AlertSettings ofEvent(CombatVitalsConfig config, ActivityAlerts.Type type)
-	{
-		switch (type)
-		{
-			case BIRD_NEST:
-				return new AlertSettings(config.alertBirdNest(), config.soundBirdNest(),
-					config.volumeBirdNest(), config.repeatBirdNest());
-			case CLUE_DROP:
-				return new AlertSettings(config.alertClueDrop(), config.soundClueDrop(),
-					config.volumeClueDrop(), config.repeatClueDrop());
-			case FORESTRY_EVENT:
-				return new AlertSettings(config.alertForestryEvent(), config.soundForestryEvent(),
-					config.volumeForestryEvent(), config.repeatForestryEvent());
-			case PET:
-				return new AlertSettings(config.alertPet(), config.soundPet(),
-					config.volumePet(), config.repeatPet());
-			case LEVEL_UP:
-				return new AlertSettings(config.alertLevelUp(), config.soundLevelUp(),
-					config.volumeLevelUp(), config.repeatLevelUp());
-			case SKILLING_EVENT:
-				return new AlertSettings(config.alertSkillingEvent(), config.soundSkillingEvent(),
-					config.volumeSkillingEvent(), config.repeatSkillingEvent());
-			case RANDOM_EVENT:
-			default:
-				return new AlertSettings(config.alertRandomEvent(), config.soundRandomEvent(),
-					config.volumeRandomEvent(), config.repeatRandomEvent());
+				return s(config.alertMethodStopped(), config.soundMethodStopped(), config.volumeMethodStopped(), config.repeatMethodStopped());
 		}
 	}
 

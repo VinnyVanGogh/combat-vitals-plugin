@@ -1,30 +1,14 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
-import java.util.ArrayList;
-import java.util.Collections;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JSpinner;
-import javax.swing.JTextField;
-import javax.swing.SpinnerNumberModel;
-import javax.swing.SwingUtilities;
-import net.runelite.client.config.ConfigItemDescriptor;
-import net.runelite.client.config.Notification;
-import net.runelite.client.config.Range;
+import javax.swing.*;
+import lombok.RequiredArgsConstructor;
+import net.runelite.client.config.*;
 import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
-import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
+import net.runelite.client.ui.components.colorpicker.*;
 import net.runelite.client.util.ColorUtil;
 
 /**
@@ -36,6 +20,7 @@ import net.runelite.client.util.ColorUtil;
  *
  * <p>Swing thread only.
  */
+@RequiredArgsConstructor
 final class SettingControls
 {
 	/** An input bound to one key. */
@@ -56,24 +41,17 @@ final class SettingControls
 	private final List<Bound> bound = new ArrayList<>();
 	private boolean loading;
 
-	SettingControls(ConfigStore store, Map<String, ConfigItemDescriptor> items, ColorPickerManager pickers)
-	{
-		this.store = store;
-		this.items = items;
-		this.pickers = pickers;
-	}
-
 	/** The setting's name in RuneLite's list, or the key when there is none. */
 	String name(String key)
 	{
-		final ConfigItemDescriptor d = items.get(key);
+		ConfigItemDescriptor d = items.get(key);
 		return d == null ? key : d.name();
 	}
 
 	/** The setting's enum type, or null when it is not an enum or the config has no such key. */
 	Class<?> enumType(String key)
 	{
-		final ConfigItemDescriptor d = items.get(key);
+		ConfigItemDescriptor d = items.get(key);
 		return d == null ? null : asEnum(d.getType());
 	}
 
@@ -115,19 +93,19 @@ final class SettingControls
 	/** The input for {@code key}, or null when the config has no such key. */
 	JComponent control(String key)
 	{
-		final ConfigItemDescriptor d = items.get(key);
+		ConfigItemDescriptor d = items.get(key);
 		if (d == null)
 		{
 			return null;
 		}
-		final Bound b = bind(d);
+		Bound b = bind(d);
 		track(b);
 		return b.view();
 	}
 
 	private Bound bind(ConfigItemDescriptor d)
 	{
-		final Object type = d.getType();
+		Object type = d.getType();
 		if (type == boolean.class || type == Boolean.class)
 		{
 			return checkbox(d);
@@ -144,7 +122,7 @@ final class SettingControls
 		{
 			return colour(d);
 		}
-		final Class<?> enumType = asEnum(type);
+		Class<?> enumType = asEnum(type);
 		if (enumType != null)
 		{
 			return choice(d, enumType);
@@ -153,7 +131,7 @@ final class SettingControls
 		{
 			return text(d);
 		}
-		final JLabel unsupported = label(d.name());
+		JLabel unsupported = label(d.name());
 		return bound(unsupported, () ->
 		{
 		});
@@ -161,8 +139,8 @@ final class SettingControls
 
 	private Bound checkbox(ConfigItemDescriptor d)
 	{
-		final String key = d.key();
-		final JCheckBox box = new JCheckBox(d.name());
+		String key = d.key();
+		JCheckBox box = new JCheckBox(d.name());
 		small(box, d);
 		box.addActionListener(e -> write(key, box.isSelected()));
 		return bound(box, () -> box.setSelected(Boolean.TRUE.equals(store.get(key, boolean.class))));
@@ -171,34 +149,34 @@ final class SettingControls
 	/** An alert's RuneLite notification: ticking it on or off keeps the rest of the notification as it was. */
 	private Bound notificationBox(ConfigItemDescriptor d)
 	{
-		final String key = d.key();
-		final JCheckBox box = new JCheckBox(d.name());
+		String key = d.key();
+		JCheckBox box = new JCheckBox(d.name());
 		small(box, d);
 		box.addActionListener(e ->
 		{
-			final Notification now = store.get(key, Notification.class);
+			Notification now = store.get(key, Notification.class);
 			write(key, (now == null ? Notification.ON : now).withEnabled(box.isSelected()));
 		});
 		return bound(box, () ->
 		{
-			final Notification n = store.get(key, Notification.class);
+			Notification n = store.get(key, Notification.class);
 			box.setSelected(n != null && n.isEnabled());
 		});
 	}
 
 	private Bound spinner(ConfigItemDescriptor d)
 	{
-		final String key = d.key();
-		final Range range = d.getRange();
-		final int min = range == null ? 0 : range.min();
-		final int max = range == null ? Integer.MAX_VALUE : range.max();
-		final JSpinner spinner = new JSpinner(new SpinnerNumberModel(min, min, max, 1));
+		String key = d.key();
+		Range range = d.getRange();
+		int min = range == null ? 0 : range.min();
+		int max = range == null ? Integer.MAX_VALUE : range.max();
+		JSpinner spinner = new JSpinner(new SpinnerNumberModel(min, min, max, 1));
 		spinner.setPreferredSize(new Dimension(64, spinner.getPreferredSize().height));
 		spinner.setToolTipText(d.getItem().description());
 		spinner.addChangeListener(e -> write(key, ((Number) spinner.getValue()).intValue()));
 		return bound(row(d, spinner), () ->
 		{
-			final Integer v = store.get(key, int.class);
+			Integer v = store.get(key, int.class);
 			spinner.setValue(v == null ? min : Math.max(min, Math.min(max, v)));
 		});
 	}
@@ -206,14 +184,14 @@ final class SettingControls
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private Bound choice(ConfigItemDescriptor d, Class<?> type)
 	{
-		final String key = d.key();
-		final JComboBox box = new JComboBox(type.getEnumConstants());
+		String key = d.key();
+		JComboBox box = new JComboBox(type.getEnumConstants());
 		box.setFont(FontManager.getRunescapeSmallFont());
 		box.setToolTipText(d.getItem().description());
 		box.addActionListener(e -> write(key, box.getSelectedItem()));
 		return bound(row(d, box), () ->
 		{
-			final Object v = store.get(key, type);
+			Object v = store.get(key, type);
 			if (v != null)
 			{
 				box.setSelectedItem(v);
@@ -224,8 +202,8 @@ final class SettingControls
 	/** A line of text, written on Enter and when the field loses focus. */
 	private Bound text(ConfigItemDescriptor d)
 	{
-		final String key = d.key();
-		final JTextField field = new JTextField(8);
+		String key = d.key();
+		JTextField field = new JTextField(8);
 		field.setToolTipText(d.getItem().description());
 		field.addActionListener(e -> write(key, field.getText()));
 		field.addFocusListener(new FocusAdapter()
@@ -238,15 +216,15 @@ final class SettingControls
 		});
 		return bound(row(d, field), () ->
 		{
-			final String v = store.get(key, String.class);
+			String v = store.get(key, String.class);
 			field.setText(v == null ? "" : v);
 		});
 	}
 
 	private Bound colour(ConfigItemDescriptor d)
 	{
-		final String key = d.key();
-		final JButton swatch = new JButton();
+		String key = d.key();
+		JButton swatch = new JButton();
 		swatch.setFont(FontManager.getRunescapeSmallFont());
 		swatch.setFocusable(false);
 		swatch.setToolTipText(d.getItem().description());
@@ -261,8 +239,8 @@ final class SettingControls
 		{
 			return;
 		}
-		final Color now = store.get(d.key(), Color.class);
-		final RuneliteColorPicker picker = pickers.create(SwingUtilities.windowForComponent(swatch),
+		Color now = store.get(d.key(), Color.class);
+		RuneliteColorPicker picker = pickers.create(SwingUtilities.windowForComponent(swatch),
 			now == null ? Color.WHITE : now, d.name(), d.getAlpha() == null);
 		picker.setLocationRelativeTo(swatch);
 		picker.setOnColorChange(c -> paintSwatch(swatch, c));
@@ -272,7 +250,7 @@ final class SettingControls
 
 	private static void paintSwatch(JButton swatch, Color c)
 	{
-		final Color shown = c == null ? Color.GRAY : c;
+		Color shown = c == null ? Color.GRAY : c;
 		swatch.setBackground(shown);
 		swatch.setForeground(luminance(shown) > 140 ? Color.BLACK : Color.WHITE);
 		swatch.setText(ColorUtil.toHexColor(shown).toUpperCase());
@@ -312,9 +290,9 @@ final class SettingControls
 	/** The name on the left, the input on the right, as RuneLite's list lays a setting out. */
 	private static JPanel row(ConfigItemDescriptor d, JComponent input)
 	{
-		final JPanel row = new JPanel(new BorderLayout(4, 0));
+		JPanel row = new JPanel(new BorderLayout(4, 0));
 		row.setOpaque(false);
-		final JLabel name = label(d.name());
+		JLabel name = label(d.name());
 		name.setToolTipText(d.getItem().description());
 		row.add(name, BorderLayout.CENTER);
 		row.add(input, BorderLayout.EAST);
@@ -323,7 +301,7 @@ final class SettingControls
 
 	private static JLabel label(String text)
 	{
-		final JLabel l = new JLabel(text);
+		JLabel l = new JLabel(text);
 		l.setFont(FontManager.getRunescapeSmallFont());
 		l.setForeground(TEXT);
 		return l;

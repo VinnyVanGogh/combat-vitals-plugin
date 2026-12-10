@@ -1,5 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import net.runelite.api.Experience;
 
@@ -13,6 +15,7 @@ import net.runelite.api.Experience;
  * Pure: an XP total in, a level, a fraction and a line of text out.
  */
 @Getter
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 final class XpProgress
 {
 	private final int level;
@@ -24,14 +27,6 @@ final class XpProgress
 	private final double fraction;
 
 	private final int xpLeft;
-
-	private XpProgress(int level, int nextLevel, double fraction, int xpLeft)
-	{
-		this.level = level;
-		this.nextLevel = nextLevel;
-		this.fraction = fraction;
-		this.xpLeft = xpLeft;
-	}
 
 	static XpProgress of(int xp)
 	{

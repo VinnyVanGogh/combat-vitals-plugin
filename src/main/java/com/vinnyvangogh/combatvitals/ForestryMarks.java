@@ -1,16 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.IdentityHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.function.Predicate;
+import java.util.*;
+import java.util.function.*;
+import lombok.AllArgsConstructor;
 import net.runelite.api.coords.WorldPoint;
 
 /**
@@ -76,18 +68,12 @@ final class ForestryMarks
 	}
 
 	/** One part to outline. {@code correct} is the one to use; the rest only show on "all". */
+	@AllArgsConstructor
 	static final class Target
 	{
 		final Object thing;
 		final String label;
 		final boolean correct;
-
-		Target(Object thing, String label, boolean correct)
-		{
-			this.thing = thing;
-			this.label = label;
-			this.correct = correct;
-		}
 	}
 
 	private final Map<SkillingEvents.Forestry, Set<Object>> marks = new EnumMap<>(SkillingEvents.Forestry.class);
@@ -217,10 +203,7 @@ final class ForestryMarks
 		activeFlowers.clear();
 		entlingLabels.clear();
 		lastFlower = null;
-		for (int i = 0; i < saplingOrder.length; i++)
-		{
-			saplingOrder[i] = null;
-		}
+		Arrays.fill(saplingOrder, null);
 	}
 
 	boolean isEmpty()
@@ -430,42 +413,29 @@ final class ForestryMarks
 			switch (entry.getKey())
 			{
 				case RISING_ROOTS:
-					roots(entry.getValue(), view, kind);
+					mark(entry.getValue(), t -> view.idOf(t) == ROOT_SPECIAL, "Anima root", kind);
 					break;
 				case STRUGGLING_SAPLING:
 					sapling(entry.getValue(), view, kind);
 					break;
 				case FLOWERING_BUSH:
-					for (Object bush : entry.getValue())
-					{
-						final boolean pair = activeFlowers.contains(bush);
-						kind.add(new Target(bush, pair ? "Pair" : null, pair));
-					}
+					mark(entry.getValue(), activeFlowers::contains, "Pair", kind);
 					break;
 				case LEPRECHAUN:
-					for (Object thing : entry.getValue())
-					{
-						final boolean rainbow = view.idOf(thing) == RAINBOW;
-						kind.add(new Target(thing, rainbow ? "Stand under" : null, rainbow));
-					}
+					mark(entry.getValue(), t -> view.idOf(t) == RAINBOW, "Stand under", kind);
 					break;
 				case POACHERS:
-					for (Object thing : entry.getValue())
-					{
-						final boolean trap = view.idOf(thing) == TRAP;
-						kind.add(new Target(thing, trap ? "Disarm" : null, trap));
-					}
+					mark(entry.getValue(), t -> view.idOf(t) == TRAP, "Disarm", kind);
 					break;
 				case PHEASANT_CONTROL:
 					pheasants(entry.getValue(), view, kind);
 					break;
 				case BEE_HIVE:
-					for (Object thing : entry.getValue())
+					mark(entry.getValue(), t ->
 					{
-						final int id = view.idOf(thing);
-						final boolean box = id >= BEEBOX_FIRST && id <= BEEBOX_LAST;
-						kind.add(new Target(thing, box ? "Add logs" : null, box));
-					}
+						int id = view.idOf(t);
+						return id >= BEEBOX_FIRST && id <= BEEBOX_LAST;
+					}, "Add logs", kind);
 					break;
 				case ENCHANTMENT_RITUAL:
 					circles(entry.getValue(), view, kind);
@@ -473,12 +443,12 @@ final class ForestryMarks
 				case FRIENDLY_ENT:
 					for (Object thing : entry.getValue())
 					{
-						final int id = view.idOf(thing);
+						int id = view.idOf(thing);
 						if (id == ENTLING_PRUNED)
 						{
 							continue;
 						}
-						final String label = entlingLabels.get(thing);
+						String label = entlingLabels.get(thing);
 						kind.add(new Target(thing, label != null ? label : "Prune", id == ENTLING));
 					}
 					break;
@@ -496,12 +466,12 @@ final class ForestryMarks
 		return out;
 	}
 
-	private void roots(Set<Object> things, View view, List<Target> out)
+	private static void mark(Set<Object> things, Predicate<Object> ok, String label, List<Target> out)
 	{
 		for (Object thing : things)
 		{
-			final boolean special = view.idOf(thing) == ROOT_SPECIAL;
-			out.add(new Target(thing, special ? "Anima root" : null, special));
+			boolean yes = ok.test(thing);
+			out.add(new Target(thing, yes ? label : null, yes));
 		}
 	}
 

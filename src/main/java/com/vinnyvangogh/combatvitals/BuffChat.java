@@ -1,8 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import static com.vinnyvangogh.combatvitals.BuffTimer.*;
+import java.util.*;
 import java.util.function.Predicate;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.ItemVariationMapping;
@@ -98,34 +97,34 @@ final class BuffChat
 
 		if (message.contains(DODGY_NECKLACE_PROTECTION) || message.contains(SHADOW_VEIL_PROTECTION))
 		{
-			timers.remove(BuffTimer.PICKPOCKET_STUN);
+			timers.remove(PICKPOCKET_STUN);
 		}
 
-		if (message.contains(PICKPOCKET_FAILURE) && message.contains("pocket") && shown.test(BuffTimer.PICKPOCKET_STUN))
+		if (message.contains(PICKPOCKET_FAILURE) && message.contains("pocket") && shown.test(PICKPOCKET_STUN))
 		{
-			final boolean longer = message.contains("hero") || message.contains("elf");
-			timers.start(BuffTimer.PICKPOCKET_STUN, longer ? LONG_STUN_TICKS : STUN_TICKS);
+			boolean longer = message.contains("hero") || message.contains("elf");
+			timers.start(PICKPOCKET_STUN, longer ? LONG_STUN_TICKS : STUN_TICKS);
 		}
 
 		cannon(message, shown);
 
 		if (message.startsWith("You drink some of your") && message.contains("prayer enhance")
-			&& shown.test(BuffTimer.PRAYER_ENHANCE))
+			&& shown.test(PRAYER_ENHANCE))
 		{
-			timers.start(BuffTimer.PRAYER_ENHANCE);
+			timers.start(PRAYER_ENHANCE);
 		}
 		if (message.equals(PRAYER_ENHANCE_EXPIRED))
 		{
-			timers.remove(BuffTimer.PRAYER_ENHANCE);
+			timers.remove(PRAYER_ENHANCE);
 		}
 
-		if (message.contains(STAFF_OF_THE_DEAD_SPEC) && shown.test(BuffTimer.STAFF_OF_THE_DEAD))
+		if (message.contains(STAFF_OF_THE_DEAD_SPEC) && shown.test(STAFF_OF_THE_DEAD))
 		{
-			timers.start(BuffTimer.STAFF_OF_THE_DEAD);
+			timers.start(STAFF_OF_THE_DEAD);
 		}
 		if (message.contains(STAFF_OF_THE_DEAD_EXPIRED))
 		{
-			timers.remove(BuffTimer.STAFF_OF_THE_DEAD);
+			timers.remove(STAFF_OF_THE_DEAD);
 		}
 
 		arceuus(message, realMagic, boostedMagic, masterCaDone, purgingStaff, shown);
@@ -145,7 +144,7 @@ final class BuffChat
 	{
 		if (!STAVES_OF_THE_DEAD.contains(weaponId))
 		{
-			timers.remove(BuffTimer.STAFF_OF_THE_DEAD);
+			timers.remove(STAFF_OF_THE_DEAD);
 		}
 	}
 
@@ -155,14 +154,14 @@ final class BuffChat
 			|| message.equals(CANNON_FURNACE) || message.contains(CANNON_REPAIR))
 		{
 			timers.remove(BuffTimer.CANNON_REPAIR);
-			if (shown.test(BuffTimer.CANNON))
+			if (shown.test(CANNON))
 			{
-				timers.start(BuffTimer.CANNON);
+				timers.start(CANNON);
 			}
 		}
 		else if (message.equals(CANNON_BROKEN))
 		{
-			timers.remove(BuffTimer.CANNON);
+			timers.remove(CANNON);
 			if (shown.test(BuffTimer.CANNON_REPAIR))
 			{
 				timers.start(BuffTimer.CANNON_REPAIR);
@@ -170,7 +169,7 @@ final class BuffChat
 		}
 		else if (message.equals(CANNON_PICKUP) || message.equals(CANNON_DESTROYED))
 		{
-			timers.remove(BuffTimer.CANNON);
+			timers.remove(CANNON);
 			timers.remove(BuffTimer.CANNON_REPAIR);
 		}
 	}
@@ -188,14 +187,14 @@ final class BuffChat
 		}
 		else if (message.endsWith(MARK_OF_DARKNESS) && shown.test(BuffTimer.MARK_OF_DARKNESS))
 		{
-			final int ticks = realMagic * 3;
+			int ticks = realMagic * 3;
 			timers.start(BuffTimer.MARK_OF_DARKNESS, purgingStaff ? ticks * PURGING_STAFF_MARK_MULTIPLIER : ticks);
 		}
 		else if (message.contains(RESURRECT_THRALL_START) && message.endsWith(RESURRECT_THRALL_END)
-			&& shown.test(BuffTimer.RESURRECT_THRALL))
+			&& shown.test(RESURRECT_THRALL))
 		{
 			// A thrall lasts a tick per Magic level, doubled by the Master tier.
-			timers.start(BuffTimer.RESURRECT_THRALL, masterCaDone ? boostedMagic * 2 : boostedMagic);
+			timers.start(RESURRECT_THRALL, masterCaDone ? boostedMagic * 2 : boostedMagic);
 		}
 	}
 

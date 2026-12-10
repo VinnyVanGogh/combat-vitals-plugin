@@ -1,11 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Pattern;
+import lombok.*;
 import net.runelite.api.Skill;
 
 /**
@@ -82,6 +79,7 @@ final class ActivityAlerts
 	}
 
 	/** One alert to send, with the skill it is about when there is one, and the training method. */
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Alert
 	{
 		final Type type;
@@ -106,18 +104,10 @@ final class ActivityAlerts
 			this(type, skill, null, method);
 		}
 
-		private Alert(Type type, Skill skill, String detail, TrainingMethod method)
-		{
-			this.type = type;
-			this.skill = skill;
-			this.detail = detail;
-			this.method = method;
-		}
-
 		@Override
 		public String toString()
 		{
-			final String base = skill == null ? type.name() : type + "(" + skill + ")";
+			String base = skill == null ? type.name() : type + "(" + skill + ")";
 			return detail == null ? base : base + "[" + detail + "]";
 		}
 	}
@@ -219,8 +209,8 @@ final class ActivityAlerts
 	 */
 	void xp(Skill skill, int xp)
 	{
-		final int idx = skill.ordinal();
-		final int before = xpBySkill[idx];
+		int idx = skill.ordinal();
+		int before = xpBySkill[idx];
 		xpBySkill[idx] = xp;
 		if (before >= 0 && xp > before && KINDS.containsKey(skill))
 		{
@@ -298,10 +288,10 @@ final class ActivityAlerts
 			lastActiveTick = Math.max(lastActiveTick, now.tick + STUN_TICKS);
 		}
 
-		final boolean inventorySeen = now.filling >= 0 && now.empty >= 0;
-		final boolean firstInventory = lastFilling < 0;
-		final boolean itemsLeft = inventorySeen && !firstInventory && now.filling < lastFilling;
-		final boolean filled = inventorySeen && !firstInventory && now.empty == 0 && lastEmpty > 0;
+		boolean inventorySeen = now.filling >= 0 && now.empty >= 0;
+		boolean firstInventory = lastFilling < 0;
+		boolean itemsLeft = inventorySeen && !firstInventory && now.filling < lastFilling;
+		boolean filled = inventorySeen && !firstInventory && now.empty == 0 && lastEmpty > 0;
 
 		if (filled && active != null && KINDS.get(active) != Kind.PRODUCTION)
 		{
@@ -386,7 +376,7 @@ final class ActivityAlerts
 	/** Logged out or hopped: everything is a baseline again. */
 	void clear()
 	{
-		java.util.Arrays.fill(xpBySkill, -1);
+		Arrays.fill(xpBySkill, -1);
 		reconnected();
 		experienced = false;
 		banked = false;
@@ -402,7 +392,7 @@ final class ActivityAlerts
 	/** The notification text for an alert. */
 	static String message(Alert alert, int pouchCap)
 	{
-		final String event = SkillingEvents.message(alert);
+		String event = SkillingEvents.message(alert);
 		return event != null ? event : activityMessage(alert, pouchCap);
 	}
 
@@ -435,7 +425,7 @@ final class ActivityAlerts
 	/** A training method alert's text: "You have stopped pumping". */
 	private static String methodMessage(Alert alert)
 	{
-		final String verb = alert.method == null ? "training" : alert.method.verb();
+		String verb = alert.method == null ? "training" : alert.method.verb();
 		switch (alert.type)
 		{
 			case RECLICK_SOON:
@@ -466,7 +456,7 @@ final class ActivityAlerts
 			case HUNTER:
 				return "hunting";
 			default:
-				return skill.getName().toLowerCase(java.util.Locale.ROOT);
+				return skill.getName().toLowerCase(Locale.ROOT);
 		}
 	}
 
@@ -486,7 +476,7 @@ final class ActivityAlerts
 
 	private static List<Alert> add(List<Alert> out, Alert alert)
 	{
-		final List<Alert> list = out == null ? new ArrayList<>() : out;
+		List<Alert> list = out == null ? new ArrayList<>() : out;
 		list.add(alert);
 		return list;
 	}

@@ -1,13 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import static com.vinnyvangogh.combatvitals.SkillingContainer.*;
+import java.util.*;
+import java.util.regex.*;
 
 /**
  * How much is in each chat-tracked container (log basket, fish barrel, coal
@@ -81,7 +76,7 @@ final class ContainerContents
 	/** Items inside, or -1 while unknown. */
 	int contents(SkillingContainer container)
 	{
-		final Integer n = contents.get(container);
+		Integer n = contents.get(container);
 		return n == null ? -1 : n;
 	}
 
@@ -143,7 +138,7 @@ final class ContainerContents
 	boolean fishCaught(int tick)
 	{
 		this.tick = tick;
-		return addOne(SkillingContainer.FISH_BARREL);
+		return addOne(FISH_BARREL);
 	}
 
 	/** The tick of the message being handled, MIN_VALUE when the caller has none. */
@@ -189,7 +184,7 @@ final class ContainerContents
 	 */
 	boolean bankChanged(int tick)
 	{
-		final SkillingContainer container = bankEmptied;
+		SkillingContainer container = bankEmptied;
 		if (container == null || tick - bankEmptiedTick > CLICK_TICKS)
 		{
 			return false;
@@ -208,13 +203,13 @@ final class ContainerContents
 	 */
 	boolean inventoryChanged(int fillingBefore, int fillingAfter, int tick)
 	{
-		final SkillingContainer container = clicked;
+		SkillingContainer container = clicked;
 		if (container == null || tick - clickedTick > CLICK_TICKS || fillingBefore < 0 || fillingAfter < 0)
 		{
 			return fillingBefore >= 0 && fillingAfter > fillingBefore && grew(tick);
 		}
-		final int moved = clickedFill ? fillingBefore - fillingAfter : fillingAfter - fillingBefore;
-		final int now = contents(container);
+		int moved = clickedFill ? fillingBefore - fillingAfter : fillingAfter - fillingBefore;
+		int now = contents(container);
 		if (moved <= 0 || now < 0)
 		{
 			return false;
@@ -262,19 +257,19 @@ final class ContainerContents
 
 	private boolean basket(String message)
 	{
-		final String leaf = ContainerItems.leaf(message);
+		String leaf = ContainerItems.leaf(message);
 		if (leaf != null)
 		{
 			ContainerItems.add(kitLeaves, leaf);
 			return false;
 		}
-		final Matcher checked = BASKET_CHECK.matcher(message);
+		Matcher checked = BASKET_CHECK.matcher(message);
 		if (checked.matches())
 		{
 			basketItems = ContainerItems.parse(checked.group(1));
 		}
-		if (check(SkillingContainer.LOG_BASKET, BASKET_CHECK, message)
-			|| empty(SkillingContainer.LOG_BASKET, BASKET_EMPTY, message))
+		if (check(LOG_BASKET, BASKET_CHECK, message)
+			|| empty(LOG_BASKET, BASKET_EMPTY, message))
 		{
 			if (BASKET_EMPTY.matcher(message).matches())
 			{
@@ -287,14 +282,14 @@ final class ContainerContents
 
 	private boolean basketLogAdded(String message)
 	{
-		final boolean added = BASKET_ADD.matcher(message).matches();
+		boolean added = BASKET_ADD.matcher(message).matches();
 		if (!added && !BASKET_EXTRA.matcher(message).matches())
 		{
 			return false;
 		}
-		final String name = added ? ContainerItems.gathered(message) : lastLog;
+		String name = added ? ContainerItems.gathered(message) : lastLog;
 		lastLog = name;
-		final boolean counted = addOne(SkillingContainer.LOG_BASKET);
+		boolean counted = addOne(LOG_BASKET);
 		if (counted && basketItems != null && name != null)
 		{
 			ContainerItems.add(basketItems, name);
@@ -314,11 +309,11 @@ final class ContainerContents
 	 */
 	String itemsLabel(SkillingContainer container)
 	{
-		if (container != SkillingContainer.LOG_BASKET)
+		if (container != LOG_BASKET)
 		{
 			return null;
 		}
-		final StringBuilder out = new StringBuilder();
+		StringBuilder out = new StringBuilder();
 		if (basketItems != null && ContainerItems.total(basketItems) == contents(container))
 		{
 			out.append(ContainerItems.label(basketItems, 3));
@@ -334,36 +329,36 @@ final class ContainerContents
 	{
 		if (BARREL_FULL.matcher(message).matches())
 		{
-			contents.put(SkillingContainer.FISH_BARREL, capacity(SkillingContainer.FISH_BARREL));
+			contents.put(FISH_BARREL, capacity(FISH_BARREL));
 			return true;
 		}
-		return check(SkillingContainer.FISH_BARREL, BARREL_CHECK, message)
-			|| empty(SkillingContainer.FISH_BARREL, BARREL_EMPTY, message)
-			|| (BARREL_EXTRA.matcher(message).matches() && addOne(SkillingContainer.FISH_BARREL));
+		return check(FISH_BARREL, BARREL_CHECK, message)
+			|| empty(FISH_BARREL, BARREL_EMPTY, message)
+			|| (BARREL_EXTRA.matcher(message).matches() && addOne(FISH_BARREL));
 	}
 
 	private boolean coal(String message)
 	{
-		final Matcher check = COAL_CHECK.matcher(message);
+		Matcher check = COAL_CHECK.matcher(message);
 		if (check.find())
 		{
-			contents.put(SkillingContainer.COAL_BAG, "one".equals(check.group(1)) ? 1 : Integer.parseInt(check.group(1)));
+			contents.put(COAL_BAG, "one".equals(check.group(1)) ? 1 : Integer.parseInt(check.group(1)));
 			return true;
 		}
-		return empty(SkillingContainer.COAL_BAG, COAL_EMPTY, message)
-			|| (COAL_ADD.matcher(message).matches() && addOne(SkillingContainer.COAL_BAG));
+		return empty(COAL_BAG, COAL_EMPTY, message)
+			|| (COAL_ADD.matcher(message).matches() && addOne(COAL_BAG));
 	}
 
 	/** "The basket contains: 5 x Logs, 3 x Oak logs": the sum of the counts. */
 	private boolean check(SkillingContainer container, Pattern pattern, String message)
 	{
-		final Matcher matcher = pattern.matcher(message);
+		Matcher matcher = pattern.matcher(message);
 		if (!matcher.matches())
 		{
 			return false;
 		}
 		int total = 0;
-		final Matcher count = COUNT.matcher(matcher.group(1));
+		Matcher count = COUNT.matcher(matcher.group(1));
 		while (count.find())
 		{
 			total += Integer.parseInt(count.group(1));
@@ -402,7 +397,7 @@ final class ContainerContents
 				return true;
 			}
 		}
-		final int now = contents(container);
+		int now = contents(container);
 		if (!open.contains(container) || now < 0 || now >= capacity(container))
 		{
 			return false;
@@ -413,12 +408,11 @@ final class ContainerContents
 
 	private int capacity(SkillingContainer container)
 	{
-		final Integer capacity = capacities.get(container);
+		Integer capacity = capacities.get(container);
 		if (capacity != null)
 		{
 			return capacity;
 		}
-		return container == SkillingContainer.COAL_BAG ? SkillingContainer.coalBagCapacity(false)
-			: SkillingContainer.BASKET_CAPACITY;
+		return container == COAL_BAG ? coalBagCapacity(false) : BASKET_CAPACITY;
 	}
 }

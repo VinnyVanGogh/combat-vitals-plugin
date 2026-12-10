@@ -1,6 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import net.runelite.client.game.FishingSpot;
 
@@ -20,6 +22,7 @@ final class NextFishingSpot
 
 	/** A candidate: a spot NPC in the scene, or a known location from the bundled list. */
 	@Getter
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Spot
 	{
 		private final FishingSpot type;
@@ -29,21 +32,8 @@ final class NextFishingSpot
 		private final boolean members;
 		private final int minLevel;
 		private final String name;
-
 		/** The spot's NPC when it is loaded in the scene, null for a known location. */
 		private final Object npc;
-
-		private Spot(FishingSpot type, int x, int y, int plane, boolean members, int minLevel, String name, Object npc)
-		{
-			this.type = type;
-			this.x = x;
-			this.y = y;
-			this.plane = plane;
-			this.members = members;
-			this.minLevel = minLevel;
-			this.name = name;
-			this.npc = npc;
-		}
 
 		/** A spot NPC in the scene: being there already proves the world lets the player reach it. */
 		static Spot loaded(FishingSpot type, int x, int y, int plane, Object npc)
@@ -59,6 +49,7 @@ final class NextFishingSpot
 	}
 
 	/** What the next spot has to be. */
+	@AllArgsConstructor
 	static final class Need
 	{
 		private final FishingSpot type;
@@ -66,32 +57,12 @@ final class NextFishingSpot
 		private final int level;
 		private final boolean membersWorld;
 		private final Object exclude;
-
-		/**
-		 * @param type         the spot type being fished
-		 * @param method       the menu option it was fished with ("Cage"), or null when unknown
-		 * @param level        the player's boosted Fishing level
-		 * @param membersWorld whether members-only locations count
-		 * @param exclude      the spot NPC being fished now, never the next one; may be null
-		 */
-		Need(FishingSpot type, String method, int level, boolean membersWorld, Object exclude)
-		{
-			this.type = type;
-			this.method = method;
-			this.level = level;
-			this.membersWorld = membersWorld;
-			this.exclude = exclude;
-		}
-	}
-
-	private NextFishingSpot()
-	{
 	}
 
 	/** The nearest loaded spot, or failing that the nearest known location; null when neither fits. */
 	static Spot choose(List<Spot> loaded, List<Spot> known, int x, int y, int plane, Need need)
 	{
-		final Spot spot = nearest(loaded, x, y, plane, need);
+		Spot spot = nearest(loaded, x, y, plane, need);
 		return spot != null ? spot : nearest(known, x, y, plane, need);
 	}
 
@@ -106,7 +77,6 @@ final class NextFishingSpot
 		{
 			return null;
 		}
-
 		Spot best = null;
 		int bestDistance = Integer.MAX_VALUE;
 		for (Spot spot : candidates)
@@ -115,7 +85,7 @@ final class NextFishingSpot
 			{
 				continue;
 			}
-			final int distance = distance(spot, x, y, plane);
+			int distance = distance(spot, x, y, plane);
 			if (best == null || distance < bestDistance || (distance == bestDistance && before(spot, best)))
 			{
 				best = spot;
@@ -140,13 +110,13 @@ final class NextFishingSpot
 	 */
 	private static boolean offersCatch(Need need)
 	{
-		final List<FishingCatches.Fish> fish = FishingCatches.forOption(need.type, need.method);
+		List<FishingCatches.Fish> fish = FishingCatches.forOption(need.type, need.method);
 		return fish.isEmpty() || !FishingCatches.catchable(fish, need.level).isEmpty();
 	}
 
 	private static int distance(Spot spot, int x, int y, int plane)
 	{
-		final int tiles = Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y));
+		int tiles = Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y));
 		return spot.plane == plane ? tiles : tiles + OTHER_PLANE;
 	}
 
