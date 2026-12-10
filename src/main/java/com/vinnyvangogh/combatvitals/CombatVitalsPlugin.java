@@ -155,7 +155,7 @@ public class CombatVitalsPlugin extends Plugin
 
 	/** The sidebar panel and its button; null while the plugin is off. Swing thread. */
 	private VitalsSidePanel sidePanel;
-	private NavigationButton navButton;
+	private SidebarButton navButton;
 
 	/** Which alert, if any, is repeating until the player is back. */
 	private final AlertRepeat alertRepeat = new AlertRepeat();
@@ -611,13 +611,9 @@ public class CombatVitalsPlugin extends Plugin
 			}
 			return 0;
 		});
-		navButton = NavigationButton.builder()
-			.tooltip(VitalsSidePanel.TITLE)
-			.icon(VitalsSidePanel.icon())
-			.priority(7)
-			.panel(sidePanel)
-			.build();
-		clientToolbar.addNavigation(navButton);
+		navButton = new SidebarButton(clientToolbar::addNavigation, clientToolbar::removeNavigation,
+			VitalsSidePanel.TITLE, VitalsSidePanel.icon(), sidePanel);
+		navButton.place(config.sidebarPosition());
 	}
 
 	/** Says each goal just reached, through the Goal reached notification and the sidebar mute. Client thread. */
@@ -749,7 +745,10 @@ public class CombatVitalsPlugin extends Plugin
 		mouseManager.unregisterMouseListener(backOnClick);
 		keyManager.unregisterKeyListener(backOnKey);
 		alertRepeat.stop();
-		clientToolbar.removeNavigation(navButton);
+		if (navButton != null)
+		{
+			navButton.remove();
+		}
 		navButton = null;
 		sidePanel = null;
 
@@ -838,6 +837,12 @@ public class CombatVitalsPlugin extends Plugin
 			return;
 		}
 		pillarController.configChanged(event.getKey());
+		if ("sidebarPosition".equals(event.getKey()) && navButton != null)
+		{
+			SidebarButton button = navButton;
+			int priority = config.sidebarPosition();
+			SwingUtilities.invokeLater(() -> button.place(priority));
+		}
 		if ("replayUpdateNotes".equals(event.getKey()) && config.replayUpdateNotes())
 		{
 			clientThread.invoke(this::replayUpdateNotes);

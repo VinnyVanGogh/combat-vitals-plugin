@@ -348,3 +348,5 @@ pillarAutoRanged String
 pillarAutoMagic String
 pillarAutoSkilling String
 pillarUserPresets String
+# 2026-12-10: Configurable sidebar position (RUNELITE-745).
+sidebarPosition int
