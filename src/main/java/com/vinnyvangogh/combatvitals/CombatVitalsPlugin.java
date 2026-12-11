@@ -403,14 +403,10 @@ public class CombatVitalsPlugin extends Plugin
 
 	/** The inventory as item id to quantity: now, and as it stood at the end of the last tick. */
 	private Map<Integer, Integer> inventoryNow = Collections.emptyMap();
-
-	/** Shooting star mining: stardust this session, and the star in the scene, if any. */
-	private final StarSession starSession = new StarSession();
-	private GameObject starObject;
+	private Map<Integer, Integer> inventoryLastTick = Collections.emptyMap();
 
 	/** Motherlode Mine: the sack, from the game's own varbits. */
 	private final MotherlodeSack motherlodeSack = new MotherlodeSack();
-	private Map<Integer, Integer> inventoryLastTick = Collections.emptyMap();
 
 	/**
 	 * The NPC the last menu click was on, and the skill its option trains,
@@ -1898,7 +1894,6 @@ public class CombatVitalsPlugin extends Plugin
 		}
 		inventoryNow = byId(ids, quantities);
 		agilityLaps.marksHeld(inventoryNow.getOrDefault(ItemID.GRACE, 0));
-		starSession.dustHeld(inventoryNow.getOrDefault(ItemID.STAR_DUST, 0));
 		pyramidPlunder.inventory(inventoryNow, itemManager::getItemPrice);
 
 		int caught = inventoryCatches.observe(ids, quantities);
@@ -1943,10 +1938,6 @@ public class CombatVitalsPlugin extends Plugin
 	public void onGameObjectSpawned(GameObjectSpawned event)
 	{
 		gemstoneCrabWatcher.caveSpawned(event.getGameObject());
-		if (StarSession.tierOfObject(event.getGameObject().getId()) > 0)
-		{
-			starObject = event.getGameObject();
-		}
 		WorkableObject workable = workable(event.getGameObject().getId());
 		if (workable != null)
 		{
@@ -1970,10 +1961,6 @@ public class CombatVitalsPlugin extends Plugin
 	public void onGameObjectDespawned(GameObjectDespawned event)
 	{
 		gemstoneCrabWatcher.caveDespawned(event.getGameObject());
-		if (event.getGameObject() == starObject)
-		{
-			starObject = null;
-		}
 		WorldPoint gone = event.getGameObject().getWorldLocation();
 		if (workableObjects.remove(gone) != null)
 		{
@@ -2935,7 +2922,6 @@ public class CombatVitalsPlugin extends Plugin
 		boolean animating = self.getAnimation() != -1
 			|| recentGain.gained(objectSkilling.skill(), client.getTickCount());
 		Instant now = Instant.now();
-		starSession.tick(starObject != null && animating && objectSkilling.skill() == Skill.MINING);
 		switch (objectSkilling.tick(client.getTickCount(), at.getX(), at.getY(), at.getPlane(), animating))
 		{
 			case ENGAGE:
@@ -3301,34 +3287,20 @@ public class CombatVitalsPlugin extends Plugin
 			config.skillingContainersAsInventory());
 	}
 
-	/** Star distance, in tiles, within which the player counts as at the star. */
-	private static final int STAR_NEAR = 20;
-
 	/**
-	 * The Mining badge's line when the player is at a shooting star or in the
-	 * Motherlode Mine, in place of the inventory line; null anywhere else.
+	 * The Mining badge's line in the Motherlode Mine, in place of the
+	 * inventory line; null anywhere else.
 	 */
 	private String miningModeLabel()
 	{
 		final Player self = client.getLocalPlayer();
-		if (self == null)
+		if (self == null || !MotherlodeSack.REGIONS.contains(self.getWorldLocation().getRegionID()))
 		{
 			return null;
 		}
-		final WorldPoint at = self.getWorldLocation();
-		if (MotherlodeSack.REGIONS.contains(at.getRegionID()))
-		{
-			return motherlodeSack.label(inventoryNow.getOrDefault(ItemID.PAYDIRT, 0),
-				client.getVarbitValue(VarbitID.MOTHERLODE_BIGGERSACK) == 1,
-				inventoryNow.getOrDefault(ItemID.MOTHERLODE_NUGGET, 0));
-		}
-		final GameObject star = starObject;
-		if (star != null && star.getWorldLocation().getPlane() == at.getPlane()
-			&& star.getWorldLocation().distanceTo2D(at) <= STAR_NEAR)
-		{
-			return starSession.label(StarSession.tierOfObject(star.getId()), client.getRealSkillLevel(Skill.MINING));
-		}
-		return null;
+		return motherlodeSack.label(inventoryNow.getOrDefault(ItemID.PAYDIRT, 0),
+			client.getVarbitValue(VarbitID.MOTHERLODE_BIGGERSACK) == 1,
+			inventoryNow.getOrDefault(ItemID.MOTHERLODE_NUGGET, 0));
 	}
 
 	/**
