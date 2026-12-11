@@ -1,8 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
+import lombok.AllArgsConstructor;
 
 /**
  * The sidebar's show/hide switches for each overlay, and for all of them.
@@ -14,6 +13,7 @@ import java.util.List;
  */
 final class OverlayToggles
 {
+	@AllArgsConstructor
 	static final class Toggle
 	{
 		final String key;
@@ -22,14 +22,6 @@ final class OverlayToggles
 		final boolean defaultOn;
 		/** Left out of "all on" and "all off": an extra drawn on top of an overlay, not an overlay. */
 		final boolean extra;
-
-		Toggle(String key, String label, boolean defaultOn, boolean extra)
-		{
-			this.key = key;
-			this.label = label;
-			this.defaultOn = defaultOn;
-			this.extra = extra;
-		}
 	}
 
 	static final List<Toggle> TOGGLES = Collections.unmodifiableList(Arrays.asList(

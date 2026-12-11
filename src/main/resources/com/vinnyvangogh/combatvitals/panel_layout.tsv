@@ -1,0 +1,60 @@
+# ALERT	type	label	suffix	toggle	extra
+ALERT	INVENTORY_FULL	Inventory full	InventoryFull	alertInventoryFull	
+ALERT	GATHERING_STOPPED	Stopped gathering	GatheringStopped	alertGatheringStopped	alertStopSeconds
+ALERT	SPOT_MOVED	Fishing spot moved	SpotMoved	alertSpotMoved	
+ALERT	THIEVING_STOPPED	Stopped thieving	ThievingStopped	alertThievingStopped	
+ALERT	STUNNED	Pickpocket stun	Stunned	alertStunned	
+ALERT	COIN_POUCH_CAP	Coin pouches at cap	CoinPouch	alertCoinPouch	alertCoinPouchCap
+ALERT	NECKLACE_BROKE	Dodgy necklace broke	NecklaceBroke	alertNecklaceBroke	
+ALERT	PRODUCTION_FINISHED	Make-X finished	MakeFinished	alertMakeFinished	
+ALERT	LOW_RUN_ENERGY	Low run energy	LowRunEnergy	alertLowRunEnergy	alertRunEnergyThreshold
+ALERT	METHOD_STOPPED	Stopped pumping	MethodStopped	alertMethodStopped	
+ALERT	RECLICK_SOON	Re-click soon	ReclickSoon	alertReclickSoon	
+ALERT	AUTO_STOP_SOON	Auto-stop soon	AutoStopSoon	alertAutoStopSoon	alertMethodWarnSeconds
+ALERT	BIRD_NEST	Bird nest	BirdNest	alertBirdNest	
+ALERT	CLUE_DROP	Clue drop	ClueDrop	alertClueDrop	
+ALERT	FORESTRY_EVENT	Forestry event	ForestryEvent	alertForestryEvent	
+ALERT	PET	Pet	Pet	alertPet	
+ALERT	LEVEL_UP	Level up	LevelUp	alertLevelUp	alertLevelUpSkills
+ALERT	RANDOM_EVENT	Random event	RandomEvent	alertRandomEvent	
+ALERT	COKE_LOW	Stove: coke runs low	CokeLow	alertCokeLow	
+ALERT	NO_STOKING	Stove: no one stoking	NoStoking	alertNoStoking	
+ALERT	WRONG_WORLD	Wrong world	WrongWorld	alertWrongWorld	pumpWorlds
+ALERT	SKILLING_EVENT	Mining and fishing events	SkillingEvent	alertSkillingEvent	
+# GROUP	tab	more(0/1)	title	keys(comma-separated)
+GROUP	COMBAT	0	What shows	showPanel,showOverhead,displayMode,percentageDecimals
+GROUP	COMBAT	0	Your own health	showOwnHealth
+GROUP	COMBAT	0	The game's own	hideGameHealthBar,hideGameOverheadChat
+GROUP	COMBAT	0	NPC aggression	aggressionTimer,aggressionAreaLines
+GROUP	COMBAT	0	Readout timing	overheadOnlyAfterDamage
+GROUP	COMBAT	0	Goals	goalAlert
+GROUP	TARGETS	0	Who gets a readout	showForNpcs,showForPlayers,overheadForPlayers,showPlayerHitpoints,showStatComparison
+GROUP	TARGETS	0	Big targets	bigTargetDisplay,otherTargetDisplay,bigTargetRule,bigTargetMaxHp
+GROUP	TARGETS	0	Splashing (AFK Magic)	splashMode,splashMaxChance,splashAlertBroke
+GROUP	TARGETS	0	Casts left	castsLeft,castsAlways,castsSpell,castsOnlyBelow,castsMerge,castsWarnAt,castsAlertLow
+GROUP	TARGETS	0	Splash card and AFK timer	splashLingerSeconds,splashLingerForever,splashAlertStopSoon,splashWarnSeconds,splashAlertStopped
+GROUP	TARGETS	0	Gemstone Crab	gemstoneCrab,gemstoneCrabWarnSeconds,gemstoneCrabArrow,gemstoneCrabAlertSpawn,gemstoneCrabAlertBurrow,gemstoneCrabAlertGo
+GROUP	TARGETS	0	Auto-detect splashing	autoSplash,autoSplashThreshold
+GROUP	TARGETS	0	Target card	showNpcStats
+GROUP	SKILLING	0	Badge	skillingEnabled,skillingHideInCombat
+GROUP	SKILLING	0	Skills	skillingFishing,skillingWoodcutting,skillingMining,skillingThieving,skillingRunecraft,skillingHunter
+GROUP	SKILLING	0	Rows	skillingShowHeader,skillingShowXp,skillingXpDisplay,skillingTimeToLevel,skillingCatches,skillingLockedFish,skillingGearWarning
+GROUP	SKILLING	0	Inventory	skillingInventoryBar,skillingInventoryCount,skillingContainers,skillingContainersAsInventory
+GROUP	SKILLING	0	Session	skillingSessionCount,skillingRates,skillingSessionReset,pauseAfterIdleSeconds
+GROUP	SKILLING	1	Boosts	skillingBoostTimer,skillingBoostSource,skillingSpecEnergy,skillingBoostNotify
+GROUP	SKILLING	0	Once you stop	skillingIdleMode,skillingIdleSeconds
+GROUP	SKILLING	1	Next spot arrow	nextSpotArrow,nextSpotArrowDistance
+GROUP	SKILLING	1	More skills	skillingHerblore,skillingCooking,skillingFletching,skillingCrafting,skillingSmithing,skillingFiremaking,skillingPrayer,skillingMagic,skillingAgility,skillingConstruction,skillingSailing
+GROUP	SKILLING	0	New activity	autoResetSession,sessionIdleResetMinutes
+GROUP	SKILLING	1	Forestry highlights	forestryHighlights,forestryHighlightColour,highlightRisingRoots,highlightStrugglingSapling,highlightFloweringBush,highlightLeprechaun,highlightPoachers,highlightPheasantControl,highlightBeeHive,highlightEnchantmentRitual,highlightFriendlyEnt,forestryCorrectColour,forestryLabels,forestryHighlightAll
+GROUP	SKILLING	1	Pyramid Plunder highlights	plunderHighlights,plunderDoors,plunderDoorColour,plunderSpeartraps,plunderSpeartrapColour,plunderContainerColour,plunderUrnsFromRoom,plunderChestFromRoom,plunderSarcophagusFromRoom
+GROUP	SKILLING	0	Timers & buffs	buffTimers
+GROUP	SKILLING	1	Buff timers shown	buffShowTeleports,buffShowAntipoison,buffShowAntifire,buffShowStamina,buffShowOverload,buffShowLiquidAdrenaline,buffShowMenaphiteRemedy,buffShowSilkDressing,buffShowBlessedCrystalScarab,buffShowPrayerEnhance,buffShowGoading,buffShowPrayerRegeneration,buffShowDivine,buffShowCannon,buffShowMagicImbue,buffShowCharge,buffShowImbuedHeart,buffShowVengeance,buffShowHealGroup,buffShowTeleblock,buffShowFreezes,buffShowGodWarsAltar,buffShowStaffOfTheDead,buffShowDfsSpecial,buffShowArceuus,buffShowPickpocketStun,buffShowFarmersAffinity,buffShowSpellbookSwap,buffShowMoonlightPotion,buffShowSurgePotion
+GROUP	LOOK	0	Readout	overheadStyle,overheadPosition,overheadOffset,barBackground
+GROUP	LOOK	0	Health colours	colourGradient,healthFullColour,healthMidColour,healthLowColour
+GROUP	LOOK	0	Badge	skillingBadgeLayout,skillingPosition,skillingOffset,skillingScale,skillingIdleColour
+GROUP	LOOK	1	Skill colours	skillingFishingColour,skillingWoodcuttingColour,skillingMiningColour,skillingThievingColour,skillingRunecraftColour,skillingHunterColour
+GROUP	LOOK	0	Side pillars	pillarMode,pillarCombatSide,pillarXpSide,pillarLabels,pillarStyle,pillarContainers,pillarContainerColour
+GROUP	LOOK	0	Split pillars and sources	pillarLeftSplit,pillarLeftSource,pillarLeftSource2,pillarRightSplit,pillarRightSource,pillarRightSource2,pillarRune,pillarRuneFull,pillarAmmoFull,pillarAmmoLow
+GROUP	LOOK	1	Pillar colours	pillarColourLow,pillarColourHitpoints,pillarColourPrayer,pillarColourRun,pillarColourSpec,pillarColourAmmo,pillarColourRunes,pillarColourCasts,pillarColourCharges,pillarColourCannonballs,pillarColourFood,pillarColourDoses,pillarColourStamina,pillarColourBoost
+GROUP	LOOK	0	Pillar presets	pillarPreset,pillarSaveAs,pillarLoad,pillarRename,pillarDelete,pillarAutoSwitch,pillarAutoMelee,pillarAutoRanged,pillarAutoMagic,pillarAutoSkilling

@@ -1,10 +1,6 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import net.runelite.api.Skill;
 
 /**

@@ -1,6 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.util.Locale;
+import lombok.AllArgsConstructor;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ObjectID;
 
@@ -24,6 +25,7 @@ import net.runelite.api.gameval.ObjectID;
  * animation beside the pump, as for every object, so a renamed or second
  * pumping animation does not lose the badge.
  */
+@AllArgsConstructor
 enum TrainingMethod
 {
 	BLAST_FURNACE_PUMP("Blast Furnace", "pumping", Skill.STRENGTH, ObjectID.BLAST_FURNACE_PUMP, "Operate", 100);
@@ -37,16 +39,6 @@ enum TrainingMethod
 	private final String option;
 	/** How long one click runs before the game stops it, in minutes; 0 when it never does. */
 	private final int autoStopMinutes;
-
-	TrainingMethod(String place, String verb, Skill skill, int objectId, String option, int autoStopMinutes)
-	{
-		this.place = place;
-		this.verb = verb;
-		this.skill = skill;
-		this.objectId = objectId;
-		this.option = option;
-		this.autoStopMinutes = autoStopMinutes;
-	}
 
 	/** The method an option on an object starts, or null. Impostors are resolved by the caller. */
 	static TrainingMethod forObject(int objectId, String option)

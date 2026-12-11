@@ -1,13 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
-import lombok.AllArgsConstructor;
-import lombok.Value;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 import net.runelite.api.Skill;
 
 /**

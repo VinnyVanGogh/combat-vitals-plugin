@@ -1,31 +1,15 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import net.runelite.api.Actor;
-import net.runelite.api.Client;
-import net.runelite.api.Constants;
-import net.runelite.api.EnumComposition;
-import net.runelite.api.EnumID;
-import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
-import net.runelite.api.MenuAction;
-import net.runelite.api.NPC;
-import net.runelite.api.Prayer;
-import net.runelite.api.Skill;
+import java.util.*;
+import javax.inject.*;
+import lombok.RequiredArgsConstructor;
+import net.runelite.api.*;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
-import net.runelite.client.game.ItemEquipmentStats;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.ItemStats;
+import net.runelite.client.game.*;
 import net.runelite.client.util.Text;
 
 /**
@@ -40,6 +24,7 @@ import net.runelite.client.util.Text;
  * reading, never consuming, the {@code MenuOptionClicked} event.
  */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class SplashWatcher
 {
 	/** How long a hand-cast spell counts as casting at that NPC. */
@@ -58,6 +43,8 @@ class SplashWatcher
 	/** The item shown for each rune in a spell's cost, by {@link SpellCasts.Rune} ordinal. */
 	private static final int[] RUNE_ITEMS = {ItemID.AIRRUNE, ItemID.WATERRUNE, ItemID.EARTHRUNE, ItemID.FIRERUNE,
 		ItemID.MINDRUNE, ItemID.CHAOSRUNE, ItemID.DEATHRUNE, ItemID.BLOODRUNE, ItemID.SOULRUNE, ItemID.WRATHRUNE};
+	private static final int[] COMBO_ITEMS = {ItemID.DUSTRUNE, ItemID.MISTRUNE, ItemID.MUDRUNE,
+		ItemID.SMOKERUNE, ItemID.STEAMRUNE, ItemID.LAVARUNE};
 
 	private final Client client;
 	private final ItemManager itemManager;
@@ -87,26 +74,18 @@ class SplashWatcher
 	private String stopSoonAlert;
 	private String stoppedAlert;
 
-	@Inject
-	SplashWatcher(Client client, ItemManager itemManager, CombatVitalsConfig config)
-	{
-		this.client = client;
-		this.itemManager = itemManager;
-		this.config = config;
-	}
-
 	/**
 	 * Runs the first-cast work once at start-up (class loading, the spell tables, the regexes, String.format)
 	 * so the first attack does it off the hot path instead of on the client thread. Touches no client state.
 	 */
 	void warm()
 	{
-		final SplashTracker.Input in = new SplashTracker.Input(1, 1, 1, 1, "warm", 0, 1, 1.0);
+		SplashTracker.Input in = new SplashTracker.Input(1, 1, 1, 1, "warm", 0, 1, 1.0);
 		new SplashTracker(Collections.emptyMap()).step(in, 0);
-		final int[] cost = SpellCasts.cost("Fire Strike");
+		int[] cost = SpellCasts.cost("Fire Strike");
 		if (cost != null)
 		{
-			final SpellCasts.Supply supply = new SpellCasts.Supply();
+			SpellCasts.Supply supply = new SpellCasts.Supply();
 			supply.item("staff of fire");
 			SplashReadout.castsText(SpellCasts.casts(cost, supply));
 		}
@@ -121,10 +100,10 @@ class SplashWatcher
 	 */
 	SplashReadout readout()
 	{
-		final SplashReadout r = readout;
+		SplashReadout r = readout;
 		if (on() && r != null)
 		{
-			final boolean gone = r.isStopped() && !SplashTimer.lingers(System.currentTimeMillis() - r.stoppedAt,
+			boolean gone = r.isStopped() && !SplashTimer.lingers(System.currentTimeMillis() - r.stoppedAt,
 				config.splashLingerSeconds(), config.splashLingerForever());
 			return gone ? castsCard() : r;
 		}
@@ -134,7 +113,7 @@ class SplashWatcher
 	/** The casts-only card, or null when Casts left is off or {@link CastsVisibility} hides it. */
 	private SplashReadout castsCard()
 	{
-		final CastsReadout c = config.castsLeft() ? castsReadout : null;
+		CastsReadout c = config.castsLeft() ? castsReadout : null;
 		return c == null ? null : SplashReadout.castsOnly(c, System.currentTimeMillis());
 	}
 
@@ -169,7 +148,7 @@ class SplashWatcher
 	/** The low-casts alert text due this tick, once, or null. */
 	String takeLowCastsAlert()
 	{
-		final String text = lowAlert;
+		String text = lowAlert;
 		lowAlert = null;
 		return text;
 	}
@@ -180,9 +159,9 @@ class SplashWatcher
 		{
 			return;
 		}
-		if (isNpcOption(event.getMenuAction()))
+		if (CombatVitalsPlugin.isNpcOption(event.getMenuAction()))
 		{
-			final NPC clicked = event.getMenuEntry().getNpc();
+			NPC clicked = event.getMenuEntry().getNpc();
 			if (clicked != null)
 			{
 				attackNpcIndex = attackClick(event.getMenuOption(), clicked.getIndex(), attackNpcIndex);
@@ -193,31 +172,16 @@ class SplashWatcher
 		{
 			return;
 		}
-		final NPC npc = event.getMenuEntry().getNpc();
+		NPC npc = event.getMenuEntry().getNpc();
 		if (npc == null)
 		{
 			return;
 		}
-		final Widget spell = client.getSelectedWidget();
+		Widget spell = client.getSelectedWidget();
 		manualNpcIndex = npc.getIndex();
 		manualSpell = spell == null ? 0 : spell.getId();
 		manualSpellName = spell == null || spell.getName() == null ? null : Text.removeTags(spell.getName());
 		manualTicks = MANUAL_TICKS;
-	}
-
-	private static boolean isNpcOption(MenuAction action)
-	{
-		switch (action)
-		{
-			case NPC_FIRST_OPTION:
-			case NPC_SECOND_OPTION:
-			case NPC_THIRD_OPTION:
-			case NPC_FOURTH_OPTION:
-			case NPC_FIFTH_OPTION:
-				return true;
-			default:
-				return false;
-		}
 	}
 
 	/**
@@ -249,7 +213,7 @@ class SplashWatcher
 		{
 			manualTicks--;
 		}
-		final boolean casting = CastsVisibility.casting(
+		boolean casting = CastsVisibility.casting(
 			client.getVarbitValue(VarbitID.AUTOCAST_SET) == 1,
 			client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY), manualTicks);
 		spellName = casting ? castingSpell() : null;
@@ -259,14 +223,14 @@ class SplashWatcher
 		}
 
 		String changed = null;
-		final boolean splashing = config.splashMode();
+		boolean splashing = config.splashMode();
 		if (!splashing)
 		{
 			readout = null;
 		}
-		final SplashTracker.Input in = splashing ? read() : null;
-		final long now = System.currentTimeMillis();
-		final SplashReadout shown = readout;
+		SplashTracker.Input in = splashing ? read() : null;
+		long now = System.currentTimeMillis();
+		SplashReadout shown = readout;
 		if (in != null || shown != null && !shown.isStopped())
 		{
 			afk(idleMillis());
@@ -283,7 +247,7 @@ class SplashWatcher
 		else
 		{
 			timer.cast(now);
-			final SplashTracker.Result splash = tracker.step(in, config.splashMaxChance());
+			SplashTracker.Result splash = tracker.step(in, config.splashMaxChance());
 			readout = buildSplash(splash, now);
 			changed = splash.changed;
 		}
@@ -298,8 +262,8 @@ class SplashWatcher
 		{
 			return;
 		}
-		final int[] gear = worn();
-		final int hash = Arrays.hashCode(gear);
+		int[] gear = worn();
+		int hash = Arrays.hashCode(gear);
 		if (hash != autoGearHash)
 		{
 			autoGearHash = hash;
@@ -311,7 +275,7 @@ class SplashWatcher
 	/** The Splashing mode auto-detect wants set now (once), or null. */
 	Boolean takeAutoSwitch()
 	{
-		final Boolean sw = autoSwitch;
+		Boolean sw = autoSwitch;
 		autoSwitch = null;
 		return sw;
 	}
@@ -325,7 +289,7 @@ class SplashWatcher
 	/** The spell being cast: a hand-cast one when no autocast is on, else the autocast spell. */
 	private String castingSpell()
 	{
-		final boolean auto = client.getVarbitValue(VarbitID.AUTOCAST_SET) == 1
+		boolean auto = client.getVarbitValue(VarbitID.AUTOCAST_SET) == 1
 			&& CastsVisibility.casting(true, client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY), 0);
 		if (manualTicks > 0 && !auto)
 		{
@@ -338,10 +302,10 @@ class SplashWatcher
 	private SplashReadout buildSplash(SplashTracker.Result splash, long now)
 	{
 		// Always counted, so the low-casts alert is paced; shown on the card only while castsMerge is on.
-		final CastsReadout counted = config.castsLeft() ? castsFor(spellName, true) : null;
-		final CastsReadout merged = config.castsMerge() ? counted : null;
-		final long idle = idleMillis();
-		final long logout = SplashTimer.STOP_MS;
+		CastsReadout counted = config.castsLeft() ? castsFor(spellName, true) : null;
+		CastsReadout merged = config.castsMerge() ? counted : null;
+		long idle = idleMillis();
+		long logout = SplashTimer.STOP_MS;
 		if (merged == null)
 		{
 			return new SplashReadout(splash, spellName, null, -2, false, new int[0], new int[0], idle, logout,
@@ -362,9 +326,9 @@ class SplashWatcher
 		{
 			return null;
 		}
-		final String spell = CastsVisibility.spell(casting, spellName, config.castsAlways(), config.castsSpell(),
+		String spell = CastsVisibility.spell(casting, spellName, config.castsAlways(), config.castsSpell(),
 			lastSpell);
-		final CastsReadout r = castsFor(spell, casting);
+		CastsReadout r = castsFor(spell, casting);
 		if (r == null)
 		{
 			return null;
@@ -376,14 +340,14 @@ class SplashWatcher
 	/** Casts left for a spell; null when it is not in the table. Paces the low alert when {@code casting}. */
 	private CastsReadout castsFor(String spell, boolean casting)
 	{
-		final int[] cost = SpellCasts.cost(spell);
+		int[] cost = SpellCasts.cost(spell);
 		if (cost == null)
 		{
 			return null;
 		}
-		final SpellCasts.Result r = SpellCasts.casts(cost, supply());
-		final int warnAt = config.castsWarnAt();
-		final boolean low = warnAt > 0 && r.casts != SpellCasts.INFINITE && r.casts <= warnAt;
+		SpellCasts.Result r = SpellCasts.casts(cost, supply());
+		int warnAt = config.castsWarnAt();
+		boolean low = warnAt > 0 && r.casts != SpellCasts.INFINITE && r.casts <= warnAt;
 		if (casting && spell.equals(spellName))
 		{
 			pace(low, r.casts);
@@ -412,7 +376,7 @@ class SplashWatcher
 
 	private void afk(long idleMillis)
 	{
-		final int due = timer.afk(idleMillis, config.splashWarnSeconds() * 1000L);
+		int due = timer.afk(idleMillis, config.splashWarnSeconds() * 1000L);
 		if (due == SplashTimer.STOPS_SOON)
 		{
 			stopSoonAlert = "Splashing stops by itself in "
@@ -428,7 +392,7 @@ class SplashWatcher
 	/** The stops-soon alert text due this tick, once, or null. */
 	String takeStopSoonAlert()
 	{
-		final String text = stopSoonAlert;
+		String text = stopSoonAlert;
 		stopSoonAlert = null;
 		return text;
 	}
@@ -436,7 +400,7 @@ class SplashWatcher
 	/** The stopped alert text due this tick, once, or null. */
 	String takeStoppedAlert()
 	{
-		final String text = stoppedAlert;
+		String text = stoppedAlert;
 		stoppedAlert = null;
 		return text;
 	}
@@ -463,26 +427,26 @@ class SplashWatcher
 		{
 			return null;
 		}
-		final Actor target = client.getLocalPlayer().getInteracting();
+		Actor target = client.getLocalPlayer().getInteracting();
 		if (!(target instanceof NPC))
 		{
 			return null;
 		}
-		final NPC npc = (NPC) target;
+		NPC npc = (NPC) target;
 		// The autocast flag can stay set while a melee weapon is wielded: only a staff makes it a cast.
 		// Talking to or pickpocketing an NPC also sets the interacting target: only an attacked one counts.
-		final boolean auto = CastsVisibility.casting(client.getVarbitValue(VarbitID.AUTOCAST_SET) == 1,
+		boolean auto = CastsVisibility.casting(client.getVarbitValue(VarbitID.AUTOCAST_SET) == 1,
 			client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY), 0)
 			&& attackNpcIndex == npc.getIndex();
-		final boolean manual = manualTicks > 0 && manualNpcIndex == npc.getIndex();
+		boolean manual = manualTicks > 0 && manualNpcIndex == npc.getIndex();
 		if (!auto && !manual)
 		{
 			return null;
 		}
-		final int autoSpell = client.getVarbitValue(VarbitID.AUTOCAST_SPELL);
-		final int spell = manual && !auto ? 100_000 + manualSpell : autoSpell;
-		final String name = npc.getName() == null ? "this NPC" : Text.removeTags(npc.getName());
-		final int[] gear = worn();
+		int autoSpell = client.getVarbitValue(VarbitID.AUTOCAST_SPELL);
+		int spell = manual && !auto ? 100_000 + manualSpell : autoSpell;
+		String name = npc.getName() == null ? "this NPC" : Text.removeTags(npc.getName());
+		int[] gear = worn();
 		return new SplashTracker.Input(spell, Arrays.hashCode(gear), npc.getIndex(), npc.getId(), name,
 			magicBonus(gear), client.getBoostedSkillLevel(Skill.MAGIC), prayerBonus());
 	}
@@ -490,13 +454,13 @@ class SplashWatcher
 	/** The item ids worn, in slot order, -1 for an empty slot. */
 	private int[] worn()
 	{
-		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
 		if (worn == null)
 		{
 			return new int[0];
 		}
-		final Item[] items = worn.getItems();
-		final int[] ids = new int[items.length];
+		Item[] items = worn.getItems();
+		int[] ids = new int[items.length];
 		for (int i = 0; i < items.length; i++)
 		{
 			ids[i] = items[i].getId();
@@ -514,8 +478,8 @@ class SplashWatcher
 			{
 				continue;
 			}
-			final ItemStats stats = itemManager.getItemStats(id);
-			final ItemEquipmentStats equipment = stats == null ? null : stats.getEquipment();
+			ItemStats stats = itemManager.getItemStats(id);
+			ItemEquipmentStats equipment = stats == null ? null : stats.getEquipment();
 			if (equipment != null)
 			{
 				total += equipment.getAmagic();
@@ -536,12 +500,28 @@ class SplashWatcher
 		return 1.0;
 	}
 
+	/**
+	 * For the side pillar's Casts source: casts left of the spell being autocast, else the last spell
+	 * cast; null when neither is known. Never paces the low-casts alert.
+	 */
+	CastsReadout castsForPillar()
+	{
+		String spell = castingSpell() != null ? castingSpell() : lastSpell;
+		return spell == null ? null : castsFor(spell, false);
+	}
+
+	/** The runes carried now, for the side pillar's Runes source. */
+	SpellCasts.Supply supplyNow()
+	{
+		return supply();
+	}
+
 	/** Runes in the inventory and rune pouch, and the staff and tome worn. */
 	private SpellCasts.Supply supply()
 	{
-		final SpellCasts.Supply supply = new SpellCasts.Supply();
+		SpellCasts.Supply supply = new SpellCasts.Supply();
 		boolean pouch = false;
-		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 		if (inventory != null)
 		{
 			for (Item item : inventory.getItems())
@@ -560,7 +540,7 @@ class SplashWatcher
 		{
 			addPouch(supply);
 		}
-		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
 		if (worn != null)
 		{
 			for (Item item : worn.getItems())
@@ -576,15 +556,15 @@ class SplashWatcher
 
 	private void addPouch(SpellCasts.Supply supply)
 	{
-		final EnumComposition runes = client.getEnum(EnumID.RUNEPOUCH_RUNE);
+		EnumComposition runes = client.getEnum(EnumID.RUNEPOUCH_RUNE);
 		if (runes == null)
 		{
 			return;
 		}
 		for (int slot = 0; slot < POUCH_TYPES.length; slot++)
 		{
-			final int type = client.getVarbitValue(POUCH_TYPES[slot]);
-			final int quantity = client.getVarbitValue(POUCH_QUANTITIES[slot]);
+			int type = client.getVarbitValue(POUCH_TYPES[slot]);
+			int quantity = client.getVarbitValue(POUCH_QUANTITIES[slot]);
 			if (type > 0 && quantity > 0)
 			{
 				addRune(supply, runes.getIntValue(type), quantity);
@@ -595,60 +575,28 @@ class SplashWatcher
 	/** Adds a rune item to the supply; false when the item is not one the spells use. */
 	private static boolean addRune(SpellCasts.Supply supply, int itemId, long count)
 	{
-		switch (itemId)
+		if (itemId == ItemID.SUNFIRERUNE)
 		{
-			case ItemID.AIRRUNE:
-				supply.rune(SpellCasts.Rune.AIR, count);
-				return true;
-			case ItemID.WATERRUNE:
-				supply.rune(SpellCasts.Rune.WATER, count);
-				return true;
-			case ItemID.EARTHRUNE:
-				supply.rune(SpellCasts.Rune.EARTH, count);
-				return true;
-			case ItemID.FIRERUNE:
-			case ItemID.SUNFIRERUNE:
-				supply.rune(SpellCasts.Rune.FIRE, count);
-				return true;
-			case ItemID.MINDRUNE:
-				supply.rune(SpellCasts.Rune.MIND, count);
-				return true;
-			case ItemID.CHAOSRUNE:
-				supply.rune(SpellCasts.Rune.CHAOS, count);
-				return true;
-			case ItemID.DEATHRUNE:
-				supply.rune(SpellCasts.Rune.DEATH, count);
-				return true;
-			case ItemID.BLOODRUNE:
-				supply.rune(SpellCasts.Rune.BLOOD, count);
-				return true;
-			case ItemID.SOULRUNE:
-				supply.rune(SpellCasts.Rune.SOUL, count);
-				return true;
-			case ItemID.WRATHRUNE:
-				supply.rune(SpellCasts.Rune.WRATH, count);
-				return true;
-			case ItemID.DUSTRUNE:
-				supply.combo(SpellCasts.Combo.DUST, count);
-				return true;
-			case ItemID.MISTRUNE:
-				supply.combo(SpellCasts.Combo.MIST, count);
-				return true;
-			case ItemID.MUDRUNE:
-				supply.combo(SpellCasts.Combo.MUD, count);
-				return true;
-			case ItemID.SMOKERUNE:
-				supply.combo(SpellCasts.Combo.SMOKE, count);
-				return true;
-			case ItemID.STEAMRUNE:
-				supply.combo(SpellCasts.Combo.STEAM, count);
-				return true;
-			case ItemID.LAVARUNE:
-				supply.combo(SpellCasts.Combo.LAVA, count);
-				return true;
-			default:
-				return false;
+			supply.rune(SpellCasts.Rune.FIRE, count);
+			return true;
 		}
+		for (int i = 0; i < RUNE_ITEMS.length; i++)
+		{
+			if (RUNE_ITEMS[i] == itemId)
+			{
+				supply.rune(SpellCasts.Rune.values()[i], count);
+				return true;
+			}
+		}
+		for (int i = 0; i < COMBO_ITEMS.length; i++)
+		{
+			if (COMBO_ITEMS[i] == itemId)
+			{
+				supply.combo(SpellCasts.Combo.values()[i], count);
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private String name(int itemId)

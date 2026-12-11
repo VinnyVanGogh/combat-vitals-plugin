@@ -32,6 +32,13 @@ public class UpdateNotesTest
 	}
 
 	@Test
+	public void aDevBuildShowsTheNotesOncePerClientStart()
+	{
+		assertEquals(UpdateNotes.all(), UpdateNotes.forDevBuild(false));
+		assertTrue(UpdateNotes.forDevBuild(true).isEmpty());
+	}
+
+	@Test
 	public void hubUpgradeFrom100ShowsTheTitleThenTheNotes()
 	{
 		// 1.0.0 never stored a version, and an update lands while the client

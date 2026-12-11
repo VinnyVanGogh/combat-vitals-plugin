@@ -37,7 +37,8 @@ public class WalkthroughTest
 
 	private boolean tourOpen()
 	{
-		return SwingDriver.onEdt(() -> ui.find(WalkthroughCard.class, c -> true, "tour").isOpen());
+		// The driver sees visible components only; a closed tour is hidden, so it is simply absent.
+		return SwingDriver.onEdt(() -> ui.all(WalkthroughCard.class).stream().anyMatch(WalkthroughCard::isOpen));
 	}
 
 	private void click(String name)
@@ -105,6 +106,8 @@ public class WalkthroughTest
 		store.types.put(Walkthrough.SEEN_KEY, Integer.class);
 		build();
 		assertFalse(tourOpen());
+		// The driver sees the shown page only: open Overlays, then use its link.
+		SwingDriver.onEdt(() -> panel.display(VitalsSidePanel.Main.OVERLAYS));
 		click("guide-link-OVERLAYS");
 		assertTrue(tourOpen());
 		ui.assertShows("Step " + (Walkthrough.stepFor(VitalsSidePanel.Main.OVERLAYS) + 1));

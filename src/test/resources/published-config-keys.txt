@@ -21,8 +21,6 @@ bigTargetMaxHp int
 bigTargetRule BigTargetRule
 colourGradient boolean
 displayMode DisplayMode
-fishingSpotPath FishingSpotPath
-fishingSpotShortestPath boolean
 healthFullColour Color
 healthLowColour Color
 healthMidColour Color
@@ -255,10 +253,104 @@ highlightBeeHive boolean
 highlightEnchantmentRitual boolean
 highlightFriendlyEnt boolean
 pauseAfterIdleSeconds int
+# 2026-11-20: Next spot hint arrow replaces the Shortest Path settings fishingSpotPath and fishingSpotShortestPath
+# (RUNELITE-537, Board-approved removal; both defaulted to off / optional).
+nextSpotArrow boolean
+nextSpotArrowDistance int
 # 2026-11-19: Auto-detect splashing (RUNELITE-469).
 autoSplash boolean
 autoSplashThreshold int
-# 2026-11-20: Target card, first-run tour, follow RuneLite volume (RUNELITE-524).
+# 2026-11-20: Paused Live cards, all-time stats, idle session reset (RUNELITE-486).
+sessionIdleResetMinutes int
+liveCardClear boolean
+# 2026-11-20: Forestry correct-target highlights (RUNELITE-519).
+forestryCorrectColour Color
+forestryLabels boolean
+forestryHighlightAll boolean
+# 2026-11-20: one-time clear of stale default-on Follow game volume (RUNELITE-481).
+followGameVolumeReset boolean
+# 2026-11-29: Pyramid Plunder highlights (RUNELITE-464).
+plunderHighlights boolean
+plunderDoors boolean
+plunderDoorColour Color
+plunderSpeartraps boolean
+plunderSpeartrapColour Color
+plunderContainerColour Color
+plunderUrnsFromRoom int
+plunderChestFromRoom int
+plunderSarcophagusFromRoom int
+# 2026-11-29: Timers & Buffs panel (RUNELITE-464).
+buffTimers boolean
+# 2026-11-29: per-timer switches for the buff timers (RUNELITE-464).
+buffShowTeleports boolean
+buffShowAntipoison boolean
+buffShowAntifire boolean
+buffShowStamina boolean
+buffShowOverload boolean
+buffShowLiquidAdrenaline boolean
+buffShowMenaphiteRemedy boolean
+buffShowSilkDressing boolean
+buffShowBlessedCrystalScarab boolean
+buffShowPrayerEnhance boolean
+buffShowGoading boolean
+buffShowPrayerRegeneration boolean
+buffShowDivine boolean
+buffShowCannon boolean
+buffShowMagicImbue boolean
+buffShowCharge boolean
+buffShowImbuedHeart boolean
+buffShowVengeance boolean
+buffShowHealGroup boolean
+buffShowTeleblock boolean
+buffShowFreezes boolean
+buffShowGodWarsAltar boolean
+buffShowStaffOfTheDead boolean
+buffShowDfsSpecial boolean
+buffShowArceuus boolean
+buffShowPickpocketStun boolean
+buffShowFarmersAffinity boolean
+buffShowSpellbookSwap boolean
+buffShowMoonlightPotion boolean
+buffShowSurgePotion boolean
+# 2026-11-20: Pillar sources, split pillars and presets (RUNELITE-442).
+pillarLeftSplit PillarSplit
+pillarLeftSource PillarSource
+pillarLeftSource2 PillarSource
+pillarRightSplit PillarSplit
+pillarRightSource PillarSource
+pillarRightSource2 PillarSource
+pillarRune PillarRune
+pillarRuneFull int
+pillarAmmoFull int
+pillarAmmoLow int
+pillarColourLow Color
+pillarColourHitpoints Color
+pillarColourPrayer Color
+pillarColourRun Color
+pillarColourSpec Color
+pillarColourAmmo Color
+pillarColourRunes Color
+pillarColourCasts Color
+pillarColourCharges Color
+pillarColourCannonballs Color
+pillarColourFood Color
+pillarColourDoses Color
+pillarColourStamina Color
+pillarColourBoost Color
+pillarPreset PillarPresetChoice
+pillarSaveAs String
+pillarLoad String
+pillarRename String
+pillarDelete String
+pillarAutoSwitch boolean
+pillarAutoMelee String
+pillarAutoRanged String
+pillarAutoMagic String
+pillarAutoSkilling String
+pillarUserPresets String
+# 2026-12-10: Configurable sidebar position (RUNELITE-745).
+sidebarPosition int
+# 2026-11-20 (merged 2026-12-10): Target card, first-run tour, follow RuneLite volume (RUNELITE-524).
 showNpcStats boolean
 alertFollowNotificationVolume boolean
 sidebarTourSeen int

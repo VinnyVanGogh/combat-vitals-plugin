@@ -1,9 +1,6 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Collection;
-import java.util.IdentityHashMap;
-import java.util.Iterator;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Takes the game's own overhead chat line off an actor while the overlay

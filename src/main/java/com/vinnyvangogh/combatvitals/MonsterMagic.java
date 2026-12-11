@@ -1,12 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import com.google.common.base.Charsets;
-import java.util.HashMap;
-import java.util.Map;
+import java.io.*;
+import java.util.*;
+import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -15,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
  * {@code tools/splash/fetch_monsters.py}. Nothing is fetched at runtime.
  */
 @Slf4j
+@AllArgsConstructor
 final class MonsterMagic
 {
 	private static final String RESOURCE = "monster_magic.tsv";
@@ -22,13 +20,6 @@ final class MonsterMagic
 	final int level;
 	final int defence;
 	final String name;
-
-	MonsterMagic(int level, int defence, String name)
-	{
-		this.level = level;
-		this.defence = defence;
-		this.name = name;
-	}
 
 	/** An NPC id to its Magic stats; empty (not null) if the table cannot be read. */
 	static Map<Integer, MonsterMagic> load()

@@ -1,9 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
+import lombok.AllArgsConstructor;
 
 /**
  * Splashing mode's state: what to show for the NPC the player is casting at,
@@ -28,6 +26,7 @@ final class SplashTracker
 	}
 
 	/** What the client saw this tick while the player was casting at an NPC. */
+	@AllArgsConstructor
 	static final class Input
 	{
 		final int spellKey;
@@ -38,36 +37,16 @@ final class SplashTracker
 		final int magicBonus;
 		final int magicLevel;
 		final double prayerBonus;
-
-		Input(int spellKey, int gearKey, int npcIndex, int npcId, String npcName, int magicBonus, int magicLevel,
-			double prayerBonus)
-		{
-			this.spellKey = spellKey;
-			this.gearKey = gearKey;
-			this.npcIndex = npcIndex;
-			this.npcId = npcId;
-			this.npcName = npcName;
-			this.magicBonus = magicBonus;
-			this.magicLevel = magicLevel;
-			this.prayerBonus = prayerBonus;
-		}
 	}
 
 	/** What the overlay draws, and the alert text if the setup changed this tick (else null). */
+	@AllArgsConstructor
 	static final class Result
 	{
 		final Status status;
 		final String bonusLine;
 		final String chanceLine;
 		final String changed;
-
-		Result(Status status, String bonusLine, String chanceLine, String changed)
-		{
-			this.status = status;
-			this.bonusLine = bonusLine;
-			this.chanceLine = chanceLine;
-			this.changed = changed;
-		}
 	}
 
 	private final Map<Integer, MonsterMagic> monsters;
@@ -97,29 +76,29 @@ final class SplashTracker
 	Result step(Input in, int maxChancePercent)
 	{
 		idleTicks = 0;
-		final String changed = last == null ? null : changes(last, in);
+		String changed = last == null ? null : changes(last, in);
 		last = in;
 
 		if (SplashMath.splashes(in.magicBonus))
 		{
 			return new Result(Status.SAFE, bonus(in.magicBonus), "Splashing: 0% to hit anything", changed);
 		}
-		final MonsterMagic monster = monsters.get(in.npcId);
+		MonsterMagic monster = monsters.get(in.npcId);
 		if (monster == null)
 		{
 			return new Result(Status.UNKNOWN, bonus(in.magicBonus) + " (need " + SplashMath.SPLASH_BONUS
 				+ " or lower)", null, changed);
 		}
-		final double chance = SplashMath.hitChance(in.magicLevel, in.prayerBonus, in.magicBonus, monster.level,
+		double chance = SplashMath.hitChance(in.magicLevel, in.prayerBonus, in.magicBonus, monster.level,
 			monster.defence);
-		final Status status = chance * 100 > maxChancePercent ? Status.WARN : Status.LOW;
+		Status status = chance * 100 > maxChancePercent ? Status.WARN : Status.LOW;
 		return new Result(status, bonus(in.magicBonus) + " (need " + SplashMath.SPLASH_BONUS + " or lower)",
 			"Hit chance on " + in.npcName + ": " + percent(chance), changed);
 	}
 
 	private static String changes(Input before, Input now)
 	{
-		final List<String> what = new ArrayList<>();
+		List<String> what = new ArrayList<>();
 		if (before.gearKey != now.gearKey)
 		{
 			what.add("gear changed");
@@ -142,11 +121,7 @@ final class SplashTracker
 
 	static String percent(double chance)
 	{
-		final double pct = chance * 100;
-		if (pct > 0 && pct < 0.1)
-		{
-			return "<0.1%";
-		}
-		return String.format(Locale.ROOT, "%.1f%%", pct);
+		double pct = chance * 100;
+		return pct > 0 && pct < 0.1 ? "<0.1%" : String.format(Locale.ROOT, "%.1f%%", pct);
 	}
 }

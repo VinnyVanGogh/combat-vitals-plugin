@@ -1,14 +1,9 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Polygon;
+import static com.vinnyvangogh.combatvitals.PanelStyle.*;
+import java.awt.*;
 import java.util.function.Consumer;
-import javax.swing.AbstractButton;
-import javax.swing.Icon;
-import javax.swing.JButton;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
 /**
@@ -25,7 +20,7 @@ class FoldCard extends Card
 
 	FoldCard(String title, Icon icon, Color accent, boolean open)
 	{
-		super(PanelStyle.CARD, accent, PanelStyle.M, PanelStyle.M);
+		super(CARD, accent, M, M);
 		header = new Header(title, icon);
 		header.addActionListener(e ->
 		{
@@ -36,7 +31,7 @@ class FoldCard extends Card
 			}
 		});
 		add(header);
-		body.setBorder(new EmptyBorder(PanelStyle.S, 0, 0, 0));
+		body.setBorder(new EmptyBorder(S, 0, 0, 0));
 		add(body);
 		body.setVisible(open);
 		header.showOpen(open);
@@ -73,15 +68,15 @@ class FoldCard extends Card
 		Header(String text, Icon icon)
 		{
 			super(text, icon);
-			setFont(PanelStyle.title());
-			setForeground(PanelStyle.TEXT);
+			setFont(title());
+			setForeground(TEXT);
 			setFocusable(false);
 			setContentAreaFilled(false);
 			setBorderPainted(false);
 			setOpaque(false);
 			setHorizontalAlignment(AbstractButton.LEFT);
-			setIconTextGap(PanelStyle.S);
-			setBorder(new EmptyBorder(0, 0, 0, CHEVRON + PanelStyle.S));
+			setIconTextGap(S);
+			setBorder(new EmptyBorder(0, 0, 0, CHEVRON + S));
 			setToolTipText("Fold or open " + text + ".");
 		}
 
@@ -100,19 +95,19 @@ class FoldCard extends Card
 		@Override
 		public Dimension getMaximumSize()
 		{
-			return PanelStyle.fullWidth(this);
+			return fullWidth(this);
 		}
 
 		@Override
 		protected void paintComponent(Graphics g)
 		{
 			super.paintComponent(g);
-			final Graphics2D g2 = PanelStyle.smooth(g);
+			Graphics2D g2 = smooth(g);
 			try
 			{
-				final int x = getWidth() - CHEVRON - 1;
-				final int y = getHeight() / 2;
-				final Polygon p = new Polygon();
+				int x = getWidth() - CHEVRON - 1;
+				int y = getHeight() / 2;
+				Polygon p = new Polygon();
 				if (open)
 				{
 					p.addPoint(x, y - 2);
@@ -125,7 +120,7 @@ class FoldCard extends Card
 					p.addPoint(x + 5, y);
 					p.addPoint(x + 1, y + 4);
 				}
-				g2.setColor(PanelStyle.MUTED);
+				g2.setColor(MUTED);
 				g2.fill(p);
 			}
 			finally

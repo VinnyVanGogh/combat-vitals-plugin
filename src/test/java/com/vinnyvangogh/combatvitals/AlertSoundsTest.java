@@ -30,6 +30,54 @@ import org.junit.Test;
 public class AlertSoundsTest
 {
 	@Test
+	public void silentHintOnlyWhenFollowingAndMuted()
+	{
+		assertTrue(AlertSounds.silentByNotificationVolume(true, 0));
+		assertFalse(AlertSounds.silentByNotificationVolume(false, 0));
+		assertFalse(AlertSounds.silentByNotificationVolume(true, 50));
+	}
+
+	@Test
+	public void silentHintSaidOncePerRunAndNeverWhenAudible()
+	{
+		final AlertSounds sounds = new AlertSounds();
+		assertFalse(sounds.shouldHintSilent(false, 0));
+		assertFalse(sounds.shouldHintSilent(true, 60));
+		assertTrue(sounds.shouldHintSilent(true, 0));
+		assertFalse(sounds.shouldHintSilent(true, 0));
+		assertTrue(AlertSounds.SILENT_HINT.contains("notification volume is 0"));
+	}
+
+	@Test
+	public void noPresetTouchesFollowVolume()
+	{
+		for (Presets.Preset p : Presets.Preset.values())
+		{
+			assertFalse(p.name(), Presets.values(p).containsKey(AlertSounds.FOLLOW_KEY));
+			assertFalse(p.name(), Presets.values(p).containsKey(AlertSounds.OLD_FOLLOW_GAME_KEY));
+			assertFalse(p.name(), Presets.values(p).containsKey(AlertSounds.OLD_FOLLOW_RESET_KEY));
+			final PanelFixture.Store store = PanelFixture.store();
+			store.set(AlertSounds.FOLLOW_KEY, false);
+			store.writes.clear();
+			Presets.apply(p, store).restore(store);
+			assertFalse(p.name(), store.writes.contains(AlertSounds.FOLLOW_KEY));
+			assertEquals(p.name(), "false", store.raw(AlertSounds.FOLLOW_KEY));
+		}
+	}
+
+	@Test
+	public void freshStoreFollowsRuneLiteVolume()
+	{
+		assertEquals("true", PanelFixture.store().raw(AlertSounds.FOLLOW_KEY));
+	}
+
+	@Test
+	public void defaultIsOn()
+	{
+		assertTrue(new CombatVitalsConfig(){}.alertFollowNotificationVolume());
+	}
+
+	@Test
 	public void mutedNotificationsSilenceOwnSounds()
 	{
 		assertEquals(0, AlertSounds.effectiveVolume(40, true, 0));

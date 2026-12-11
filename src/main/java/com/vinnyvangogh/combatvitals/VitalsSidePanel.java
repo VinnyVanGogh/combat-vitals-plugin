@@ -1,35 +1,16 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.BorderLayout;
-import java.awt.CardLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridLayout;
-import java.awt.RenderingHints;
+import static com.vinnyvangogh.combatvitals.PanelStyle.*;
+import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.LinkedHashSet;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import javax.swing.AbstractButton;
-import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JToggleButton;
+import java.util.function.Function;
+import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import net.runelite.api.Skill;
 import net.runelite.client.config.ConfigItemDescriptor;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
 import net.runelite.client.util.ImageUtil;
 
@@ -104,7 +85,6 @@ final class VitalsSidePanel extends PluginPanel
 	private final ButtonGroup tabGroup = new ButtonGroup();
 	/** Hidden setting: the last open main tab, a {@link Main} name. */
 	static final String TAB_KEY = "sidebarTab";
-	static final String SOON = "Coming soon.";
 	private final CardLayout mainCards = new CardLayout();
 	private final JPanel mainPanel = new JPanel(mainCards);
 	private final Map<Main, Segment> mainButtons = new EnumMap<>(Main.class);
@@ -193,8 +173,7 @@ final class VitalsSidePanel extends PluginPanel
 
 	/** {@code icons} gives the Goals page's skill dropdown each skill's icon. */
 	VitalsSidePanel(ConfigStore store, Map<String, ConfigItemDescriptor> items, ColorPickerManager pickers,
-		Actions actions, AlertMute mute, GoalBook goals, MaxHitPage.Source gear,
-		java.util.function.Function<net.runelite.api.Skill, java.awt.image.BufferedImage> icons)
+		Actions actions, AlertMute mute, GoalBook goals, MaxHitPage.Source gear, Function<Skill, BufferedImage> icons)
 	{
 		this.goalsPage = new GoalsPage(goals, icons);
 		this.muteBar = new MuteBar(mute);
@@ -204,7 +183,7 @@ final class VitalsSidePanel extends PluginPanel
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		final Column root = new Column();
+		Column root = new Column();
 		root.add(header());
 		tour = new WalkthroughCard(step -> display(step.tab), () -> store.set(Walkthrough.SEEN_KEY, Walkthrough.REVISION));
 		root.add(tour);
@@ -213,14 +192,14 @@ final class VitalsSidePanel extends PluginPanel
 		mainPanel.setOpaque(false);
 		addMain(Main.LIVE, withHelp(Main.LIVE, live));
 		root.add(mainPanel);
-		final Column settings = new Column();
+		Column settings = new Column();
 		settings.add(tabBar());
 		cardPanel.setOpaque(false);
 		for (PanelLayout.Tab tab : PanelLayout.Tab.values())
 		{
 			// A card is as tall as the tallest tab; pinned to the top, a shorter tab keeps its rows' own
 			// heights instead of BoxLayout stretching every dropdown and spinner row to fill it.
-			final JPanel card = new JPanel(new BorderLayout());
+			JPanel card = new JPanel(new BorderLayout());
 			card.setOpaque(false);
 			card.add(tab(tab), BorderLayout.NORTH);
 			cardPanel.add(card, tab.name());
@@ -228,10 +207,9 @@ final class VitalsSidePanel extends PluginPanel
 		settings.add(cardPanel);
 		addMain(Main.GOALS, goalsPage);
 		addMain(Main.MAX_HIT, new MaxHitPage(gear, icons));
-		final Column overlayTab = new Column();
+		Column overlayTab = new Column();
 		overlayTab.add(overlays());
-		overlayTab.add(text("The look of each overlay, the pillars and the casts overlay are under Settings.",
-			PanelStyle.MUTED));
+		overlayTab.add(text("The look of each overlay, the pillars and the casts overlay are under Settings.", MUTED));
 		addMain(Main.OVERLAYS, withHelp(Main.OVERLAYS, overlayTab));
 		addMain(Main.PRESETS, presets());
 		addMain(Main.SETTINGS, settings);
@@ -349,25 +327,25 @@ final class VitalsSidePanel extends PluginPanel
 
 	private void addMain(Main m, JComponent page)
 	{
-		final JPanel card = new JPanel(new BorderLayout());
+		JPanel card = new JPanel(new BorderLayout());
 		card.setOpaque(false);
 		card.add(page, BorderLayout.NORTH);
 		mainPanel.add(card, m.name());
 	}
 
 	/** The main tabs as the same segmented strip as the settings tabs, three to a row, each with its icon. */
-	private JComponent mainBar()
+	private static JPanel pillBar(LayoutManager layout)
 	{
-		final JPanel bar = new JPanel(new GridLayout(0, 3, 0, PanelStyle.XS))
+		JPanel bar = new JPanel(layout)
 		{
 			@Override
 			protected void paintComponent(Graphics g)
 			{
-				final Graphics2D g2 = PanelStyle.smooth(g);
+				Graphics2D g2 = smooth(g);
 				try
 				{
-					g2.setColor(PanelStyle.CARD);
-					g2.fillRoundRect(0, 0, getWidth(), getHeight(), PanelStyle.ARC, PanelStyle.ARC);
+					g2.setColor(CARD);
+					g2.fillRoundRect(0, 0, getWidth(), getHeight(), ARC, ARC);
 				}
 				finally
 				{
@@ -376,23 +354,29 @@ final class VitalsSidePanel extends PluginPanel
 			}
 		};
 		bar.setOpaque(false);
-		bar.setBorder(new EmptyBorder(PanelStyle.XS, PanelStyle.XS, PanelStyle.XS, PanelStyle.XS));
+		bar.setBorder(new EmptyBorder(XS, XS, XS, XS));
+		return bar;
+	}
+
+	private JComponent mainBar()
+	{
+		JPanel bar = pillBar(new GridLayout(0, 3, 0, XS));
 		for (Main m : Main.values())
 		{
-			final Segment b = new Segment(m.label);
+			Segment b = new Segment(m.label);
 			b.setName("main-" + m.name());
-			final BufferedImage icon = ImageUtil.loadImageResource(VitalsSidePanel.class, "/com/vinnyvangogh/combatvitals/icons/"
+			BufferedImage icon = ImageUtil.loadImageResource(VitalsSidePanel.class, "/com/vinnyvangogh/combatvitals/icons/"
 				+ m.icon);
 			b.setIcon(new ImageIcon(icon));
-			b.setIconTextGap(PanelStyle.XS);
-			b.setBorder(new EmptyBorder(PanelStyle.S, PanelStyle.XS, PanelStyle.S, PanelStyle.XS));
+			b.setIconTextGap(XS);
+			b.setBorder(new EmptyBorder(S, XS, S, XS));
 			b.addActionListener(e -> showMain(m));
 			mainGroup.add(b);
 			mainButtons.put(m, b);
 			bar.add(b);
 		}
-		final Column c = new Column();
-		c.setBorder(new EmptyBorder(0, 0, PanelStyle.M, 0));
+		Column c = new Column();
+		c.setBorder(new EmptyBorder(0, 0, M, 0));
 		c.add(bar);
 		return c;
 	}
@@ -410,19 +394,19 @@ final class VitalsSidePanel extends PluginPanel
 
 	private JComponent header()
 	{
-		final Column c = new Column();
-		c.setBorder(new EmptyBorder(0, 0, PanelStyle.M, 0));
-		final JLabel title = new JLabel(TITLE);
-		title.setFont(PanelStyle.title());
-		title.setForeground(PanelStyle.TEXT);
+		Column c = new Column();
+		c.setBorder(new EmptyBorder(0, 0, M, 0));
+		JLabel title = new JLabel(TITLE);
+		title.setFont(title());
+		title.setForeground(TEXT);
 		c.add(title);
-		final JPanel row = new JPanel(new BorderLayout());
+		JPanel row = new JPanel(new BorderLayout());
 		row.setOpaque(false);
 		hideGuides.setName("hide-guides");
 		hideGuides.addActionListener(e ->
 		{
 			// From what is showing, not the store: the write lands later, off the Swing thread.
-			final boolean hide = HIDE_GUIDES.equals(hideGuides.getText());
+			boolean hide = HIDE_GUIDES.equals(hideGuides.getText());
 			store.set(GUIDES_HIDDEN_KEY, hide);
 			showGuides(hide);
 			if (!hide)
@@ -438,7 +422,7 @@ final class VitalsSidePanel extends PluginPanel
 
 	private GuideCard guide(String id, String title, PanelGuide.Page page)
 	{
-		final GuideCard g = new GuideCard(id, title, page);
+		GuideCard g = new GuideCard(id, title, page);
 		g.onToggle(open ->
 		{
 			if (open)
@@ -504,12 +488,12 @@ final class VitalsSidePanel extends PluginPanel
 	/** One switch per overlay, and for all of them; each is the setting of the same name, so both views agree. */
 	private JComponent overlays()
 	{
-		final FoldCard card = new FoldCard(OVERLAYS, null, null, true);
+		FoldCard card = new FoldCard(OVERLAYS, null, null, true);
 		for (OverlayToggles.Toggle t : OverlayToggles.TOGGLES)
 		{
-			final JCheckBox box = new JCheckBox(t.label);
+			JCheckBox box = new JCheckBox(t.label);
 			box.setName("overlay-" + t.key);
-			box.setFont(PanelStyle.body());
+			box.setFont(body());
 			box.setForeground(Color.WHITE);
 			box.setOpaque(false);
 			box.setFocusable(false);
@@ -530,7 +514,7 @@ final class VitalsSidePanel extends PluginPanel
 			});
 			card.body.add(settingRow(box));
 		}
-		final JPanel all = new JPanel(new GridLayout(1, 2, PanelStyle.S, PanelStyle.S));
+		JPanel all = new JPanel(new GridLayout(1, 2, S, S));
 		all.setOpaque(false);
 		all.add(button(SHOW_ALL, "Show every overlay.", () -> OverlayToggles.setAll(store, true)));
 		all.add(button(HIDE_ALL, "Hide every overlay.", () -> OverlayToggles.setAll(store, false)));
@@ -540,11 +524,11 @@ final class VitalsSidePanel extends PluginPanel
 
 	private JComponent presets()
 	{
-		final Column c = new Column();
+		Column c = new Column();
 		c.add(guide(PRESETS_GUIDE, "Guide: presets", PanelGuide.PRESETS));
-		final Card card = Card.of(null);
+		Card card = Card.of(null);
 		card.add(heading("Presets"));
-		final JPanel buttons = new JPanel(new GridLayout(0, 2, PanelStyle.S, PanelStyle.S));
+		JPanel buttons = new JPanel(new GridLayout(0, 2, S, S));
 		buttons.setOpaque(false);
 		for (Presets.Preset p : Presets.Preset.values())
 		{
@@ -571,7 +555,7 @@ final class VitalsSidePanel extends PluginPanel
 		}
 		if (note != null)
 		{
-			presetBody.add(text(note, PanelStyle.ACCENT));
+			presetBody.add(text(note, ACCENT));
 		}
 		if (undo != null)
 		{
@@ -584,22 +568,22 @@ final class VitalsSidePanel extends PluginPanel
 
 	private void drawPreview(Presets.Preset p)
 	{
-		final Map<String, String[]> changes = Presets.changes(p, store);
+		Map<String, String[]> changes = Presets.changes(p, store);
 		presetBody.add(heading(p.label + ": what changes"));
-		presetBody.add(text(p.summary, PanelStyle.MUTED));
+		presetBody.add(text(p.summary, MUTED));
 		if (changes.isEmpty())
 		{
-			presetBody.add(text("Already set: nothing would change.", PanelStyle.TEXT));
+			presetBody.add(text("Already set: nothing would change.", TEXT));
 		}
 		for (Map.Entry<String, String[]> e : changes.entrySet())
 		{
 			presetBody.add(text(controls.name(e.getKey()) + ": " + shownValue(e.getKey(), e.getValue()[0])
-				+ " -> " + shownValue(e.getKey(), e.getValue()[1]), PanelStyle.TEXT));
+				+ " -> " + shownValue(e.getKey(), e.getValue()[1]), TEXT));
 		}
-		final JPanel row = new JPanel(new GridLayout(1, 2, PanelStyle.S, 0));
+		JPanel row = new JPanel(new GridLayout(1, 2, S, 0));
 		row.setOpaque(false);
-		row.setBorder(new EmptyBorder(PanelStyle.S, 0, 0, 0));
-		final JButton apply = button("Apply", "Change the settings listed above.", () -> apply(p));
+		row.setBorder(new EmptyBorder(S, 0, 0, 0));
+		JButton apply = button("Apply", "Change the settings listed above.", () -> apply(p));
 		apply.setEnabled(!changes.isEmpty());
 		row.add(apply);
 		row.add(button("Cancel", null, () ->
@@ -641,7 +625,7 @@ final class VitalsSidePanel extends PluginPanel
 		{
 			return "true".equals(raw) ? "on" : "off";
 		}
-		final Class<?> type = controls.enumType(key);
+		Class<?> type = controls.enumType(key);
 		if (type != null)
 		{
 			for (Object constant : type.getEnumConstants())
@@ -660,55 +644,37 @@ final class VitalsSidePanel extends PluginPanel
 	/** The tabs as one segmented control: a rounded strip, the active tab raised and underlined in orange. */
 	private JComponent tabBar()
 	{
-		final JPanel bar = new JPanel(new GridLayout(1, 0, 0, 0))
-		{
-			@Override
-			protected void paintComponent(Graphics g)
-			{
-				final Graphics2D g2 = PanelStyle.smooth(g);
-				try
-				{
-					g2.setColor(PanelStyle.CARD);
-					g2.fillRoundRect(0, 0, getWidth(), getHeight(), PanelStyle.ARC, PanelStyle.ARC);
-				}
-				finally
-				{
-					g2.dispose();
-				}
-			}
-		};
-		bar.setOpaque(false);
-		bar.setBorder(new EmptyBorder(PanelStyle.XS, PanelStyle.XS, PanelStyle.XS, PanelStyle.XS));
+		JPanel bar = pillBar(new GridLayout(1, 0, 0, 0));
 		for (PanelLayout.Tab tab : PanelLayout.Tab.values())
 		{
-			final Segment b = new Segment(tab.label);
+			Segment b = new Segment(tab.label);
 			b.addActionListener(e -> show(tab));
 			tabGroup.add(b);
 			tabButtons.put(tab, b);
 			bar.add(b);
 		}
-		final Column c = new Column();
-		c.setBorder(new EmptyBorder(PanelStyle.L, 0, PanelStyle.M, 0));
+		Column c = new Column();
+		c.setBorder(new EmptyBorder(L, 0, M, 0));
 		c.add(bar);
 		return c;
 	}
 
 	private JComponent tab(PanelLayout.Tab tab)
 	{
-		final Column c = new Column();
+		Column c = new Column();
 		c.setName(tab.name());
 		c.add(guide(tab.name(), "Guide: " + tab.label, PanelGuide.of(tab)));
 		if (tab.master != null)
 		{
-			final Card master = Card.of(PanelStyle.ACCENT);
+			Card master = Card.of(ACCENT);
 			addControl(master, tab.master);
 			c.add(master);
 		}
 		if (tab == PanelLayout.Tab.LOOK)
 		{
-			final LookPreview preview = new LookPreview(store);
+			LookPreview preview = new LookPreview(store);
 			controls.track(preview);
-			final Card box = Card.of(null);
+			Card box = Card.of(null);
 			box.add(preview);
 			c.add(box);
 		}
@@ -719,26 +685,32 @@ final class VitalsSidePanel extends PluginPanel
 		groups(c, tab);
 		if (tab == PanelLayout.Tab.COMBAT)
 		{
-			c.add(text(ADVANCED_NOTE, PanelStyle.MUTED));
+			c.add(text(ADVANCED_NOTE, MUTED));
 		}
 		return c;
+	}
+
+	private FoldCard foldCard(PanelLayout.Group g, boolean open)
+	{
+		FoldCard card = new FoldCard(g.title, null, null, open);
+		for (String key : g.keys)
+		{
+			addControl(card.body, key);
+		}
+		return card;
 	}
 
 	/** A card per heading, the first {@link #OPEN_GROUPS} open; seldom-changed ones under "More settings". */
 	private void groups(Column c, PanelLayout.Tab tab)
 	{
-		final Column more = new Column();
+		Column more = new Column();
 		int open = 0;
 		for (PanelLayout.Group g : PanelLayout.groups(tab))
 		{
-			final FoldCard card = new FoldCard(g.title, null, null, !g.more && open++ < OPEN_GROUPS);
-			for (String key : g.keys)
-			{
-				addControl(card.body, key);
-			}
+			FoldCard card = foldCard(g, !g.more && open++ < OPEN_GROUPS);
 			if (tab == PanelLayout.Tab.SKILLING && SESSION.equals(g.title))
 			{
-				final JButton reset = button(RESET_SESSION, "Zero the session count and rates now.",
+				JButton reset = button(RESET_SESSION, "Zero the session count and rates now.",
 					() -> store.set("skillingSessionReset", true));
 				reset.setName("reset-session");
 				card.body.add(reset);
@@ -754,10 +726,10 @@ final class VitalsSidePanel extends PluginPanel
 	/** "More settings", folded: the tab's seldom-changed cards under it. */
 	private static JComponent moreSettings(Column more)
 	{
-		final Column c = new Column();
-		final FoldCard.Header header = new FoldCard.Header(MORE, null);
-		header.setForeground(PanelStyle.SOFT);
-		header.setBorder(new EmptyBorder(PanelStyle.S, 0, PanelStyle.S, 0));
+		Column c = new Column();
+		FoldCard.Header header = new FoldCard.Header(MORE, null);
+		header.setForeground(SOFT);
+		header.setBorder(new EmptyBorder(S, 0, S, 0));
 		more.setVisible(false);
 		header.addActionListener(e ->
 		{
@@ -774,30 +746,20 @@ final class VitalsSidePanel extends PluginPanel
 	/** The shared sound, the repeat timing, then a box per alert; per-alert sounds only while not shared. */
 	private void alerts(Column c)
 	{
-		final FoldCard muting = new FoldCard(PanelLayout.MUTING.title, null, null, true);
-		for (String key : PanelLayout.MUTING.keys)
-		{
-			addControl(muting.body, key);
-		}
-		c.add(muting);
-		final FoldCard sound = new FoldCard(PanelLayout.SHARED_SOUND.title, null, null, true);
-		final List<String> sharedKeys = PanelLayout.SHARED_SOUND.keys;
+		c.add(foldCard(PanelLayout.MUTING, true));
+		FoldCard sound = new FoldCard(PanelLayout.SHARED_SOUND.title, null, null, true);
+		List<String> sharedKeys = PanelLayout.SHARED_SOUND.keys;
 		addControl(sound.body, sharedKeys.get(0));
-		final Column shared = new Column();
+		Column shared = new Column();
 		for (String key : sharedKeys.subList(1, sharedKeys.size()))
 		{
 			addControl(shared, key);
 		}
 		sound.body.add(shared);
 		c.add(sound);
-		final FoldCard repeats = new FoldCard(PanelLayout.REPEATS.title, null, null, false);
-		for (String key : PanelLayout.REPEATS.keys)
-		{
-			addControl(repeats.body, key);
-		}
-		c.add(repeats);
-		final FoldCard each = new FoldCard("Each alert", null, null, true);
-		final List<JComponent> own = new ArrayList<>();
+		c.add(foldCard(PanelLayout.REPEATS, false));
+		FoldCard each = new FoldCard("Each alert", null, null, true);
+		List<JComponent> own = new ArrayList<>();
 		for (PanelLayout.AlertRow r : PanelLayout.ALERTS)
 		{
 			each.body.add(alertRow(r, own));
@@ -805,7 +767,7 @@ final class VitalsSidePanel extends PluginPanel
 		c.add(each);
 		visibility.add(() ->
 		{
-			final boolean one = Boolean.TRUE.equals(store.get(PanelLayout.SOUND_SHARED, boolean.class));
+			boolean one = Boolean.TRUE.equals(store.get(PanelLayout.SOUND_SHARED, boolean.class));
 			shared.setVisible(one);
 			for (JComponent o : own)
 			{
@@ -821,21 +783,24 @@ final class VitalsSidePanel extends PluginPanel
 	 */
 	private JComponent alertRow(PanelLayout.AlertRow r, List<JComponent> own)
 	{
-		final FoldCard box = new FoldCard(r.label, null, null, false);
+		FoldCard box = new FoldCard(r.label, null, null, false);
 		box.setName("alert-" + r.type.name());
 		addControl(box.body, r.toggle);
 		if (r.extra != null)
 		{
 			addControl(box.body, r.extra);
 		}
-		final Column mine = new Column();
-		for (String key : new String[]{r.sound, r.volume, r.repeat})
+		Column mine = new Column();
+		// One-off events never repeat, so they get no Repeat switch.
+		String[] keys = SkillingEvents.isEvent(r.type)
+			? new String[]{r.sound, r.volume} : new String[]{r.sound, r.volume, r.repeat};
+		for (String key : keys)
 		{
 			addControl(mine, key);
 		}
 		own.add(mine);
 		box.body.add(mine);
-		final JButton test = button("Test", "Play the " + r.label.toLowerCase() + " alert as it is set up now.",
+		JButton test = button("Test", "Play the " + r.label.toLowerCase() + " alert as it is set up now.",
 			() -> actions.testAlert(r.type));
 		test.setName("test-" + r.type.name());
 		box.body.add(settingRow(test));
@@ -844,7 +809,7 @@ final class VitalsSidePanel extends PluginPanel
 
 	private void addControl(JPanel parent, String key)
 	{
-		final JComponent control = controls.control(key);
+		JComponent control = controls.control(key);
 		if (control != null)
 		{
 			parent.add(settingRow(control));
@@ -854,19 +819,19 @@ final class VitalsSidePanel extends PluginPanel
 	/** One setting's row: at least {@link #ROW_HEIGHT} tall and never stretched taller. */
 	static JComponent settingRow(JComponent control)
 	{
-		final JPanel row = new JPanel(new BorderLayout())
+		JPanel row = new JPanel(new BorderLayout())
 		{
 			@Override
 			public Dimension getPreferredSize()
 			{
-				final Dimension d = super.getPreferredSize();
+				Dimension d = super.getPreferredSize();
 				return new Dimension(d.width, Math.max(ROW_HEIGHT, d.height));
 			}
 
 			@Override
 			public Dimension getMaximumSize()
 			{
-				return PanelStyle.fullWidth(this);
+				return fullWidth(this);
 			}
 		};
 		row.setOpaque(false);
@@ -882,14 +847,14 @@ final class VitalsSidePanel extends PluginPanel
 		Segment(String label)
 		{
 			super(label);
-			setFont(PanelStyle.body());
-			setForeground(PanelStyle.SOFT);
+			setFont(body());
+			setForeground(SOFT);
 			setFocusable(false);
 			setContentAreaFilled(false);
 			setBorderPainted(false);
 			setOpaque(false);
-			setBorder(new EmptyBorder(PanelStyle.S, 0, PanelStyle.S, 0));
-			addItemListener(e -> setForeground(isSelected() ? PanelStyle.ACCENT : PanelStyle.SOFT));
+			setBorder(new EmptyBorder(S, 0, S, 0));
+			addItemListener(e -> setForeground(isSelected() ? ACCENT : SOFT));
 		}
 
 		@Override
@@ -897,13 +862,13 @@ final class VitalsSidePanel extends PluginPanel
 		{
 			if (isSelected())
 			{
-				final Graphics2D g2 = PanelStyle.smooth(g);
+				Graphics2D g2 = smooth(g);
 				try
 				{
-					g2.setColor(PanelStyle.INSET);
-					g2.fillRoundRect(0, 0, getWidth(), getHeight(), PanelStyle.ARC, PanelStyle.ARC);
-					g2.setColor(PanelStyle.ACCENT);
-					g2.fillRect(PanelStyle.M, getHeight() - 2, getWidth() - 2 * PanelStyle.M, 2);
+					g2.setColor(INSET);
+					g2.fillRoundRect(0, 0, getWidth(), getHeight(), ARC, ARC);
+					g2.setColor(ACCENT);
+					g2.fillRect(M, getHeight() - 2, getWidth() - 2 * M, 2);
 				}
 				finally
 				{
@@ -917,23 +882,23 @@ final class VitalsSidePanel extends PluginPanel
 	/** A flat text button, as a link: Hide guides, Show all. */
 	static JButton linkButton(String text, String tooltip)
 	{
-		final JButton b = new JButton(text);
-		b.setFont(PanelStyle.body());
-		b.setForeground(PanelStyle.SOFT);
+		JButton b = new JButton(text);
+		b.setFont(body());
+		b.setForeground(SOFT);
 		b.setFocusable(false);
 		b.setContentAreaFilled(false);
 		b.setBorderPainted(false);
 		b.setOpaque(false);
 		b.setHorizontalAlignment(AbstractButton.LEFT);
-		b.setBorder(new EmptyBorder(PanelStyle.XS, 0, PanelStyle.XS, 0));
+		b.setBorder(new EmptyBorder(XS, 0, XS, 0));
 		b.setToolTipText(tooltip);
 		return b;
 	}
 
 	private static JButton button(String label, String tooltip, Runnable action)
 	{
-		final JButton b = new JButton(label);
-		b.setFont(PanelStyle.body());
+		JButton b = new JButton(label);
+		b.setFont(body());
 		b.setFocusable(false);
 		b.setToolTipText(tooltip);
 		b.addActionListener(e -> action.run());
@@ -942,10 +907,10 @@ final class VitalsSidePanel extends PluginPanel
 
 	static JLabel heading(String text)
 	{
-		final JLabel label = new JLabel(text);
-		label.setFont(PanelStyle.title());
-		label.setForeground(PanelStyle.TEXT);
-		label.setBorder(new EmptyBorder(0, 0, PanelStyle.S, 0));
+		JLabel label = new JLabel(text);
+		label.setFont(title());
+		label.setForeground(TEXT);
+		label.setBorder(new EmptyBorder(0, 0, S, 0));
 		return label;
 	}
 
@@ -960,29 +925,10 @@ final class VitalsSidePanel extends PluginPanel
 		return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 	}
 
-	/** The sidebar icon: a small health bar over a skilling bar, drawn rather than shipped. */
+	/** The sidebar icon: the shipped {@code icon.png} (48x48), scaled to the 16x16 the toolbar draws. */
 	static BufferedImage icon()
 	{
-		final BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = image.createGraphics();
-		try
-		{
-			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-			g.setColor(new Color(30, 30, 30));
-			g.fillRect(1, 3, 14, 4);
-			g.fillRect(1, 9, 14, 4);
-			g.setColor(new Color(60, 200, 60));
-			g.fillRect(2, 4, 9, 2);
-			g.setColor(new Color(200, 50, 50));
-			g.fillRect(11, 4, 3, 2);
-			g.setColor(new Color(80, 160, 230));
-			g.fillRect(2, 10, 6, 2);
-		}
-		finally
-		{
-			g.dispose();
-		}
-		return image;
+		return ImageUtil.resizeImage(ImageUtil.loadImageResource(VitalsSidePanel.class, "icon.png"), 16, 16);
 	}
 
 	/**

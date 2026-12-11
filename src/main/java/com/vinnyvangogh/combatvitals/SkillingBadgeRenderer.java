@@ -1,25 +1,17 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.AlphaComposite;
-import java.awt.Color;
-import java.awt.Composite;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
+import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import javax.inject.Inject;
+import lombok.*;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.game.*;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.OverlayUtil;
-import net.runelite.client.ui.overlay.tooltip.Tooltip;
-import net.runelite.client.ui.overlay.tooltip.TooltipManager;
+import net.runelite.client.ui.overlay.tooltip.*;
 
 /**
  * Draws the skilling badge, for whichever overlay places it: over your
@@ -39,6 +31,7 @@ import net.runelite.client.ui.overlay.tooltip.TooltipManager;
  * "Not fishing" in the idle colour once you stop.</li>
  * </ol>
  */
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class SkillingBadgeRenderer
 {
 	/** Space between the text and the edge of the bar behind it. */
@@ -82,17 +75,6 @@ class SkillingBadgeRenderer
 	private Font measuredFont;
 	private Measured measured;
 
-	@Inject
-	SkillingBadgeRenderer(Client client, CombatVitalsConfig config, SkillIconManager skillIconManager,
-		ItemManager itemManager, TooltipManager tooltipManager)
-	{
-		this.client = client;
-		this.config = config;
-		this.skillIconManager = skillIconManager;
-		this.itemManager = itemManager;
-		this.tooltipManager = tooltipManager;
-	}
-
 	/**
 	 * Draws the badge, scaled by the size setting, with its bottom centre at
 	 * ({@code x}, {@code y}).
@@ -101,15 +83,15 @@ class SkillingBadgeRenderer
 	 */
 	Rectangle drawAt(Graphics2D graphics, SkillingReadout readout, int x, int y)
 	{
-		final Layout layout = layout(graphics, readout);
+		Layout layout = layout(graphics, readout);
 		if (layout == null)
 		{
 			return null;
 		}
 
-		final double scale = scale();
+		double scale = scale();
 		paintScaled(graphics, readout, layout, x, y, scale);
-		final Rectangle box = layout.box;
+		Rectangle box = layout.box;
 		return new Rectangle(x + (int) Math.floor(box.x * scale), y + (int) Math.floor(box.y * scale),
 			(int) Math.ceil(box.width * scale), (int) Math.ceil(box.height * scale));
 	}
@@ -122,14 +104,14 @@ class SkillingBadgeRenderer
 	 */
 	Dimension drawFromCorner(Graphics2D graphics, SkillingReadout readout)
 	{
-		final Layout layout = layout(graphics, readout);
+		Layout layout = layout(graphics, readout);
 		if (layout == null)
 		{
 			return null;
 		}
 
-		final double scale = scale();
-		final Rectangle box = layout.box;
+		double scale = scale();
+		Rectangle box = layout.box;
 		paintScaled(graphics, readout, layout, (int) Math.ceil(-box.x * scale), (int) Math.ceil(-box.y * scale), scale);
 		return new Dimension((int) Math.ceil(box.width * scale), (int) Math.ceil(box.height * scale));
 	}
@@ -141,7 +123,7 @@ class SkillingBadgeRenderer
 
 	private void paintScaled(Graphics2D graphics, SkillingReadout readout, Layout layout, int x, int y, double scale)
 	{
-		final AffineTransform saved = graphics.getTransform();
+		AffineTransform saved = graphics.getTransform();
 		graphics.translate(x, y);
 		graphics.scale(scale, scale);
 		try
@@ -157,31 +139,31 @@ class SkillingBadgeRenderer
 	/** Every row's box, relative to the badge's bottom centre; null when every row is off. */
 	private Layout layout(Graphics2D graphics, SkillingReadout readout)
 	{
-		final String text = headerText(readout);
-		final FontMetrics metrics = graphics.getFontMetrics();
-		final BufferedImage icon = skillIconManager.getSkillImage(readout.getSkill(), true);
-		final int iconWidth = icon == null ? 0 : icon.getWidth() + ICON_GAP;
-		final int headHeight = Math.max(metrics.getAscent() + metrics.getDescent(),
+		String text = headerText(readout);
+		FontMetrics metrics = graphics.getFontMetrics();
+		BufferedImage icon = skillIconManager.getSkillImage(readout.getSkill(), true);
+		int iconWidth = icon == null ? 0 : icon.getWidth() + ICON_GAP;
+		int headHeight = Math.max(metrics.getAscent() + metrics.getDescent(),
 			icon == null ? 0 : icon.getHeight()) + PAD_Y * 2;
 
 		// The lower rows use the small font, so each grows the badge by a short row.
-		final FontMetrics small = graphics.getFontMetrics(FontManager.getRunescapeSmallFont());
-		final int lineHeight = small.getAscent() + small.getDescent() + PAD_Y * 2;
-		final Measured measured = measure(readout, small);
+		FontMetrics small = graphics.getFontMetrics(FontManager.getRunescapeSmallFont());
+		int lineHeight = small.getAscent() + small.getDescent() + PAD_Y * 2;
+		Measured measured = measure(readout, small);
 
 		// The session row's columns carry their own padding; in the Full
 		// layout the count and the rates take a line each, for every skill.
-		final int others = PAD_X * 2 + max(measured.gear,
+		int others = PAD_X * 2 + max(measured.gear,
 			readout.isHeader() ? iconWidth + metrics.stringWidth(text) : 0, measured.xp, measured.inv);
-		final List<SessionRow.Cell> cells = readout.getSessionCells();
-		final int[][] lines = SessionColumns.lines(cells.size(),
+		List<SessionRow.Cell> cells = readout.getSessionCells();
+		int[][] lines = SessionColumns.lines(cells.size(),
 			!cells.isEmpty() && cells.get(0).getKind() == SessionRow.Kind.COUNT,
 			config.skillingBadgeLayout() == BadgeLayout.FULL);
-		final int width = Math.max(SessionColumns.width(measured.cells, lines), others);
+		int width = Math.max(SessionColumns.width(measured.cells, lines), others);
 
-		final Rows rows = new Rows(-width / 2, width);
-		final int invHeight = readout.getCatches().isEmpty() ? lineHeight : Math.max(lineHeight, FISH_ICON + 2);
-		final Layout layout = new Layout(text, icon, measured.cells, lines, readout.getContainers().size());
+		Rows rows = new Rows(-width / 2, width);
+		int invHeight = readout.getCatches().isEmpty() ? lineHeight : Math.max(lineHeight, FISH_ICON + 2);
+		Layout layout = new Layout(text, icon, measured.cells, lines, readout.getContainers().size());
 		// Container lines sit under the inventory line, the last one lowest.
 		for (int i = layout.containers.length - 1; i >= 0; i--)
 		{
@@ -189,7 +171,7 @@ class SkillingBadgeRenderer
 		}
 		layout.inv = rows.add(readout.hasInventoryLine(), invHeight);
 		// Stacked upward, so the last line goes on first.
-		final boolean session = !readout.getSessionCells().isEmpty();
+		boolean session = !readout.getSessionCells().isEmpty();
 		for (int i = lines.length - 1; i >= 0; i--)
 		{
 			layout.session[i] = rows.add(session, lineHeight);
@@ -208,7 +190,7 @@ class SkillingBadgeRenderer
 			drawHeader(graphics, layout.head, readout, layout.text, layout.icon);
 		}
 
-		final Font previous = graphics.getFont();
+		Font previous = graphics.getFont();
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 		try
 		{
@@ -222,9 +204,9 @@ class SkillingBadgeRenderer
 
 	private void drawSmallRows(Graphics2D graphics, SkillingReadout readout, Layout layout)
 	{
-		final Rectangle gear = layout.gear;
-		final Rectangle xp = layout.xp;
-		final Rectangle inv = layout.inv;
+		Rectangle gear = layout.gear;
+		Rectangle xp = layout.xp;
+		Rectangle inv = layout.inv;
 		if (gear != null)
 		{
 			// Full in the low colour: something is missing, said before the game says it.
@@ -260,7 +242,7 @@ class SkillingBadgeRenderer
 	 */
 	private void drawContainerLine(Graphics2D graphics, Rectangle row, ContainerRow container, InventoryCount count)
 	{
-		final double fill = Math.max(0, container.fill());
+		double fill = Math.max(0, container.fill());
 		Bars.across(graphics, row, fill,
 			InventoryFill.colour(fill, config.healthFullColour(), config.healthMidColour(), config.healthLowColour()),
 			config.barBackground());
@@ -277,13 +259,13 @@ class SkillingBadgeRenderer
 	 */
 	private void drawSessionLine(Graphics2D graphics, Layout layout, int index, SkillingReadout readout)
 	{
-		final Rectangle row = layout.session[index];
-		final int[] line = layout.sessionLines[index];
+		Rectangle row = layout.session[index];
+		int[] line = layout.sessionLines[index];
 		Bars.across(graphics, row, 0, readout.getColour(), config.barBackground());
 
-		final List<SessionRow.Cell> cells = readout.getSessionCells();
-		final int baseline = textBaseline(row, graphics.getFontMetrics());
-		final int[] columns = SessionColumns.fit(layout.cellWidths, line, row.width);
+		List<SessionRow.Cell> cells = readout.getSessionCells();
+		int baseline = textBaseline(row, graphics.getFontMetrics());
+		int[] columns = SessionColumns.fit(layout.cellWidths, line, row.width);
 		int left = row.x;
 		for (int i = 0; i < columns.length; i++)
 		{
@@ -292,7 +274,7 @@ class SkillingBadgeRenderer
 				graphics.setColor(SESSION_RULE);
 				graphics.drawLine(left, row.y + 3, left, row.y + row.height - 4);
 			}
-			final Rectangle cell = new Rectangle(left, row.y, columns[i], row.height);
+			Rectangle cell = new Rectangle(left, row.y, columns[i], row.height);
 			drawSessionCell(graphics, cell, cells.get(line[0] + i), readout, baseline);
 			left += columns[i];
 		}
@@ -301,10 +283,10 @@ class SkillingBadgeRenderer
 	private void drawSessionCell(Graphics2D graphics, Rectangle cell, SessionRow.Cell c, SkillingReadout readout,
 		int baseline)
 	{
-		final BufferedImage icon = c.getKind() == SessionRow.Kind.COUNT
+		BufferedImage icon = c.getKind() == SessionRow.Kind.COUNT
 			? skillIconManager.getSkillImage(readout.getSkill(), true) : null;
-		final int iconWidth = sessionIconWidth(icon);
-		final int x = cell.x + (cell.width - iconWidth - graphics.getFontMetrics().stringWidth(c.getText())) / 2;
+		int iconWidth = sessionIconWidth(icon);
+		int x = cell.x + (cell.width - iconWidth - graphics.getFontMetrics().stringWidth(c.getText())) / 2;
 		if (icon != null)
 		{
 			drawSessionIcon(graphics, icon, x, cell.y + (cell.height - SESSION_ICON) / 2, iconWidth - ICON_GAP);
@@ -339,16 +321,16 @@ class SkillingBadgeRenderer
 	 */
 	private int inventoryWidth(FontMetrics metrics, SkillingReadout readout)
 	{
-		final String label = readout.getInventoryLabel();
-		final int labelWidth = label == null ? 0 : InventoryLine.reservedWidth(label, metrics::charWidth,
+		String label = readout.getInventoryLabel();
+		int labelWidth = label == null ? 0 : InventoryLine.reservedWidth(label, metrics::charWidth,
 			metrics.stringWidth(label));
-		final List<FishingCatches.Catch> catches = readout.getCatches();
-		final int gap = label != null && !catches.isEmpty() ? InventoryLine.LABEL_GAP : 0;
+		List<FishingCatches.Catch> catches = readout.getCatches();
+		int gap = label != null && !catches.isEmpty() ? InventoryLine.LABEL_GAP : 0;
 		int width = labelWidth + gap + catchesWidth(catches, metrics);
 		// The container lines share the inventory line's width.
 		for (ContainerRow row : readout.getContainers())
 		{
-			final String text = row.label(readout.getContainerCount());
+			String text = row.label(readout.getContainerCount());
 			width = Math.max(width, InventoryLine.reservedWidth(text, metrics::charWidth, metrics.stringWidth(text)));
 		}
 		return width;
@@ -357,12 +339,12 @@ class SkillingBadgeRenderer
 	/** Each session cell's own width, the count's icon and the column padding included. */
 	private int[] sessionCellWidths(FontMetrics metrics, SkillingReadout readout)
 	{
-		final List<SessionRow.Cell> cells = readout.getSessionCells();
-		final int[] widths = new int[cells.size()];
+		List<SessionRow.Cell> cells = readout.getSessionCells();
+		int[] widths = new int[cells.size()];
 		for (int i = 0; i < widths.length; i++)
 		{
-			final SessionRow.Cell c = cells.get(i);
-			final int icon = c.getKind() == SessionRow.Kind.COUNT
+			SessionRow.Cell c = cells.get(i);
+			int icon = c.getKind() == SessionRow.Kind.COUNT
 				? sessionIconWidth(skillIconManager.getSkillImage(readout.getSkill(), true)) : 0;
 			widths[i] = icon + metrics.stringWidth(c.getText()) + PAD_X * 2;
 		}
@@ -399,7 +381,7 @@ class SkillingBadgeRenderer
 			return SkillingText.idleHeader(readout.getSkill(), readout.getTrainingMethod());
 		}
 
-		final int seconds = SkillingText.seconds(readout.getTicksUntilDrop(),
+		int seconds = SkillingText.seconds(readout.getTicksUntilDrop(),
 			System.currentTimeMillis() - readout.getTickMillis());
 		return SkillingText.text(SkillingText.headerName(readout.getSkill(), readout.getTrainingMethod()), readout.getReal(), readout.getBoosted(), seconds,
 			!readout.isTimerConfirmed(), readout.getSpecPercent(), readout.getSource(), readout.getWarning());
@@ -414,17 +396,17 @@ class SkillingBadgeRenderer
 	private void drawHeader(Graphics2D graphics, Rectangle head, SkillingReadout readout, String text,
 		BufferedImage icon)
 	{
-		final boolean warning = readout.getGearText() != null || readout.getWarning() != SkillingState.Warning.NONE;
-		final Color colour = headerColour(readout, warning);
-		final boolean bar = config.overheadStyle() == OverheadStyle.BAR;
+		boolean warning = readout.getGearText() != null || readout.getWarning() != SkillingState.Warning.NONE;
+		Color colour = headerColour(readout, warning);
+		boolean bar = config.overheadStyle() == OverheadStyle.BAR;
 		if (bar)
 		{
 			Bars.across(graphics, head, warning ? 1.0 : boostFraction(readout), colour, config.barBackground());
 		}
 
-		final FontMetrics metrics = graphics.getFontMetrics();
-		final int iconWidth = icon == null ? 0 : icon.getWidth() + ICON_GAP;
-		final int x = head.x + (head.width - iconWidth - metrics.stringWidth(text)) / 2;
+		FontMetrics metrics = graphics.getFontMetrics();
+		int iconWidth = icon == null ? 0 : icon.getWidth() + ICON_GAP;
+		int x = head.x + (head.width - iconWidth - metrics.stringWidth(text)) / 2;
 		if (icon != null)
 		{
 			graphics.drawImage(icon, x, head.y + (head.height - icon.getHeight()) / 2, null);
@@ -464,14 +446,14 @@ class SkillingBadgeRenderer
 	 */
 	private void drawInventoryLine(Graphics2D graphics, Rectangle row, SkillingReadout readout)
 	{
-		final String label = readout.getInventoryLabel();
-		final double fill = label == null ? 0 : readout.getInventoryFill();
+		String label = readout.getInventoryLabel();
+		double fill = label == null ? 0 : readout.getInventoryFill();
 		Bars.across(graphics, row, fill,
 			InventoryFill.colour(fill, config.healthFullColour(), config.healthMidColour(), config.healthLowColour()),
 			config.barBackground());
 
-		final FontMetrics metrics = graphics.getFontMetrics();
-		final int baseline = textBaseline(row, metrics);
+		FontMetrics metrics = graphics.getFontMetrics();
+		int baseline = textBaseline(row, metrics);
 		if (label != null)
 		{
 			OverlayUtil.renderTextLocation(graphics, new Point(row.x + PAD_X, baseline), label, Color.WHITE);
@@ -479,9 +461,9 @@ class SkillingBadgeRenderer
 
 		// From the right edge, in the space measured for them, never after
 		// the label's drawn end.
-		final List<FishingCatches.Catch> catches = readout.getCatches();
+		List<FishingCatches.Catch> catches = readout.getCatches();
 		int x = row.x + row.width - PAD_X - catchesWidth(catches, metrics);
-		final int iconTop = row.y + (row.height - FISH_ICON) / 2;
+		int iconTop = row.y + (row.height - FISH_ICON) / 2;
 		for (FishingCatches.Catch c : catches)
 		{
 			x += ICON_GAP;
@@ -498,23 +480,23 @@ class SkillingBadgeRenderer
 	private int drawCatch(Graphics2D graphics, FishingCatches.Catch c, SkillingReadout readout, int x, int top,
 		int baseline, FontMetrics metrics)
 	{
-		final BufferedImage image = itemManager.getImage(c.getFish().getItemId());
-		final int width = catchWidth(c, image, metrics);
-		final int iconWidth = scaledWidth(image);
-		final int iconX = x + (width - iconWidth) / 2;
+		BufferedImage image = itemManager.getImage(c.getFish().getItemId());
+		int width = catchWidth(c, image, metrics);
+		int iconWidth = scaledWidth(image);
+		int iconX = x + (width - iconWidth) / 2;
 		if (c.isCatchable())
 		{
 			graphics.drawImage(image, iconX, top, iconWidth, FISH_ICON, null);
 			return width;
 		}
 
-		final Composite composite = graphics.getComposite();
+		Composite composite = graphics.getComposite();
 		graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, LOCKED_FISH_ALPHA));
 		graphics.drawImage(image, iconX, top, iconWidth, FISH_ICON, null);
 		graphics.setComposite(composite);
 
-		final int level = c.getFish().getLevel();
-		final String label = SkillingText.lockedLabel(level);
+		int level = c.getFish().getLevel();
+		String label = SkillingText.lockedLabel(level);
 		OverlayUtil.renderTextLocation(graphics,
 			new Point(x + (width - metrics.stringWidth(label)) / 2, baseline), label, SkillingText.LOCKED_LEVEL);
 
@@ -528,7 +510,7 @@ class SkillingBadgeRenderer
 	/** The mouse is over this box, drawn under the current translate and scale. */
 	private boolean hovered(Graphics2D graphics, Rectangle box)
 	{
-		final Point mouse = client.getMouseCanvasPosition();
+		Point mouse = client.getMouseCanvasPosition();
 		return mouse != null && graphics.getTransform().createTransformedShape(box).contains(mouse.getX(), mouse.getY());
 	}
 
@@ -546,7 +528,7 @@ class SkillingBadgeRenderer
 	/** The icon, or the level written over a locked one if that is wider. */
 	private static int catchWidth(FishingCatches.Catch c, BufferedImage image, FontMetrics metrics)
 	{
-		final int icon = scaledWidth(image);
+		int icon = scaledWidth(image);
 		return c.isCatchable() ? icon
 			: Math.max(icon, metrics.stringWidth(SkillingText.lockedLabel(c.getFish().getLevel())));
 	}
@@ -559,7 +541,7 @@ class SkillingBadgeRenderer
 
 	private static void centredText(Graphics2D graphics, Rectangle row, String text)
 	{
-		final FontMetrics metrics = graphics.getFontMetrics();
+		FontMetrics metrics = graphics.getFontMetrics();
 		OverlayUtil.renderTextLocation(graphics,
 			new Point(row.x + (row.width - metrics.stringWidth(text)) / 2, textBaseline(row, metrics)),
 			text, Color.WHITE);
@@ -582,20 +564,13 @@ class SkillingBadgeRenderer
 	}
 
 	/** One readout's small-row widths, as {@link #measure} keeps them between ticks. */
+	@AllArgsConstructor
 	private static final class Measured
 	{
 		private final int[] cells;
 		private final int gear;
 		private final int xp;
 		private final int inv;
-
-		Measured(int[] cells, int gear, int xp, int inv)
-		{
-			this.cells = cells;
-			this.gear = gear;
-			this.xp = xp;
-			this.inv = inv;
-		}
 	}
 
 	/**
@@ -628,18 +603,13 @@ class SkillingBadgeRenderer
 	}
 
 	/** Rows stacked upward from the origin, each the badge's full width, with a gap between. */
+	@RequiredArgsConstructor
 	private static final class Rows
 	{
 		private final int left;
 		private final int width;
 		private int top;
 		private boolean any;
-
-		Rows(int left, int width)
-		{
-			this.left = left;
-			this.width = width;
-		}
 
 		/** @return the row's box, or null when it is off */
 		Rectangle add(boolean on, int height)
@@ -648,8 +618,8 @@ class SkillingBadgeRenderer
 			{
 				return null;
 			}
-			final int bottom = any ? top - ROW_GAP : 0;
-			final Rectangle row = new Rectangle(left, bottom - height, width, height);
+			int bottom = any ? top - ROW_GAP : 0;
+			Rectangle row = new Rectangle(left, bottom - height, width, height);
 			top = row.y;
 			any = true;
 			return row;

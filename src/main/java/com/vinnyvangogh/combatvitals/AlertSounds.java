@@ -1,21 +1,11 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
-import java.io.EOFException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import com.google.common.base.Charsets;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.function.Predicate;
+import java.io.*;
+import java.nio.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * What an alert sounds like: decides between RuneLite's own notification
@@ -30,6 +20,7 @@ final class AlertSounds
 	static final String USER_FOLDER = "sounds";
 
 	/** What to play for one alert. */
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Plan
 	{
 		/** RuneLite's own sound, through {@code Notifier}: the default, and every fallback. */
@@ -40,14 +31,6 @@ final class AlertSounds
 		final String file;
 		/** "My sounds" was chosen but the file is not there. */
 		final boolean missingFile;
-
-		private Plan(boolean runelite, List<String> resources, String file, boolean missingFile)
-		{
-			this.runelite = runelite;
-			this.resources = resources;
-			this.file = file;
-			this.missingFile = missingFile;
-		}
 
 		static Plan runelite()
 		{
@@ -118,8 +101,35 @@ final class AlertSounds
 		return plan.missingFile && hinted.add(type);
 	}
 
+	/** "Volume: follow RuneLite notifications". */
+	static final String FOLLOW_KEY = "alertFollowNotificationVolume";
 	/** The retired "Follow game volume" key. */
 	static final String OLD_FOLLOW_GAME_KEY = "alertFollowGameVolume";
+	/** The retired marker of main's one-time clear of a stale default-on Follow game volume (RUNELITE-481). */
+	static final String OLD_FOLLOW_RESET_KEY = "followGameVolumeReset";
+
+	/** True when RuneLite's notification volume is 0 while following it, so every own alert is silent. */
+	static boolean silentByNotificationVolume(boolean followNotifications, int notificationVolume)
+	{
+		return effectiveVolume(100, followNotifications, notificationVolume) <= 0;
+	}
+
+	/** The line said, once per client run, when following RuneLite's volume made an alert silent. */
+	static final String SILENT_HINT = PluginName.NAME + ": alerts are silent because RuneLite's notification"
+		+ " volume is 0 (Follow RuneLite volume is on).";
+
+	private boolean silentHinted;
+
+	/** Whether to say {@link #SILENT_HINT} now: once while the client runs, never when RuneLite is audible. Client thread only. */
+	boolean shouldHintSilent(boolean followNotifications, int notificationVolume)
+	{
+		if (!silentByNotificationVolume(followNotifications, notificationVolume) || silentHinted)
+		{
+			return false;
+		}
+		silentHinted = true;
+		return true;
+	}
 
 	/**
 	 * Following RuneLite's notification volume for someone who had set the old
@@ -233,39 +243,17 @@ final class AlertSounds
 		private static final int PCM = 1;
 
 		/** A PCM format: channels, sample rate and bits per sample. */
+		@AllArgsConstructor
+		@EqualsAndHashCode
 		static final class Format
 		{
 			final int channels;
 			final int sampleRate;
 			final int bits;
 
-			Format(int channels, int sampleRate, int bits)
-			{
-				this.channels = channels;
-				this.sampleRate = sampleRate;
-				this.bits = bits;
-			}
-
 			int frameSize()
 			{
 				return channels * ((bits + 7) / 8);
-			}
-
-			@Override
-			public boolean equals(Object o)
-			{
-				if (!(o instanceof Format))
-				{
-					return false;
-				}
-				final Format f = (Format) o;
-				return channels == f.channels && sampleRate == f.sampleRate && bits == f.bits;
-			}
-
-			@Override
-			public int hashCode()
-			{
-				return (channels * 31 + sampleRate) * 31 + bits;
 			}
 
 			@Override

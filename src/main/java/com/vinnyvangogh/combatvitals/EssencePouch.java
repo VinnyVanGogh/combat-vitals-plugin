@@ -1,6 +1,7 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.util.Locale;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
@@ -16,6 +17,7 @@ import net.runelite.api.gameval.VarbitID;
  * Pure: degradation and level in, capacity out.
  */
 @Getter
+@AllArgsConstructor
 enum EssencePouch
 {
 	SMALL("Small pouch", 3, new int[]{}, VarbitID.SMALL_ESSENCE_POUCH, -1, false),
@@ -36,17 +38,6 @@ enum EssencePouch
 	/** Degradation, a varp, or a varbit when {@link #degradationIsVarbit}; -1 for the small pouch, which never degrades. */
 	private final int degradationVar;
 	private final boolean degradationIsVarbit;
-
-	EssencePouch(String itemName, int maxFill, int[] degradation, int amountVarbit, int degradationVar,
-		boolean degradationIsVarbit)
-	{
-		this.itemName = itemName;
-		this.maxFill = maxFill;
-		this.degradation = degradation;
-		this.amountVarbit = amountVarbit;
-		this.degradationVar = degradationVar;
-		this.degradationIsVarbit = degradationIsVarbit;
-	}
 
 	/** The pouch an item is, by name; null for anything else, the rune pouch included. */
 	static EssencePouch fromItemName(String name)

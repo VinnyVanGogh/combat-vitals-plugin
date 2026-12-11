@@ -1,10 +1,8 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.awt.Dimension;
-import java.awt.Graphics2D;
+import java.awt.*;
 import javax.inject.Inject;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.overlay.*;
 
 /**
  * The skilling badge with "Fixed on screen": an ordinary overlay the user
