@@ -8,7 +8,10 @@ blank):
 
     npcId combatLevel hitpoints maxHit attackStyle attackSpeed
     stabDef slashDef crushDef magicDef rangedDef weakness
-    poisonImmune venomImmune name
+    poisonImmune venomImmune name defenceLevel aggressive
+
+(defence_level is an INTEGER field, is_aggressive TEXT such as "Yes", "No",
+"Yes (8)": field names checked on Bucket:Infobox_monster, 2026-12-10.)
 
 The plugin reads this file at runtime and makes no request of its own.
 Source: https://oldschool.runescape.wiki/w/Bucket:Infobox_monster (CC BY-NC-SA 3.0)
@@ -28,7 +31,8 @@ OUT = Path(__file__).resolve().parents[2] / "src/main/resources/com/vinnyvangogh
 FIELDS = ["page_name", "version_anchor", "id", "combat_level", "hitpoints", "max_hit", "attack_style",
           "attack_speed", "stab_defence_bonus", "slash_defence_bonus", "crush_defence_bonus",
           "magic_defence_bonus", "standard_range_defence_bonus", "range_defence_bonus",
-          "elemental_weakness", "elemental_weakness_percent", "poison_resistance", "venom_resistance"]
+          "elemental_weakness", "elemental_weakness_percent", "poison_resistance", "venom_resistance",
+          "defence_level", "is_aggressive"]
 
 
 def query(offset):
@@ -84,7 +88,8 @@ def add_page(rows, page):
                 clean(row.get("stab_defence_bonus")), clean(row.get("slash_defence_bonus")),
                 clean(row.get("crush_defence_bonus")), clean(row.get("magic_defence_bonus")), clean(ranged),
                 clean(weakness(row)), str(immune(row.get("poison_resistance"))),
-                str(immune(row.get("venom_resistance"))), clean(display_name(row))]
+                str(immune(row.get("venom_resistance"))), clean(display_name(row)),
+                clean(row.get("defence_level")), clean(row.get("is_aggressive"))]
         for npc in npc_ids(row):
             rows.setdefault(npc, line)
 
@@ -104,7 +109,8 @@ def main():
     rows = fetch_all()
     with OUT.open("w", encoding="utf-8") as out:
         out.write("# npcId\tcombat\thp\tmaxHit\tstyle\tspeed\tstab\tslash\tcrush\tmagic\tranged\tweakness"
-                  "\tpoisonImmune\tvenomImmune\tname. OSRS Wiki infobox_monster, CC BY-NC-SA 3.0.\n")
+                  "\tpoisonImmune\tvenomImmune\tname\tdefence\taggressive. OSRS Wiki infobox_monster,"
+                  " CC BY-NC-SA 3.0.\n")
         for npc in sorted(rows):
             out.write("%d\t%s\n" % (npc, "\t".join(rows[npc])))
     print("wrote %d npc ids to %s" % (len(rows), OUT), file=sys.stderr)

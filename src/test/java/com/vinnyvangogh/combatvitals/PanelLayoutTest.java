@@ -32,7 +32,7 @@ public class PanelLayoutTest
 		"combatVitals", "skillingVitals", CombatVitalsConfig.LAST_SEEN_VERSION, LiveSection.OPEN_KEY,
 		"pillarUserPresets", VitalsSidePanel.GUIDES_CLOSED_KEY, VitalsSidePanel.GUIDES_HIDDEN_KEY,
 			VitalsSidePanel.TAB_KEY, LiveSection.VIEW_KEY, LiveSection.CLEAR_KEY, AlertSounds.OLD_FOLLOW_RESET_KEY,
-			AlertSounds.OLD_FOLLOW_GAME_KEY, Walkthrough.SEEN_KEY));
+			AlertSounds.OLD_FOLLOW_GAME_KEY, Walkthrough.SEEN_KEY, "aggressionLinesDefaulted"));
 
 	@Test
 	public void everySettingIsInExactlyOnePlace()

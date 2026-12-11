@@ -249,6 +249,9 @@ public class CombatVitalsPlugin extends Plugin
 
 	/** When nearby NPCs stop being aggressive: this plugin's own timer, not the base plugin's. */
 	private final AggressionTimer aggression = new AggressionTimer();
+	/** Snapshots of {@link #aggression} for the render thread, set each tick. */
+	private volatile List<int[]> aggressionEdges = Collections.emptyList();
+	private volatile int aggressionTiles;
 	/** The gathering activity of the session, for "Auto-reset on a new activity". */
 	private final SessionActivity sessionActivity = new SessionActivity();
 
@@ -578,6 +581,13 @@ public class CombatVitalsPlugin extends Plugin
 		});
 
 		migrateFollowVolume();
+		if (!config.aggressionLinesDefaulted())
+		{
+			// Lines became on by default (Board 2026-12-10). RuneLite had stored the old default, off, as if
+			// chosen, so a new default never reaches existing players: turned on once, never again.
+			configManager.setConfiguration(CombatVitalsConfig.GROUP, "aggressionAreaLines", true);
+			configManager.setConfiguration(CombatVitalsConfig.GROUP, "aggressionLinesDefaulted", true);
+		}
 		startSidePanel();
 
 		// Installed or turned on mid-session: no LOGGED_IN is coming, so say it now.
@@ -1056,6 +1066,8 @@ public class CombatVitalsPlugin extends Plugin
 				forestryMarks.clear();
 				loginSync.loggingIn();
 				aggression.clear();
+				aggressionEdges = Collections.emptyList();
+				aggressionTiles = 0;
 				opponent = null;
 				combat.clear();
 				readout = null;
@@ -1249,8 +1261,10 @@ public class CombatVitalsPlugin extends Plugin
 		WorldPoint at = self == null ? null : self.getWorldLocation();
 		if (at != null)
 		{
-			aggression.tick(at.getX(), at.getY(), at.getPlane(), client.getWorld());
+			aggression.tick(at.getX(), at.getY(), at.getPlane(), client.getWorld(), client.getTickCount());
 		}
+		aggressionEdges = aggression.edges();
+		aggressionTiles = aggression.tilesToLine();
 	}
 
 	/** Reads the home and minigame teleport cooldowns from the varps, or ends them when the setting is off. */
@@ -1341,10 +1355,22 @@ public class CombatVitalsPlugin extends Plugin
 		return aggression.state(client.getTickCount()) == AggressionTimer.State.CALM;
 	}
 
-	/** The timer while it runs (for the area lines), else null. */
-	AggressionTimer aggressionArea()
+	/** "11 tiles to the line", from the last tick; null while idle. */
+	String aggressionTilesText()
 	{
-		return aggression.state(client.getTickCount()) == AggressionTimer.State.RUNNING ? aggression : null;
+		int tiles = aggressionTiles;
+		return tiles <= 0 ? null : tiles + (tiles == 1 ? " tile" : " tiles") + " to the line";
+	}
+
+	/** The outline of the remembered areas, as the last tick left it: running or not, until it resets. */
+	List<int[]> aggressionEdges()
+	{
+		return aggressionEdges;
+	}
+
+	int aggressionPlane()
+	{
+		return aggression.plane();
 	}
 
 	/** A finished skilling event's line in the chat, when Forestry event alerts are on. */

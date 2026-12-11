@@ -302,13 +302,13 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "aggressionAreaLines",
 		name = "Aggression area lines",
-		description = "Draw the 21x21 area on the ground while the timer runs. Off by default: RuneLite's NPC Aggression Timer plugin draws the same lines.",
+		description = "Draw the edge of the aggression area on the ground, during and after the timer. Cross it to reset the timer.",
 		section = displaySection,
 		position = 8
 	)
 	default boolean aggressionAreaLines()
 	{
-		return false;
+		return true;
 	}
 
 	@ConfigItem(
@@ -4037,6 +4037,18 @@ public interface CombatVitalsConfig extends Config
 		hidden = true
 	)
 	default boolean alertFollowGameVolume()
+	{
+		return false;
+	}
+
+	/** Set once "Aggression area lines" was turned on for everyone when it became the default; never shown. */
+	@ConfigItem(
+		keyName = "aggressionLinesDefaulted",
+		name = "",
+		description = "",
+		hidden = true
+	)
+	default boolean aggressionLinesDefaulted()
 	{
 		return false;
 	}

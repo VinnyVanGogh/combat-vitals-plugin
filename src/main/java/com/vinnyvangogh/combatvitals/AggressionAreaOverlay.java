@@ -1,19 +1,28 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.awt.*;
+import java.util.List;
 import javax.inject.Inject;
 import net.runelite.api.*;
+import net.runelite.api.Point;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.client.ui.overlay.*;
 
 /**
- * The 21x21 area's edge on the ground, while the aggression timer runs, when
- * "Aggression area lines" is on (off by default: the base NPC Aggression
- * Timer plugin draws the same lines). Tile outlines along the edge only.
+ * The outline of the remembered aggression areas on the ground, as the base
+ * NPC Aggression Timer plugin draws it: one line around both 21x21 areas
+ * together, amber while NPCs are still aggressive, green once they are not.
+ * The lines stay after the timer runs out, because crossing them is what
+ * resets it. On by default ("Aggression area lines"). Draws segments the
+ * plugin worked out on the last tick; nothing is computed per frame beyond
+ * projecting them.
  */
 class AggressionAreaOverlay extends Overlay
 {
-	private static final Color LINE = new Color(255, 170, 40, 160);
+	private static final Color RUNNING = new Color(255, 170, 40, 170);
+	private static final Color CALM = new Color(0, 200, 83, 220);
+	/** Only lines this near the player, as the base plugin clips to 20 tiles. */
+	private static final int NEAR = 20;
 
 	private final Client client;
 	private final CombatVitalsPlugin plugin;
@@ -32,48 +41,45 @@ class AggressionAreaOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		final AggressionTimer timer = plugin.aggressionArea();
-		if (timer == null || !linesEnabled())
+		final List<int[]> edges = plugin.aggressionEdges();
+		final Player self = client.getLocalPlayer();
+		if (edges.isEmpty() || self == null || !config.aggressionTimer() || !config.aggressionAreaLines()
+			|| !VitalsHalves.combat(config))
 		{
 			return null;
 		}
-		graphics.setColor(LINE);
-		graphics.setStroke(new BasicStroke(1));
-		for (int x = timer.minX(); x <= timer.maxX(); x++)
+		final WorldView view = client.getTopLevelWorldView();
+		final int px = self.getWorldLocation().getX();
+		final int py = self.getWorldLocation().getY();
+		final int plane = plugin.aggressionPlane();
+		graphics.setColor(plugin.aggressionCalm() ? CALM : RUNNING);
+		graphics.setStroke(new BasicStroke(2));
+		for (int[] e : edges)
 		{
-			for (int y = timer.minY(); y <= timer.maxY(); y++)
+			if (Math.abs(e[0] - px) > NEAR || Math.abs(e[1] - py) > NEAR)
 			{
-				if (onEdge(timer, x, y))
-				{
-					outline(graphics, x, y, timer.plane());
-				}
+				continue;
+			}
+			final Point a = corner(view, e[0], e[1], plane);
+			final Point b = corner(view, e[2], e[3], plane);
+			if (a != null && b != null)
+			{
+				graphics.drawLine(a.getX(), a.getY(), b.getX(), b.getY());
 			}
 		}
 		return null;
 	}
 
-	private boolean linesEnabled()
+	/** A tile corner on screen: the south-west corner of tile (x, y). */
+	private Point corner(WorldView view, int x, int y, int plane)
 	{
-		return config.aggressionTimer() && config.aggressionAreaLines() && VitalsHalves.combat(config);
-	}
-
-	private static boolean onEdge(AggressionTimer timer, int x, int y)
-	{
-		return x == timer.minX() || x == timer.maxX() || y == timer.minY() || y == timer.maxY();
-	}
-
-	private void outline(Graphics2D graphics, int x, int y, int plane)
-	{
-		final LocalPoint local = LocalPoint.fromWorld(client.getTopLevelWorldView(),
-			new net.runelite.api.coords.WorldPoint(x, y, plane));
-		if (local == null)
+		final LocalPoint tile = LocalPoint.fromWorld(view, x, y);
+		if (tile == null)
 		{
-			return;
+			return null;
 		}
-		final Polygon poly = Perspective.getCanvasTilePoly(client, local);
-		if (poly != null)
-		{
-			graphics.draw(poly);
-		}
+		final int half = Perspective.LOCAL_TILE_SIZE / 2;
+		return Perspective.localToCanvas(client, new LocalPoint(tile.getX() - half, tile.getY() - half, view),
+			plane);
 	}
 }

@@ -354,3 +354,5 @@ sidebarPosition int
 showNpcStats boolean
 alertFollowNotificationVolume boolean
 sidebarTourSeen int
+# 2026-12-10: aggression lines on by default, turned on once for existing players (RUNELITE-524).
+aggressionLinesDefaulted boolean
