@@ -22,8 +22,8 @@ public class HubRulesTest
 	private static final Path MAIN = Paths.get("src/main/java");
 	/** Calibrated against Plugin Hub review bot (204k on #20149 vs 178,162 raw chars/4); matches tools/tokens.py. */
 	private static final double CALIBRATION = 204_000.0 / 178_162.0;
-	/** Stay well under the Plugin Hub's 200k-token review limit. */
-	private static final int MAX_ESTIMATED_TOKENS = 190_000;
+	/** Stay under the Plugin Hub's 200k-token review limit (raised from 190k by the Board 2026-12-10; a split task follows). */
+	private static final int MAX_ESTIMATED_TOKENS = 195_000;
 
 	/** "Use of javax.sound, use net.runelite.client.audio.AudioPlayer instead" (plugin-hub #20795). */
 	@Test
@@ -32,7 +32,7 @@ public class HubRulesTest
 		assertEquals("lines naming javax.sound", new ArrayList<String>(), linesContaining("javax.sound"));
 	}
 
-	/** Keep main Java source under 190k estimated tokens (Hub bot refuses at 200k). */
+	/** Keep main Java source under 195k estimated tokens (Hub bot refuses at 200k). */
 	@Test
 	public void mainSourceUnderTokenLimit() throws IOException
 	{

@@ -101,6 +101,19 @@ public class TargetCardTest
 		assertTrue(card.toString(), card.contains("Defence = Stab 50  Slash 25  Crush 19"));
 		assertTrue(card.toString(), card.contains(" = Magic 400  Ranged 400"));
 		assertTrue(card.toString(), card.contains("Weakness = Earth 30%, Crush"));
+		assertTrue(card.toString(), card.contains("Defence level = 80"));
+		assertTrue(card.toString(), card.contains("Aggressive = Yes"));
+	}
+
+	/** The regenerated table carries no wiki markup ([[link|text]] or {{template}}). */
+	@Test
+	public void bundledTableHasNoWikiMarkup()
+	{
+		for (NpcStats s : NpcStats.load().values())
+		{
+			final String text = s.name + " " + s.aggressive + " " + s.maxHit + " " + s.style;
+			assertFalse(text, text.contains("[[") || text.contains("{{"));
+		}
 	}
 
 	@Test

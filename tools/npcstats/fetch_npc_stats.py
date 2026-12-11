@@ -19,6 +19,7 @@ Source: https://oldschool.runescape.wiki/w/Bucket:Infobox_monster (CC BY-NC-SA 3
 Usage: python3 tools/npcstats/fetch_npc_stats.py
 """
 import json
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -44,13 +45,16 @@ def query(offset):
         return json.load(resp)["bucket"]
 
 
+WIKI_LINK = re.compile(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]")
+
+
 def clean(value):
-    """One tab-free string; lists (repeated fields) joined with '/'; '-' when empty."""
+    """One tab-free string; lists (repeated fields) joined with '/'; wiki links as their text; '-' when empty."""
     if value is None:
         return "-"
     if isinstance(value, list):
         value = "/".join(str(v) for v in value)
-    value = str(value).replace("\t", " ").replace("\n", " ").strip()
+    value = WIKI_LINK.sub(r"\1", str(value)).replace("\t", " ").replace("\n", " ").strip()
     return value or "-"
 
 
