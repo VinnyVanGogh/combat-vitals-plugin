@@ -137,6 +137,19 @@ public interface CombatVitalsConfig extends Config
 	)
 	default boolean showCombatXp()
 	{
+		// Off by default (Board, 2026-12-10): opt in to the XP line over you.
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "showOverheadPrayer",
+		name = "Prayer above readout",
+		description = "Redraw a player's overhead prayer icon and skull above the readout so it never hides them.",
+		section = displaySection,
+		position = 11
+	)
+	default boolean showOverheadPrayer()
+	{
 		return true;
 	}
 
@@ -231,7 +244,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "overheadStyle",
 		name = "Style",
 		description =
-			"Bar behind text draws a health bar sized to fit the text, carrying the colour so the text can stay white. Text above health bar lifts the text clear of the game's own bar instead. Text only draws coloured text where it falls, which will overlap the game's bar.",
+			"Bar behind text draws a health bar sized to the text. Text above health bar lifts the text clear of the game's bar. Text only draws coloured text where it falls, overlapping the game's bar.",
 		section = pillarsSection,
 		position = 0
 	)
@@ -245,7 +258,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "barBackground",
 		name = "Bar background",
 		description =
-			"Colour behind the health fill, used by the Bar behind text style. Opaque by default so the game's own health bar does not show through it. Lower the alpha to let it show again.",
+			"Colour behind the health fill, used by the Bar behind text style. Opaque by default; lower the alpha to let the game's bar show through.",
 		section = pillarsSection,
 		position = 3
 	)
@@ -271,7 +284,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "hideGameHealthBar",
 		name = "Hide game health bar",
 		description =
-			"Replace the game's own green and red health bar with the plugin's: your target and you get the readout, and every other player and NPC that shows a bar gets a plain one drawn in the game's place, so no bar goes missing. Hitsplats and overhead chat stay. Overrides Interface Styles' HD health bars while on, and gives them back when off.",
+			"Replace the game's health bar with the plugin's readout on you and your target; every other bar is redrawn plain. Overrides Interface Styles' HD bars while on.",
 		section = displaySection,
 		position = 5
 	)
@@ -288,7 +301,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "hideGameOverheadChat",
 		name = "Chat above readout",
 		description =
-			"While the readout or skilling badge is over you or your opponent, take the game's own overhead chat line off and draw it above the readout instead, so it is never hidden under it. The message keeps its full time on screen and goes back to the game when the readout goes. Off: the game draws its own line and the plugin adds nothing. A skilling NPC is never touched.",
+			"While the readout or badge is over you or your opponent, draw the game's overhead chat above it instead of under it. Off: the game draws its own line.",
 		section = displaySection,
 		position = 6
 	)
@@ -377,7 +390,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "showPlayerHitpoints",
 		name = "Look up player hitpoints",
 		description =
-			"Fetch the opponent's Hitpoints level from the hiscores so their health can be shown as a number rather than a percentage. One lookup per opponent, cached. Sends their display name to Jagex's hiscores service. The stock Opponent Information plugin does this with no way to turn it off.",
+			"Fetch the opponent's Hitpoints level from the hiscores so their health shows as a number, not a percentage. One cached lookup per opponent. Sends their display name to Jagex's hiscores service.",
 		section = targetSection,
 		position = 3
 	)
@@ -431,7 +444,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "bigTargetRule",
 		name = "Big target is",
 		description =
-			"What counts as a big target. A boss is any NPC the game's boss health bar is showing, or one on the plugin's list of bosses. Max HP uses Big target max HP; an NPC whose max HP is unknown counts as an other target.",
+			"What counts as a big target. A boss is any NPC the game's boss health bar is showing, or one on the plugin's list. Max HP uses Big target max HP.",
 		section = targetSection,
 		position = 7
 	)
@@ -456,7 +469,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "splashMode",
 		name = "Splashing mode",
-		description = "For AFK Magic: when you attack an NPC with a combat spell, show your Magic attack bonus and chance to hit it (OSRS wiki formula), and warn when the bonus is too high to splash. Information only.",
+		description = "For AFK Magic: when you attack an NPC with a combat spell, show your Magic attack bonus and chance to hit it, and warn when the bonus is too high to splash.",
 		section = targetSection,
 		position = 9
 	)
@@ -530,7 +543,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "castsLeft",
 		name = "Show casts left",
-		description = "Show the spell, its rune cost and the casts you have left, counting your inventory, rune pouch, combination runes and staves. Shows while you autocast, or briefly after a manual cast.",
+		description = "Show the spell, its rune cost and the casts you have left (inventory, rune pouch, combination runes, staves). Shows while you autocast, or briefly after a cast.",
 		section = targetSection,
 		position = 12
 	)
@@ -752,7 +765,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "skillingEnabled",
 		name = "Skilling badge",
 		description =
-			"When you work a fishing spot or another skilling NPC, draw a badge over your head, where your own health bar sits, in the skill's colour: the skill's icon, your level, your boost, and a line with your progress to the next level.",
+			"When you work a fishing spot or another skilling NPC, draw a badge over your head in the skill's colour: icon, level, boost, and progress to the next level.",
 		section = skillingSection,
 		position = 0
 	)
@@ -765,7 +778,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "skillingCatches",
 		name = "Show what you can catch",
 		description =
-			"On a fishing spot, show every fish the method you clicked (Net, Bait, Lure, Cage, Harpoon...) can give, as icons in the badge's inventory line: the ones your boosted level can catch now at full strength, the rest dimmed with the level they need. The fish you last caught leads. Spots the plugin does not know show no icons.",
+			"On a fishing spot, show every fish the method you clicked can give as icons in the badge's inventory line; fish you cannot catch yet are dimmed with the level they need.",
 		section = skillingSection,
 		position = 12
 	)
@@ -778,7 +791,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "skillingBoostTimer",
 		name = "Show boost timer",
 		description =
-			"While boosted, show the seconds until the boost drops by one. The game never reports where it is in its drain cycle, so the timer is an estimate (marked ~) from login until a drop is seen, and exact after that. Preserve is accounted for.",
+			"While boosted, show the seconds until the boost drops by one. An estimate (marked ~) until the first drop is seen. Preserve is accounted for.",
 		section = skillingSection,
 		position = 22
 	)
@@ -791,7 +804,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "skillingBoostSource",
 		name = "Show boost source",
 		description =
-			"Name what the boost came from, when it can be known: the potion or food you just drank or ate, or the special attack of the tool you are wielding. Otherwise nothing is shown rather than a guess.",
+			"Name what the boost came from when it can be known (a potion, food or tool special attack); otherwise nothing is shown.",
 		section = skillingSection,
 		position = 23
 	)
@@ -804,7 +817,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "skillingSpecEnergy",
 		name = "Show spec energy",
 		description =
-			"When the wielded tool has a special attack that boosts the skill (dragon, infernal, crystal and 3rd age axes, pickaxes and harpoons), show the remaining special attack energy.",
+			"When the wielded tool has a special attack that boosts the skill, show the remaining special attack energy.",
 		section = skillingSection,
 		position = 24
 	)
@@ -830,7 +843,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "skillingInventoryBar",
 		name = "Show inventory fill",
 		description =
-			"Draw an inventory line under the badge, \"Inv 26/28 free\", on a bar that fills from green to yellow to red as your inventory fills. Stackables (feathers, bait, coin pouches), tools and equipment hold their slot, so they are not free, but do not count as filling; red means no free slot is left.",
+			"Draw an inventory line under the badge, \"Inv 26/28 free\", on a bar that fills from green to red as your inventory fills. Stackables, tools and equipment do not count as filling; red means no free slot is left.",
 		section = skillingSection,
 		position = 15
 	)
@@ -843,7 +856,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "skillingContainers",
 		name = "Show containers",
 		description =
-			"Under the inventory line, a line for each container you carry that holds what you are gathering: \"Log basket 12/28 free\" while woodcutting, the fish barrel while fishing, the coal bag while mining, essence pouches while runecrafting. A basket, barrel or coal bag shows \"?\" until you Check it once after logging in; the plugin never guesses what is inside.",
+			"Under the inventory line, a line for each container you carry that holds what you are gathering (log basket, fish barrel, coal bag, essence pouches). Shows \"?\" until you Check it once after logging in.",
 		section = skillingSection,
 		position = 17
 	)
@@ -856,7 +869,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "skillingContainersAsInventory",
 		name = "Count containers as free",
 		description =
-			"Add a container's free space to the inventory line, \"Inv 27/28 free (+16 basket)\", and only notify Inventory full once the container is full too. The coal bag takes coal only, so it is never counted; a container not yet checked counts as no space.",
+			"Add a container's free space to the inventory line, \"Inv 27/28 free (+16 basket)\", and only notify Inventory full once the container is full too. The coal bag is never counted; an unchecked container counts as no space.",
 		section = skillingSection,
 		position = 18
 	)
@@ -869,7 +882,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "skillingIdleMode",
 		name = "Once idle",
 		description =
-			"What the badge does when you stop: Off lets it go as before; Show for a while keeps it up for the seconds below with the header turned to \"Not fishing\"; Until next activity keeps it until you start something else or a fight starts. The level, XP and inventory rows stay.",
+			"What the badge does when you stop: Off lets it go; Show for a while keeps it up for the seconds below; Until next activity keeps it until you start something else or a fight starts.",
 		section = skillingSection,
 		position = 26
 	)
@@ -1188,7 +1201,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pauseAfterIdleSeconds",
 		name = "Idle pause (s)",
-		description = "Pause after this many idle seconds (10 to 600). The session timer and rates pause when no experience has come in for this long, and resume with the next gain.",
+		description = "Pause after this many idle seconds (10 to 600): the session timer and rates stop until the next gain.",
 		section = skillingSection,
 		position = 22
 	)
@@ -1383,7 +1396,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "pillarMode",
 		name = "Show on side pillars",
 		description =
-			"Draw vitals on the bars beside the side panel, where RuneLite's Status Bars draws hitpoints and prayer. Combat: your target's health. Skilling: XP to the next level and inventory fill. If Status Bars is drawing, these sit beside its bars rather than over them.",
+			"Draw vitals on bars beside the side panel, next to RuneLite's Status Bars. Combat: your target's health. Skilling: XP to the next level and inventory fill.",
 		section = pillarsSection,
 		position = 19
 	)
@@ -1431,7 +1444,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarStyle",
 		name = "Pillar style",
-		description = "Status Bars: a dark frame with the fill inside, a shine on the left edge and marks on XP and slots, to match RuneLite's own bars. Flat: one colour on the bar background.",
+		description = "Status Bars: a dark frame with the fill inside and a shine, to match RuneLite's own bars. Flat: one colour on the bar background.",
 		section = pillarsSection,
 		position = 23
 	)
@@ -1479,7 +1492,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarRightSplit",
 		name = "Right split",
-		description = "Split the right pillar in two: side by side (two thin lanes, full height) or top and bottom (an upper and a lower half). Off keeps one pillar.",
+		description = "Split the right pillar in two: side by side or top and bottom. Off keeps one pillar.",
 		section = pillarsSection,
 		position = 43
 	)
@@ -1808,7 +1821,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarAutoSwitch",
 		name = "Auto-switch preset",
-		description = "Switch presets by itself: Skilling while a session runs, otherwise Ranged, Magic or Melee by your weapon. A preset you pick by hand stays until the weapon or activity changes.",
+		description = "Switch presets by itself: Skilling while a session runs, otherwise Ranged, Magic or Melee by your weapon. A hand-picked preset stays until that changes.",
 		section = pillarsSection,
 		position = 69
 	)
@@ -1906,7 +1919,7 @@ public interface CombatVitalsConfig extends Config
 		keyName = "nextSpotArrow",
 		name = "Next spot arrow",
 		description =
-			"Point the game's hint arrow at the nearest fishing spot (same kind: net/bait, lure/bait, cage/harpoon...), tree or rock of the kind you were working, when yours moves or runs out. The arrow comes down when you click it or start working it, walk too far away, or change activity. Right-clicking the fishing, woodcutting or mining badge offers 'Point to next spot'. Never replaces a hint arrow that a quest or clue has set.",
+			"Point the game's hint arrow at the nearest spot, tree or rock of the kind you were working when yours moves or runs out. Never replaces a quest or clue arrow.",
 		section = skillingSection,
 		position = 28
 	)
@@ -1944,7 +1957,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertGatheringStopped",
 		name = "Stopped gathering",
-		description = "Notify when you have had no gathering animation or experience for the delay below. Not sent when you walk away, bank, drop, log out, or the inventory fills or the spot moves.",
+		description = "Notify when you have had no gathering animation or experience for the delay below. Not sent when you walk away, bank, log out, or the spot moves.",
 		section = alertsSection,
 		position = 1
 	)
@@ -2217,7 +2230,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertCokeLow",
 		name = "Stove: coke runs low",
-		description = "While pumping: notify a little before the stove's coke runs out ('Warn before' above). The badge counts it down once it has timed the stove burning down a step.",
+		description = "While pumping: notify a little before the stove's coke runs out ('Warn before' above).",
 		section = alertsSection,
 		position = 22
 	)
@@ -2445,7 +2458,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "forestryHighlightAll",
 		name = "All Forestry parts",
-		description = "Also outline the parts that are not the right one, as RuneLite's Woodcutting plugin does. Off: only the correct target, once the game has shown which it is.",
+		description = "Also outline the parts that are not the right one, as RuneLite's Woodcutting plugin does. Off: only the correct target.",
 		section = skillingSection,
 		position = 55
 	)
@@ -2571,7 +2584,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "buffTimers",
 		name = "Show buff timers",
-		description = "Show a corner panel of running potion, spell and teleblock timers, as RuneLite's Timers & Buffs plugin does. Off by default so the two do not show the same timers twice.",
+		description = "Show a corner panel of running potion, spell and teleblock timers, as RuneLite's Timers & Buffs plugin does. Off by default to avoid duplicates.",
 		section = skillingSection,
 		position = 65
 	)

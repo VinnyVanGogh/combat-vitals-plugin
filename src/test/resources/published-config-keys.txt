@@ -352,3 +352,5 @@ pillarUserPresets String
 sidebarPosition int
 # 2026-12-10: Combat XP over you (RUNELITE-785).
 showCombatXp boolean
+# 2026-12-10: Prayer above readout (RUNELITE-785).
+showOverheadPrayer boolean
