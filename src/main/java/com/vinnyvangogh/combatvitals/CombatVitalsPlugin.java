@@ -327,7 +327,7 @@ public class CombatVitalsPlugin extends Plugin
 
 	/** The experience the fight is giving, drawn over you while in combat; null when none. */
 	@Getter
-	private volatile String combatXpText;
+	private volatile List<CombatXpText.Part> combatXpParts;
 
 	/**
 	 * The skilling badge, while a fishing spot, tree, rock or other skilling
@@ -786,7 +786,7 @@ public class CombatVitalsPlugin extends Plugin
 		readout = null;
 		selfReadout = null;
 		pillarTarget = null;
-		combatXpText = null;
+		combatXpParts = null;
 		opponent = null;
 		combat.clear();
 		clearSkilling();
@@ -1036,7 +1036,7 @@ public class CombatVitalsPlugin extends Plugin
 				readout = null;
 				pillarTarget = null;
 				selfReadout = null;
-				combatXpText = null;
+				combatXpParts = null;
 				clearSkilling();
 				if (spotPathing != null)
 				{
@@ -2441,8 +2441,8 @@ public class CombatVitalsPlugin extends Plugin
 		readout = VitalsHalves.combat(config) ? buildReadout() : null;
 		selfReadout = VitalsHalves.combat(config) ? buildSelfReadout() : null;
 		pillarTarget = VitalsHalves.combat(config) ? buildReadout(false) : null;
-		combatXpText = VitalsHalves.combat(config) && combat.inCombat(Instant.now(), timeout())
-			? CombatXpText.of(session.latest(LiveVitals.COMBAT_SKILLS), session::xpGained) : null;
+		combatXpParts = CombatXpText.build(VitalsHalves.combat(config) && config.showCombatXp(),
+			combat.inCombat(Instant.now(), timeout()), session.latest(LiveVitals.COMBAT_SKILLS), session::xpGained);
 		skillingReadout = VitalsHalves.skilling(config) ? buildSkillingReadout() : null;
 		// Followed every tick, not only while the sidebar is open, so the card knows its skill when it is opened.
 		cardHold.seen(skillingReadout == null ? null : skillingReadout.getSkill());
