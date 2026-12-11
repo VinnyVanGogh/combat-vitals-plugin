@@ -1,13 +1,18 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.util.*;
+import java.util.List;
 import java.util.function.Supplier;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.Point;
 import net.runelite.api.coords.*;
+import net.runelite.api.gameval.SpriteID;
+import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.game.SpriteManager;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.*;
 
@@ -42,13 +47,17 @@ class CombatVitalsOverheadOverlay extends Overlay
 	private final CombatVitalsPlugin plugin;
 	private final CombatVitalsConfig config;
 	private final SkillingBadgeRenderer badge;
+	private final SkillIconManager skillIconManager;
+	private final SpriteManager spriteManager;
 	/** The badge's box this frame when it was drawn over the spot, else null. */
 	private Rectangle spotBadgeBox;
 
 	@Inject
 	CombatVitalsOverheadOverlay(Client client, CombatVitalsPlugin plugin, CombatVitalsConfig config,
-		SkillingBadgeRenderer badge)
+		SkillingBadgeRenderer badge, SkillIconManager skillIconManager, SpriteManager spriteManager)
 	{
+		this.spriteManager = spriteManager;
+		this.skillIconManager = skillIconManager;
 		this.client = client;
 		this.plugin = plugin;
 		this.config = config;
@@ -76,7 +85,8 @@ class CombatVitalsOverheadOverlay extends Overlay
 			CombatVitalsPlugin.Readout opponent = gated(plugin.getReadout());
 			if (opponent != null && (opponent.isNpc() || config.overheadForPlayers()))
 			{
-				liftChat(graphics, opponent.getActor(), draw(graphics, opponent), covered);
+				Rectangle box = draw(graphics, opponent);
+				liftChat(graphics, opponent.getActor(), withIcons(graphics, opponent.getActor(), box), covered);
 			}
 
 			// Both sides in one visual language. Getting your own health from some
@@ -107,7 +117,8 @@ class CombatVitalsOverheadOverlay extends Overlay
 			// once: the bar and the badge are one stack over one actor, so one
 			// copy of the line, lifted clear of both, is all that is wanted.
 			Rectangle stack = OverheadStack.union(selfBar, overHead);
-			stack = OverheadStack.union(stack, drawCombatXp(graphics, stack));
+			stack = withIcons(graphics, client.getLocalPlayer(), stack);
+			stack =OverheadStack.union(stack, drawCombatXp(graphics, stack));
 			liftChat(graphics, client.getLocalPlayer(), stack, covered);
 			return null;
 		}
@@ -190,25 +201,101 @@ class CombatVitalsOverheadOverlay extends Overlay
 		return badge.drawAt(graphics, readout, head.getX(), bottom);
 	}
 
+	/**
+	 * The player's overhead prayer icon and skull, in the game's own sprites,
+	 * drawn just above {@code box} (which hides the game's copy). Players only:
+	 * the API exposes no overhead icon for an NPC.
+	 *
+	 * @return {@code box} grown to take in the icons, or {@code box} itself when
+	 *         there is nothing to draw
+	 */
+	private Rectangle withIcons(Graphics2D graphics, Actor actor, Rectangle box)
+	{
+		if (box == null || !config.showOverheadPrayer() || !(actor instanceof Player))
+		{
+			return box;
+		}
+		final Player player = (Player) actor;
+		final BufferedImage[] images = new BufferedImage[2];
+		int count = 0;
+		final int skull = OverheadIcons.skullIndex(player.getSkullIcon());
+		if (skull >= 0)
+		{
+			images[count] = spriteManager.getSprite(SpriteID.HEADICONS_PK, skull);
+			count += images[count] == null ? 0 : 1;
+		}
+		final int prayer = OverheadIcons.prayerIndex(player.getOverheadIcon());
+		if (prayer >= 0)
+		{
+			images[count] = spriteManager.getSprite(SpriteID.HEADICONS_PRAYER, prayer);
+			count += images[count] == null ? 0 : 1;
+		}
+		if (count == 0)
+		{
+			return box;
+		}
+
+		final int[] widths = new int[count];
+		final int[] heights = new int[count];
+		for (int i = 0; i < count; i++)
+		{
+			widths[i] = images[i].getWidth();
+			heights[i] = images[i].getHeight();
+		}
+		final Rectangle row = OverheadIcons.row(box, widths, heights);
+		int x = row.x;
+		for (int i = 0; i < count; i++)
+		{
+			graphics.drawImage(images[i], x, row.y + row.height - heights[i], null);
+			x += widths[i] + OverheadStack.GAP;
+		}
+		return OverheadStack.union(box, row);
+	}
+
 	/** The fight's experience as a line over your head, above whatever is already stacked there. */
 	private Rectangle drawCombatXp(Graphics2D graphics, Rectangle below)
 	{
-		final String text = plugin.getCombatXpText();
+		final List<CombatXpText.Part> parts = config.showCombatXp() ? plugin.getCombatXpParts() : null;
 		final Player self = client.getLocalPlayer();
-		if (text == null || self == null)
+		if (parts == null || parts.isEmpty() || self == null)
 		{
 			return null;
 		}
-		final Point head = onScreen(() -> self.getCanvasTextLocation(graphics, text, zOffset(self)));
+		final Point head = onScreen(() -> self.getCanvasTextLocation(graphics, "", zOffset(self)));
 		if (head == null)
 		{
 			return null;
 		}
+
+		// Each gain is its skill's icon then the amount in the skill's colour,
+		// on the backing the readout and badge rows use.
 		final FontMetrics metrics = graphics.getFontMetrics();
-		final int y = head.getY() - OverheadStack.liftAbove(below) - config.skillingOffset();
-		OverlayUtil.renderTextLocation(graphics, new Point(head.getX(), y), text, Color.WHITE);
-		return new Rectangle(head.getX(), y - metrics.getAscent(), metrics.stringWidth(text),
+		final BufferedImage[] icons = new BufferedImage[parts.size()];
+		final int[] widths = new int[parts.size()];
+		for (int i = 0; i < widths.length; i++)
+		{
+			icons[i] = skillIconManager.getSkillImage(parts.get(i).getSkill(), true);
+			widths[i] = SkillingBadgeRenderer.sessionIconWidth(icons[i]) + metrics.stringWidth(parts.get(i).getText());
+		}
+		final int bottom = CombatXpLayout.bottom(head.getY(), metrics.getDescent(), below, config.skillingOffset());
+		final Rectangle box = CombatXpLayout.box(head.getX(), bottom, CombatXpLayout.contentWidth(widths),
 			metrics.getAscent() + metrics.getDescent());
+		Bars.across(graphics, box, 0, SkillColours.DEFAULT, config.barBackground());
+
+		int x = box.x + PAD_X;
+		for (int i = 0; i < widths.length; i++)
+		{
+			final int icon = SkillingBadgeRenderer.sessionIconWidth(icons[i]);
+			if (icon > 0)
+			{
+				SkillingBadgeRenderer.drawSessionIcon(graphics, icons[i], x,
+					box.y + (box.height - SkillingBadgeRenderer.SESSION_ICON) / 2, icon - SkillingBadgeRenderer.ICON_GAP);
+			}
+			OverlayUtil.renderTextLocation(graphics, new Point(x + icon, box.y + PAD_Y + metrics.getAscent()),
+				parts.get(i).getText(), CombatXpText.colour(parts.get(i).getSkill()));
+			x += widths[i] + CombatXpLayout.PART_GAP;
+		}
+		return box;
 	}
 
 	/** Above the fishing spot, or the middle of the tree or rock; null when neither is known or on screen. */
