@@ -25,7 +25,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "combatVitals",
 		name = "Combat vitals",
-		description = "Health for your target and for you: the panel, the readout over the target, your own health, the game health bar swap and the combat side pillar. Off turns all of it off.",
+		description = "Health for your target and you: panel, readout, your own health, game bar swap and combat pillar. Off turns all of it off.",
 		position = 0
 	)
 	default boolean combatVitals()
@@ -119,13 +119,25 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "overheadOnlyAfterDamage",
 		name = "Only after damage",
-		description = "Show the readout over a target (or over you) only for a few seconds after it takes a hit, like the game's own health bar. Off: it stays up for as long as it is shown today.",
+		description = "Show the readout only for a few seconds after the target (or you) takes a hit, like the game's health bar.",
 		section = displaySection,
 		position = 9
 	)
 	default boolean overheadOnlyAfterDamage()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "showCombatXp",
+		name = "Combat XP over you",
+		description = "In a fight, show the XP it gives above your head.",
+		section = displaySection,
+		position = 10
+	)
+	default boolean showCombatXp()
+	{
+		return true;
 	}
 
 	@ConfigItem(
@@ -290,7 +302,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "aggressionTimer",
 		name = "NPC aggression timer",
-		description = "Count down the ten minutes after which nearby NPCs stop being aggressive, in the panel and the skilling badge's corner. Starts when an NPC attacks you; resets when you leave the 21x21 area, hop worlds or change floors. This plugin's own timer: it does not read the base NPC Aggression Timer plugin.",
+		description = "Count down the ten minutes after which nearby NPCs stop being aggressive. Starts when an NPC attacks you; resets when you leave the 21x21 area, hop worlds or change floors.",
 		section = displaySection,
 		position = 7
 	)
@@ -444,7 +456,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "splashMode",
 		name = "Splashing mode",
-		description = "For AFK Magic training: when you attack an NPC with a combat spell, show your Magic attack bonus and your chance to hit it, from the OSRS wiki's accuracy formula, and warn when the bonus is too high to splash. Information only: nothing is cast, clicked or changed for you.",
+		description = "For AFK Magic: when you attack an NPC with a combat spell, show your Magic attack bonus and chance to hit it (OSRS wiki formula), and warn when the bonus is too high to splash. Information only.",
 		section = targetSection,
 		position = 9
 	)
@@ -457,7 +469,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "splashMaxChance",
 		name = "Splash: warn at %",
-		description = "Splashing mode warns in red while your chance to hit the target is above this. At 0 any chance to hit warns; a Magic attack bonus of -64 or lower is a 0% chance against anything.",
+		description = "Splashing mode warns in red while your chance to hit the target is above this. At 0 any chance to hit warns.",
 		section = targetSection,
 		position = 10
 	)
@@ -469,7 +481,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "autoSplash",
 		name = "Auto-detect splashing",
-		description = "Switch Splashing mode on by itself while your worn Magic attack bonus is at or under the threshold below, and back off above it. Switching the mode by hand wins until your gear next crosses the threshold.",
+		description = "Switch Splashing mode on while your worn Magic attack bonus is at or under the threshold below, off above it. A hand switch wins until your gear next crosses it.",
 		section = targetSection,
 		position = 30
 	)
@@ -518,7 +530,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "castsLeft",
 		name = "Show casts left",
-		description = "Show an overlay with the spell, the runes it costs and how many casts you have left, from the runes in your inventory and rune pouch, counting combination runes and a worn staff or charged tome of fire or water that stands in for a rune. By default it shows while you autocast with a staff, or for a few seconds after you cast a spell by hand. Information only.",
+		description = "Show the spell, its rune cost and the casts you have left, counting your inventory, rune pouch, combination runes and staves. Shows while you autocast, or briefly after a manual cast.",
 		section = targetSection,
 		position = 12
 	)
@@ -530,7 +542,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "castsAlways",
 		name = "Always show",
-		description = "Keep the overlay up all the time instead of only while you cast, for the spell you pick below, or the last spell you cast if none is picked. Replaces a separate casts plugin.",
+		description = "Keep the overlay up all the time instead of only while you cast, for the spell you pick below, or the last spell you cast if none is picked.",
 		section = targetSection,
 		position = 13
 	)
@@ -542,7 +554,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "castsSpell",
 		name = "Always show: spell",
-		description = "The spell to count when Always show is on and you are not casting, by name, e.g. Fire Surge or Ice Barrage. Leave empty for the last spell you cast.",
+		description = "The spell to count when Always show is on and you are not casting, e.g. Fire Surge. Empty: the last spell you cast.",
 		section = targetSection,
 		position = 14
 	)
@@ -555,7 +567,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "castsOnlyBelow",
 		name = "Show only below",
-		description = "Show the overlay only when you have fewer than this many casts left. 0 shows it always. Unlimited casts never show while this is set. The low-casts alert is not affected.",
+		description = "Show the overlay only when you have fewer than this many casts left. 0 shows it always. Unlimited casts never show while this is set.",
 		section = targetSection,
 		position = 15
 	)
@@ -567,7 +579,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "castsMerge",
 		name = "Merge into splash card",
-		description = "Show the casts line on the combat card while Splashing mode is on. Off keeps that card to the Magic bonus and hit chance; the casts are never shown on a second card.",
+		description = "Show the casts line on the combat card while Splashing mode is on. Off keeps that card to the Magic bonus and hit chance.",
 		section = targetSection,
 		position = 16
 	)
@@ -592,7 +604,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "castsAlertLow",
 		name = "Casts: running low",
-		description = "Notify when your casts drop to the warn level. It fires once, and again after you restock above it. Follows the sidebar mute and Mute alert sounds.",
+		description = "Notify when your casts drop to the warn level. Fires once, and again after you restock above it.",
 		section = targetSection,
 		position = 18
 	)
@@ -629,7 +641,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "splashAlertStopSoon",
 		name = "Splash: stops soon",
-		description = "Notify a little before splashing stops by itself: the OSRS wiki says the player stops attacking after 20 minutes without input. Any mouse or keyboard input restarts the count. Information only: nothing is clicked for you.",
+		description = "Notify a little before splashing stops by itself (the player stops attacking after 20 minutes without input). Any mouse or keyboard input restarts the count.",
 		section = targetSection,
 		position = 21
 	)
@@ -666,7 +678,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "gemstoneCrab",
 		name = "Gemstone Crab mode",
-		description = "At the Gemstone Crab: show its health and how long until it burrows (its health bar is a timer of about ten minutes, not damage), then how long its shell stays. Information only.",
+		description = "At the Gemstone Crab: show its health and how long until it burrows (its health bar is a ten minute timer), then how long its shell stays.",
 		section = targetSection,
 		position = 24
 	)
@@ -679,7 +691,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "gemstoneCrabWarnSeconds",
 		name = "Crab: warn at (s)",
-		description = "The about-to-burrow alert and the cave arrow start this many seconds before the crab burrows. At 0 the arrow and the alert wait for the burrow itself.",
+		description = "The about-to-burrow alert and the cave arrow start this many seconds before the crab burrows. At 0 they wait for the burrow itself.",
 		section = targetSection,
 		position = 25
 	)
@@ -691,7 +703,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "gemstoneCrabArrow",
 		name = "Crab: cave arrow",
-		description = "Draw an arrow and an outline over the cave to crawl through, once the crab has burrowed, until you crawl through or the next crab spawns. Drawing only: nothing is clicked for you.",
+		description = "Draw an arrow and an outline over the cave to crawl through, once the crab has burrowed, until you crawl through or the next crab spawns.",
 		section = targetSection,
 		position = 26
 	)
@@ -1176,7 +1188,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pauseAfterIdleSeconds",
 		name = "Idle pause (s)",
-		description = "Pause after this many idle seconds (10 to 600). The session timer and the XP and action rates pause when no experience has come in for this long, and resume with the next gain. Paused time is left out of the rates.",
+		description = "Pause after this many idle seconds (10 to 600). The session timer and rates pause when no experience has come in for this long, and resume with the next gain.",
 		section = skillingSection,
 		position = 22
 	)
@@ -1200,7 +1212,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "skillingPosition",
 		name = "Badge position",
-		description = "Over your head; over the spot, tree or rock you are working (over your head when idle); or fixed on screen, where Alt-drag moves it like any other overlay.",
+		description = "Over your head; over the spot, tree or rock you are working; or fixed on screen, where Alt-drag moves it.",
 		section = pillarsSection,
 		position = 9
 	)
@@ -1250,7 +1262,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "skillingHideInCombat",
 		name = "Hide in combat (over head)",
-		description = "Over your head only: hide the badge while you are being hit or hitting back. Fighting a target always replaces it there. Fixed or over the spot, a fight never hides it; it says 'in combat' instead.",
+		description = "Over your head only: hide the badge while you are being hit or hitting back. Fixed or over the spot, a fight never hides it; it says 'in combat' instead.",
 		section = skillingSection,
 		position = 1
 	)
@@ -1334,7 +1346,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "skillingGearWarning",
 		name = "Warn if missing gear",
-		description = "When you click a fishing spot without the tool, bait or level the option needs, say what is missing on the badge straight away. The click itself is never changed.",
+		description = "When you click a fishing spot without the tool, bait or level the option needs, say what is missing on the badge.",
 		section = skillingSection,
 		position = 14
 	)
@@ -1358,7 +1370,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "skillingBadgeLayout",
 		name = "Badge layout",
-		description = "Full: every session stat on, wrapping to two lines when the row would be wider than the badge. Compact: one short line, \"24 caught | 10.6k xp/h\".",
+		description = "Full: every session stat, wrapping to two lines when wide. Compact: one short line, \"24 caught | 10.6k xp/h\".",
 		section = pillarsSection,
 		position = 8
 	)
@@ -1407,7 +1419,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarLabels",
 		name = "Pillar labels",
-		description = "What each pillar says at its top, as Status Bars does: an icon for what it is (the skill, a backpack, a heart) and the number under it (XP percent or XP left, free or used slots, your target's hitpoints), the icon alone, or nothing. Hover a pillar for the whole story.",
+		description = "What each pillar says at its top, as Status Bars does: an icon and a number, the icon alone, or nothing. Hover a pillar for more.",
 		section = pillarsSection,
 		position = 22
 	)
@@ -1419,7 +1431,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarStyle",
 		name = "Pillar style",
-		description = "Status Bars: a dark frame with the fill inside, a shine down its left edge, a mark every 25% on XP and one per slot on the inventory, to match RuneLite's own bars beside them. Flat: one colour on the bar background.",
+		description = "Status Bars: a dark frame with the fill inside, a shine on the left edge and marks on XP and slots, to match RuneLite's own bars. Flat: one colour on the bar background.",
 		section = pillarsSection,
 		position = 23
 	)
@@ -1443,7 +1455,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarLeftSource",
 		name = "Left 1st source",
-		description = "What the left pillar shows: the whole pillar, or with a split its left lane or upper half. Default is the pillar as it always was: your target's health while fighting, XP while skilling.",
+		description = "What the left pillar shows: the whole pillar, or with a split its left lane or upper half. Default: your target's health while fighting, XP while skilling.",
 		section = pillarsSection,
 		position = 41
 	)
@@ -1479,7 +1491,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarRightSource",
 		name = "Right 1st source",
-		description = "What the right pillar shows: the whole pillar, or with a split its left lane or upper half. Default is the pillar as it always was: inventory fill while skilling.",
+		description = "What the right pillar shows: the whole pillar, or with a split its left lane or upper half. Default: inventory fill while skilling.",
 		section = pillarsSection,
 		position = 44
 	)
@@ -1748,7 +1760,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarSaveAs",
 		name = "Save pillars as",
-		description = "Type a name and press Enter to save the pillars as set now as your own preset (up to 24 characters; the same name replaces it). The box clears when saved.",
+		description = "Type a name and press Enter to save the pillars as set now as your own preset (up to 24 characters; the same name replaces it).",
 		section = pillarsSection,
 		position = 65
 	)
@@ -1796,7 +1808,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarAutoSwitch",
 		name = "Auto-switch preset",
-		description = "Switch presets by itself: Skilling while a skilling session runs, otherwise Ranged, Magic or Melee by the weapon you wield, using the four preset names below. It changes only when the weapon or activity does, so a preset you pick by hand stays until then. Off by default.",
+		description = "Switch presets by itself: Skilling while a session runs, otherwise Ranged, Magic or Melee by your weapon. A preset you pick by hand stays until the weapon or activity changes.",
 		section = pillarsSection,
 		position = 69
 	)
@@ -1868,7 +1880,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pillarContainers",
 		name = "Containers on the pillar",
-		description = "With a log basket or fish barrel carried open and its contents known, the inventory pillar shows both as one bar: the container fills first, at the bottom in its own colour, then the inventory on top, and the number is the free space of the two together. Off, or with the container closed or not yet checked, the pillar shows the inventory alone.",
+		description = "With a log basket or fish barrel open and its contents known, the inventory pillar shows both as one bar. Off: the inventory alone.",
 		section = pillarsSection,
 		position = 24
 	)
@@ -1932,7 +1944,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertGatheringStopped",
 		name = "Stopped gathering",
-		description = "Notify when you have had no gathering animation or experience for the delay below. Not sent when you walk away, bank, drop or deposit, log out, or when the inventory filled or the spot moved (those have their own alerts).",
+		description = "Notify when you have had no gathering animation or experience for the delay below. Not sent when you walk away, bank, drop, log out, or the inventory fills or the spot moves.",
 		section = alertsSection,
 		position = 1
 	)
@@ -2069,7 +2081,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertMethodStopped",
 		name = "Stopped pumping",
-		description = "Notify when operating the Blast Furnace pump has had no animation or Strength experience for the stopped delay above. Not sent when you walk away or a fight starts.",
+		description = "Notify when the Blast Furnace pump has had no animation or Strength experience for the stopped delay above. Not sent when you walk away or a fight starts.",
 		section = alertsSection,
 		position = 12
 	)
@@ -2081,7 +2093,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertReclickSoon",
 		name = "Idle logout soon",
-		description = "While pumping: notify a little before the game logs you out for no activity. Any input counts (a click anywhere, moving the camera, typing), not only clicking the pump. The badge shows 'Active' while you are, and counts down 'AFK logout in' once you've been idle 5 seconds.",
+		description = "While pumping: notify a little before the game logs you out for no activity. Any input counts, not only clicking the pump.",
 		section = alertsSection,
 		position = 13
 	)
@@ -2093,7 +2105,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertAutoStopSoon",
 		name = "Pump stops soon",
-		description = "Notify a little before the Blast Furnace pump stops by itself, 100 minutes after you clicked it; click the pump again to restart it. The badge counts it down as 'Pump stops in'.",
+		description = "Notify a little before the Blast Furnace pump stops by itself, 100 minutes after you clicked it; click the pump again to restart it.",
 		section = alertsSection,
 		position = 14
 	)
@@ -2118,7 +2130,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertBirdNest",
 		name = "Bird nest",
-		description = "Notify when a bird's nest falls out of the tree you are chopping. A clue nest goes to the Clue drop alert instead, or comes here when that one is off.",
+		description = "Notify when a bird's nest falls out of the tree you are chopping. A clue nest goes to the Clue drop alert instead.",
 		section = alertsSection,
 		position = 16
 	)
@@ -2142,7 +2154,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertForestryEvent",
 		name = "Forestry event",
-		description = "Notify when a Forestry event (Rising Roots, Struggling Sapling, Flowering Bush, Leprechaun, Poachers, Pheasant Control, Bee Hive, Enchantment Ritual, Friendly Ent) starts near you while you are chopping. RuneLite's Woodcutting plugin has its own per-event alerts; turn one off if you get two.",
+		description = "Notify when a Forestry event starts near you while you are chopping. RuneLite's Woodcutting plugin has its own per-event alerts; turn one off if you get two.",
 		section = alertsSection,
 		position = 18
 	)
@@ -2191,7 +2203,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertRandomEvent",
 		name = "Random event",
-		description = "Notify when a random event is here for you: only when it is talking to you, never someone else's. RuneLite's Random Events plugin can send the same alert.",
+		description = "Notify when a random event is here for you, never someone else's. RuneLite's Random Events plugin can send the same alert.",
 		section = alertsSection,
 		position = 22
 	)
@@ -2205,7 +2217,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertCokeLow",
 		name = "Stove: coke runs low",
-		description = "While pumping: notify a little before the stove's coke runs out ('Warn before' above). The badge counts it down as 'Coke runs out in' once it has timed the stove burning down a step, from how the stove looks.",
+		description = "While pumping: notify a little before the stove's coke runs out ('Warn before' above). The badge counts it down once it has timed the stove burning down a step.",
 		section = alertsSection,
 		position = 22
 	)
@@ -2217,7 +2229,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertNoStoking",
 		name = "Stove: no one stoking",
-		description = "While pumping: notify when the pump gives no Strength experience for a few seconds, which means the stove is out of coke and nobody is refuelling it. The badge says 'Stove: no one stoking'.",
+		description = "While pumping: notify when the pump gives no Strength experience for a few seconds: the stove is out of coke and nobody is refuelling it.",
 		section = alertsSection,
 		position = 22
 	)
@@ -2229,7 +2241,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertWrongWorld",
 		name = "Wrong world",
-		description = "Notify once when you start pumping on a world that is not in 'Pumping worlds'. The badge says 'World 420: not a pumping world' while you pump there.",
+		description = "Notify once when you start pumping on a world that is not in 'Pumping worlds'.",
 		section = alertsSection,
 		position = 22
 	)
@@ -2241,7 +2253,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "pumpWorlds",
 		name = "Wrong world: pumping worlds",
-		description = "The worlds where people keep the Blast Furnace stoked for pumping, separated by commas. World 302 is the usual one, 303 the other (OSRS Wiki). Empty: no world check.",
+		description = "The worlds where people keep the Blast Furnace stoked for pumping, separated by commas (302 and 303). Empty: no world check.",
 		section = alertsSection,
 		position = 22
 	)
@@ -2253,7 +2265,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertSkillingEvent",
 		name = "Mining and fishing events",
-		description = "Notify on a gem found while mining, or a clue bottle or big catch while fishing. Off by default; the voice line is not bundled yet, so it falls back to RuneLite's sound.",
+		description = "Notify on a gem found while mining, or a clue bottle or big catch while fishing. Off by default.",
 		section = alertsSection,
 		position = 23
 	)
@@ -2265,7 +2277,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "autoResetSession",
 		name = "Auto-reset on new activity",
-		description = "Reset the session when the activity changes (yew logs to maple logs, or another skill or resource). The previous session's summary stays on the badge for two minutes.",
+		description = "Reset the session when the activity changes (yew logs to maple logs, or another skill or resource). The previous summary stays on the badge for two minutes.",
 		section = skillingSection,
 		position = 41
 	)
@@ -2277,7 +2289,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "forestryHighlights",
 		name = "Highlight Forestry events",
-		description = "Outline the right part of a Forestry event in the game view: the ritual circle to stand on, the matching bush pair, the sapling's ingredients in order, an empty pheasant nest, the special root, the rainbow, the fox traps, the beeboxes and the entlings. See 'All Forestry parts' to outline the rest too.",
+		description = "Outline the right part of a Forestry event in the game view. See 'All Forestry parts' to outline the rest too.",
 		section = skillingSection,
 		position = 42
 	)
@@ -2409,7 +2421,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "forestryCorrectColour",
 		name = "Correct target colour",
-		description = "The outline colour for the part of a Forestry event to use: the circle to stand on, the bush pair, the sapling ingredient in order, an empty nest, the special root.",
+		description = "The outline colour for the part of a Forestry event to use: the circle, bush pair, sapling ingredient, empty nest or special root.",
 		section = skillingSection,
 		position = 53
 	)
@@ -2433,7 +2445,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "forestryHighlightAll",
 		name = "All Forestry parts",
-		description = "Also outline the parts that are not the right one (every circle, bush, nest and ingredient), as RuneLite's Woodcutting plugin does. Off: only the correct target, once the game has shown which it is. A bush pair and a sapling's order appear as the game tells you.",
+		description = "Also outline the parts that are not the right one, as RuneLite's Woodcutting plugin does. Off: only the correct target, once the game has shown which it is.",
 		section = skillingSection,
 		position = 55
 	)
@@ -2559,7 +2571,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "buffTimers",
 		name = "Show buff timers",
-		description = "Show a corner panel of running potion, spell and teleblock timers (stamina, antifire, antipoison, divine potions, overload, imbued heart, vengeance and more), as RuneLite's Timers & Buffs plugin does. Off by default so the two do not show the same timers twice.",
+		description = "Show a corner panel of running potion, spell and teleblock timers, as RuneLite's Timers & Buffs plugin does. Off by default so the two do not show the same timers twice.",
 		section = skillingSection,
 		position = 65
 	)
@@ -2941,7 +2953,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertSoundShared",
 		name = "Same for every alert",
-		description = "One sound, volume and repeat for every alert, set just below. Off: each alert has its own, further down. Turning an alert on or off still happens per alert.",
+		description = "One sound, volume and repeat for every alert, set just below. Off: each alert has its own, further down.",
 		section = alertsSection,
 		position = 23
 	)
@@ -3837,7 +3849,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertMuteSounds",
 		name = "Mute alert sounds",
-		description = "No sound from any alert: not the plugin's own, and not RuneLite's notification sound (the tray notification and chat message still come). RuneLite plays sound inside its own process, so muting one app in your system's volume mixer may not silence it: use this instead.",
+		description = "No sound from any alert, this plugin's or RuneLite's notification sound (the tray notification and chat message still come).",
 		section = alertsSection,
 		position = 95
 	)
@@ -3849,7 +3861,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "alertFollowGameVolume",
 		name = "Follow game volume",
-		description = "Scale the plugin's own alert sounds by the game's sound effects volume, and play nothing while that is muted. RuneLite's sound keeps RuneLite's notification volume.",
+		description = "Scale the plugin's own alert sounds by the game's sound effects volume, and play nothing while that is muted.",
 		section = alertsSection,
 		position = 96
 	)
@@ -4022,7 +4034,7 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "sessionIdleResetMinutes",
 		name = "Idle reset (min)",
-		description = "Reset This session after this many minutes with no experience, so the next gain starts a fresh one. 0 never resets it by itself. Total and All time are not touched. The Live cards count down to it.",
+		description = "Reset This session after this many minutes with no experience, so the next gain starts a fresh one. 0 never resets it. Total and All time are not touched.",
 		section = skillingSection,
 		position = 41
 	)

@@ -1,13 +1,16 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.util.*;
+import java.util.List;
 import java.util.function.Supplier;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.Point;
 import net.runelite.api.coords.*;
+import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.*;
 
@@ -42,13 +45,15 @@ class CombatVitalsOverheadOverlay extends Overlay
 	private final CombatVitalsPlugin plugin;
 	private final CombatVitalsConfig config;
 	private final SkillingBadgeRenderer badge;
+	private final SkillIconManager skillIconManager;
 	/** The badge's box this frame when it was drawn over the spot, else null. */
 	private Rectangle spotBadgeBox;
 
 	@Inject
 	CombatVitalsOverheadOverlay(Client client, CombatVitalsPlugin plugin, CombatVitalsConfig config,
-		SkillingBadgeRenderer badge)
+		SkillingBadgeRenderer badge, SkillIconManager skillIconManager)
 	{
+		this.skillIconManager = skillIconManager;
 		this.client = client;
 		this.plugin = plugin;
 		this.config = config;
@@ -193,22 +198,47 @@ class CombatVitalsOverheadOverlay extends Overlay
 	/** The fight's experience as a line over your head, above whatever is already stacked there. */
 	private Rectangle drawCombatXp(Graphics2D graphics, Rectangle below)
 	{
-		final String text = plugin.getCombatXpText();
+		final List<CombatXpText.Part> parts = config.showCombatXp() ? plugin.getCombatXpParts() : null;
 		final Player self = client.getLocalPlayer();
-		if (text == null || self == null)
+		if (parts == null || parts.isEmpty() || self == null)
 		{
 			return null;
 		}
-		final Point head = onScreen(() -> self.getCanvasTextLocation(graphics, text, zOffset(self)));
+		final Point head = onScreen(() -> self.getCanvasTextLocation(graphics, "", zOffset(self)));
 		if (head == null)
 		{
 			return null;
 		}
+
+		// Each gain is its skill's icon then the amount in the skill's colour,
+		// on the backing the readout and badge rows use.
 		final FontMetrics metrics = graphics.getFontMetrics();
-		final int y = head.getY() - OverheadStack.liftAbove(below) - config.skillingOffset();
-		OverlayUtil.renderTextLocation(graphics, new Point(head.getX(), y), text, Color.WHITE);
-		return new Rectangle(head.getX(), y - metrics.getAscent(), metrics.stringWidth(text),
+		final BufferedImage[] icons = new BufferedImage[parts.size()];
+		final int[] widths = new int[parts.size()];
+		for (int i = 0; i < widths.length; i++)
+		{
+			icons[i] = skillIconManager.getSkillImage(parts.get(i).getSkill(), true);
+			widths[i] = SkillingBadgeRenderer.sessionIconWidth(icons[i]) + metrics.stringWidth(parts.get(i).getText());
+		}
+		final int bottom = CombatXpLayout.bottom(head.getY(), metrics.getDescent(), below, config.skillingOffset());
+		final Rectangle box = CombatXpLayout.box(head.getX(), bottom, CombatXpLayout.contentWidth(widths),
 			metrics.getAscent() + metrics.getDescent());
+		Bars.across(graphics, box, 0, SkillColours.DEFAULT, config.barBackground());
+
+		int x = box.x + PAD_X;
+		for (int i = 0; i < widths.length; i++)
+		{
+			final int icon = SkillingBadgeRenderer.sessionIconWidth(icons[i]);
+			if (icon > 0)
+			{
+				SkillingBadgeRenderer.drawSessionIcon(graphics, icons[i], x,
+					box.y + (box.height - SkillingBadgeRenderer.SESSION_ICON) / 2, icon - SkillingBadgeRenderer.ICON_GAP);
+			}
+			OverlayUtil.renderTextLocation(graphics, new Point(x + icon, box.y + PAD_Y + metrics.getAscent()),
+				parts.get(i).getText(), CombatXpText.colour(parts.get(i).getSkill()));
+			x += widths[i] + CombatXpLayout.PART_GAP;
+		}
+		return box;
 	}
 
 	/** Above the fishing spot, or the middle of the tree or rock; null when neither is known or on screen. */
