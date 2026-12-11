@@ -7,11 +7,11 @@ import java.util.*;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 import javax.inject.*;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
@@ -30,10 +30,10 @@ import net.runelite.client.game.*;
  */
 @Slf4j
 @Singleton
-@RequiredArgsConstructor(onConstructor_ = @Inject)
 class PillarController
 {
 	private static final Skill[] BOOSTED = {Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED, Skill.MAGIC};
+	static final int SPEC_SPRITE_ID = SpriteID.OrbIcon.SPECIAL;
 
 	private final Client client;
 	private final ClientThread clientThread;
@@ -53,8 +53,28 @@ class PillarController
 	private int blowpipeScales = -1;
 	private String lastAuto;
 
+	volatile BufferedImage specIcon;
 	private volatile PillarSnapshot snapshot = PillarSnapshot.builder().build();
 
+	@Inject
+	PillarController(Client client, ClientThread clientThread, ItemManager itemManager,
+		SkillIconManager skillIconManager, SpriteManager spriteManager, CombatVitalsConfig config,
+		ConfigManager configManager, ScheduledExecutorService executor, SplashWatcher splashWatcher, Gson gson)
+	{
+		this.client = client;
+		this.clientThread = clientThread;
+		this.itemManager = itemManager;
+		this.skillIconManager = skillIconManager;
+		this.config = config;
+		this.configManager = configManager;
+		this.executor = executor;
+		this.splashWatcher = splashWatcher;
+		this.gson = gson;
+		if (spriteManager != null)
+		{
+			spriteManager.getSpriteAsync(SPEC_SPRITE_ID, 0, img -> specIcon = img);
+		}
+	}
 	/** The latest tick's reading; the overlay reads it every frame. */
 	PillarSnapshot snapshot()
 	{
@@ -522,6 +542,10 @@ class PillarController
 			@Override
 			public BufferedImage icon(PillarSource source)
 			{
+				if (source == PillarSource.SPEC)
+				{
+					return specIcon != null ? specIcon : skillIconManager.getSkillImage(Skill.ATTACK, true);
+				}
 				Skill s = iconSkill(source);
 				return s == null ? null : skillIconManager.getSkillImage(s, true);
 			}
@@ -572,7 +596,6 @@ class PillarController
 			case STAMINA:
 				return Skill.AGILITY;
 			case AMMO:
-			case SPEC:
 				return Skill.RANGED;
 			case RUNES:
 			case CASTS:

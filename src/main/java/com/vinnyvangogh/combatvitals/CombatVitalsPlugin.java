@@ -318,9 +318,16 @@ public class CombatVitalsPlugin extends Plugin
 	@Getter
 	private volatile Readout readout;
 
+	/** The opponent for the pillars: the same readout, but kept while the game's boss health bar shows it. */
+	private volatile Readout pillarTarget;
+
 	/** Your own health. Exact, because the client knows it — never recovered. */
 	@Getter
 	private volatile Readout selfReadout;
+
+	/** The experience the fight is giving, drawn over you while in combat; null when none. */
+	@Getter
+	private volatile String combatXpText;
 
 	/**
 	 * The skilling badge, while a fishing spot, tree, rock or other skilling
@@ -785,6 +792,8 @@ public class CombatVitalsPlugin extends Plugin
 
 		readout = null;
 		selfReadout = null;
+		pillarTarget = null;
+		combatXpText = null;
 		opponent = null;
 		combat.clear();
 		clearSkilling();
@@ -836,6 +845,24 @@ public class CombatVitalsPlugin extends Plugin
 	 * zeroed. Any change, made in RuneLite's list or the sidebar panel,
 	 * redraws the panel on the Swing thread, so the two always agree.
 	 */
+	/** Quest Route asks for a skill-level goal: added as the Goals tab's Add goal does. Bad data is ignored. */
+	@Subscribe
+	public void onPluginMessage(net.runelite.client.events.PluginMessage event)
+	{
+		if (!GoalMessage.NAMESPACE.equals(event.getNamespace()) || !GoalMessage.NAME.equals(event.getName()))
+		{
+			return;
+		}
+		final GoalMessage goal = GoalMessage.parse(event.getData());
+		if (goal == null)
+		{
+			log.debug("Ignored a goal message with bad data");
+			return;
+		}
+		goalsHub.book().addSkill(goal.getSkill().getName(), true, goal.getLevel(), System.currentTimeMillis() / 1000);
+		goalsChanged();
+	}
+
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
@@ -1014,7 +1041,9 @@ public class CombatVitalsPlugin extends Plugin
 				opponent = null;
 				combat.clear();
 				readout = null;
+				pillarTarget = null;
 				selfReadout = null;
+				combatXpText = null;
 				clearSkilling();
 				if (spotPathing != null)
 				{
@@ -2099,6 +2128,7 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			opponent = null;
 			readout = null;
+			pillarTarget = null;
 			// The fight is over too: without this it stayed engaged with no opponent
 			// to time out against, and the skilling badge never came back (Board,
 			// 2026-11-14: still hidden 20 s into woodcutting after a kill).
@@ -2402,7 +2432,7 @@ public class CombatVitalsPlugin extends Plugin
 		buffTimers.tick();
 		buffSnapshot = buffTimers.active();
 		tickAlerts();
-		pillarController.tick(getReadout(), getSkillingReadout() != null);
+		pillarController.tick(pillarTarget, getSkillingReadout() != null);
 		String splashBroke = splashWatcher.tick();
 		Boolean autoSplash = splashWatcher.takeAutoSwitch();
 		if (autoSplash != null)
@@ -2430,6 +2460,9 @@ public class CombatVitalsPlugin extends Plugin
 		// A half switched off builds nothing, so none of its overlays or pillars draws.
 		readout = VitalsHalves.combat(config) ? buildReadout() : null;
 		selfReadout = VitalsHalves.combat(config) ? buildSelfReadout() : null;
+		pillarTarget = VitalsHalves.combat(config) ? buildReadout(false) : null;
+		combatXpText = VitalsHalves.combat(config) && combat.inCombat(Instant.now(), timeout())
+			? CombatXpText.of(session.latest(LiveVitals.COMBAT_SKILLS), session::xpGained) : null;
 		skillingReadout = VitalsHalves.skilling(config) ? buildSkillingReadout() : null;
 		// Followed every tick, not only while the sidebar is open, so the card knows its skill when it is opened.
 		cardHold.seen(skillingReadout == null ? null : skillingReadout.getSkill());
@@ -3877,17 +3910,35 @@ public class CombatVitalsPlugin extends Plugin
 
 	private Readout buildReadout()
 	{
+		return buildReadout(true);
+	}
+
+	/**
+	 * Resolves a target's health bar as {ratio, scale, exactHealth, maxHealth}, or null when unavailable.
+	 * Uses the actor's own ratio/scale first, falling back to the boss HP HUD varbits when on the HUD.
+	 */
+	static int[] targetBar(int ratio, int scale, boolean onHud, int hudHp, int hudBase)
+	{
+		if (scale > 0 && ratio >= 0)
+		{
+			return new int[] {ratio, scale, -1, -1};
+		}
+		if (onHud && hudBase > 0 && hudHp >= 0)
+		{
+			return new int[] {hudHp, hudBase, hudHp, hudBase};
+		}
+		return null;
+	}
+
+	/**
+	 * @param honourHudHide true for the overlay and panel, which stand down behind the game's boss health bar.
+	 *                      The pillar's Target health passes false: the Gemstone Crab has that bar, and the pillar
+	 *                      is not drawing a second bar over it, so it still needs the target.
+	 */
+	private Readout buildReadout(boolean honourHudHide)
+	{
 		Actor actor = opponent;
 		if (actor == null || actor.getName() == null || !combat.showTarget())
-		{
-			return null;
-		}
-
-		int scale = actor.getHealthScale();
-		int ratio = actor.getHealthRatio();
-
-		// A despawned actor keeps a stale scale after its ratio has gone.
-		if (scale <= 0 || ratio < 0)
 		{
 			return null;
 		}
@@ -3899,13 +3950,27 @@ public class CombatVitalsPlugin extends Plugin
 		}
 
 		boolean onHud = hasHpHud(actor);
-		if (config.hideWhenHpHud() && onHud)
+		if (honourHudHide && config.hideWhenHpHud() && onHud)
 		{
 			return null;
 		}
 
+		final int rawScale = actor.getHealthScale();
+		final int rawRatio = actor.getHealthRatio();
+		final int hudHp = onHud && (rawScale <= 0 || rawRatio < 0) ? client.getVarbitValue(VarbitID.HPBAR_HUD_HP) : -1;
+		final int hudBase = onHud && (rawScale <= 0 || rawRatio < 0) ? client.getVarbitValue(VarbitID.HPBAR_HUD_BASEHP) : -1;
+		final int[] bar = targetBar(rawRatio, rawScale, onHud, hudHp, hudBase);
+		// A despawned actor keeps a stale scale after its ratio has gone.
+		if (bar == null)
+		{
+			return null;
+		}
+
+		final int ratio = bar[0];
+		final int scale = bar[1];
+		final int exactHealth = bar[2];
+		int maxHealth = bar[3];
 		String name = Text.removeTags(actor.getName());
-		int maxHealth = -1;
 		HiscoreResult hiscore = null;
 		DisplayMode mode = config.displayMode();
 
@@ -3923,10 +3988,13 @@ public class CombatVitalsPlugin extends Plugin
 				}
 			}
 
-			Integer health = npcManager.getHealth(target.getId());
-			if (health != null)
+			if (maxHealth <= 0)
 			{
-				maxHealth = health;
+				Integer health = npcManager.getHealth(target.getId());
+				if (health != null)
+				{
+					maxHealth = health;
+				}
 			}
 			mode = npcDisplay(boss, maxHealth);
 		}
@@ -3956,7 +4024,7 @@ public class CombatVitalsPlugin extends Plugin
 			? HealthRecovery.recover(ratio, scale, maxHealth)
 			: null;
 
-		return new Readout(actor, name, ratio, scale, maxHealth, range, npc, -1, hiscore, mode);
+		return new Readout(actor, name, ratio, scale, maxHealth, range, npc, exactHealth, hiscore, mode);
 	}
 
 	/**

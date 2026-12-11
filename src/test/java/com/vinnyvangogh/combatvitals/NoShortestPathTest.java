@@ -62,7 +62,7 @@ public class NoShortestPathTest
 			for (Path file : walk.filter(p -> p.toString().endsWith(".java")).collect(Collectors.toList()))
 			{
 				final String code = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-				assertEquals(file + " posts a PluginMessage", false, code.contains("PluginMessage"));
+				assertEquals(file + " posts a PluginMessage", false, code.contains("new PluginMessage"));
 			}
 		}
 	}

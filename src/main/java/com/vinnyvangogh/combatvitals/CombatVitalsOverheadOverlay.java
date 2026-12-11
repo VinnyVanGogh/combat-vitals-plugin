@@ -106,7 +106,9 @@ class CombatVitalsOverheadOverlay extends Overlay
 			// Your own overhead chat goes above whichever of the two is topmost,
 			// once: the bar and the badge are one stack over one actor, so one
 			// copy of the line, lifted clear of both, is all that is wanted.
-			liftChat(graphics, client.getLocalPlayer(), OverheadStack.union(selfBar, overHead), covered);
+			Rectangle stack = OverheadStack.union(selfBar, overHead);
+			stack = OverheadStack.union(stack, drawCombatXp(graphics, stack));
+			liftChat(graphics, client.getLocalPlayer(), stack, covered);
 			return null;
 		}
 		finally
@@ -186,6 +188,27 @@ class CombatVitalsOverheadOverlay extends Overlay
 		int bottom = head.getY() + graphics.getFontMetrics().getDescent() + PAD_Y
 			- OverheadStack.liftAbove(below) - config.skillingOffset();
 		return badge.drawAt(graphics, readout, head.getX(), bottom);
+	}
+
+	/** The fight's experience as a line over your head, above whatever is already stacked there. */
+	private Rectangle drawCombatXp(Graphics2D graphics, Rectangle below)
+	{
+		final String text = plugin.getCombatXpText();
+		final Player self = client.getLocalPlayer();
+		if (text == null || self == null)
+		{
+			return null;
+		}
+		final Point head = onScreen(() -> self.getCanvasTextLocation(graphics, text, zOffset(self)));
+		if (head == null)
+		{
+			return null;
+		}
+		final FontMetrics metrics = graphics.getFontMetrics();
+		final int y = head.getY() - OverheadStack.liftAbove(below) - config.skillingOffset();
+		OverlayUtil.renderTextLocation(graphics, new Point(head.getX(), y), text, Color.WHITE);
+		return new Rectangle(head.getX(), y - metrics.getAscent(), metrics.stringWidth(text),
+			metrics.getAscent() + metrics.getDescent());
 	}
 
 	/** Above the fishing spot, or the middle of the tree or rock; null when neither is known or on screen. */
