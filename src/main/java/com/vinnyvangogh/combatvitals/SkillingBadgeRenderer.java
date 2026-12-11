@@ -39,7 +39,10 @@ class SkillingBadgeRenderer
 	static final int PAD_Y = 2;
 
 	/** Space between the skill icon and the header text. */
-	private static final int ICON_GAP = 3;
+	static final int ICON_GAP = 3;
+
+	/** Height of a skill icon in a small-font row. */
+	static final int SESSION_ICON = 11;
 
 	/** Space between the badge's rows. */
 	private static final int ROW_GAP = 1;
@@ -49,9 +52,6 @@ class SkillingBadgeRenderer
 
 	/** Height of a catch icon in the inventory line; item sprites are 32 high, so about half. */
 	private static final int FISH_ICON = 18;
-
-	/** Height of the skill icon before the session count, inside a small-font row. */
-	private static final int SESSION_ICON = 11;
 
 	/** The faint rule between the session row's columns. */
 	private static final Color SESSION_RULE = new Color(255, 255, 255, 60);
@@ -360,7 +360,7 @@ class SkillingBadgeRenderer
 	}
 
 	/** The count's skill icon at {@link #SESSION_ICON} high with the gap after it, or 0 without one. */
-	private static int sessionIconWidth(BufferedImage icon)
+	static int sessionIconWidth(BufferedImage icon)
 	{
 		return icon == null || icon.getHeight() <= 0 ? 0 : icon.getWidth() * SESSION_ICON / icon.getHeight() + ICON_GAP;
 	}

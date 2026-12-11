@@ -26,7 +26,7 @@ GROUP	COMBAT	0	What shows	showPanel,showOverhead,displayMode,percentageDecimals
 GROUP	COMBAT	0	Your own health	showOwnHealth
 GROUP	COMBAT	0	The game's own	hideGameHealthBar,hideGameOverheadChat
 GROUP	COMBAT	0	NPC aggression	aggressionTimer,aggressionAreaLines
-GROUP	COMBAT	0	Readout timing	overheadOnlyAfterDamage
+GROUP	COMBAT	0	Readout timing	overheadOnlyAfterDamage,showCombatXp,showOverheadPrayer
 GROUP	COMBAT	0	Goals	goalAlert
 GROUP	TARGETS	0	Who gets a readout	showForNpcs,showForPlayers,overheadForPlayers,showPlayerHitpoints,showStatComparison
 GROUP	TARGETS	0	Big targets	bigTargetDisplay,otherTargetDisplay,bigTargetRule,bigTargetMaxHp
