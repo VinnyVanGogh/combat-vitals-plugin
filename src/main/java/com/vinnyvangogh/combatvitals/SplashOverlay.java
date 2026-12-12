@@ -317,6 +317,7 @@ class SplashOverlay extends Overlay
 	}
 
 	/** One line of the card: header, text, the rune icons, a divider, or the logout bar. */
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Row
 	{
 		final String text;
@@ -329,21 +330,8 @@ class SplashOverlay extends Overlay
 		private final double fraction;
 		private final boolean divider;
 
-		/** The tag's colour: muted unless a row asks for another. */
+		/** The tag's colour: muted unless a row asks for another. Not final, so not a constructor argument. */
 		private Color tagColour = MUTED;
-
-		private Row(String text, String tag, Color colour, boolean bold, BufferedImage[] icons, int[] counts,
-			double fraction, boolean divider)
-		{
-			this.text = text;
-			this.tag = tag;
-			this.colour = colour;
-			this.bold = bold;
-			this.icons = icons;
-			this.counts = counts;
-			this.fraction = fraction;
-			this.divider = divider;
-		}
 
 		static Row header(String text, String tag, Color colour)
 		{

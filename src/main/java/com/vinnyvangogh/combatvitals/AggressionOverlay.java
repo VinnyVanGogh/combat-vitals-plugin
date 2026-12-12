@@ -6,6 +6,8 @@ import java.util.List;
 import javax.inject.Inject;
 import net.runelite.client.ui.overlay.*;
 
+import static com.vinnyvangogh.combatvitals.SplashOverlay.*;
+
 /**
  * The NPC aggression card in the corner, drawn like the combat card (never
  * RuneLite's stock panel): "Aggressive for 9:54" while the timer runs, then
@@ -37,20 +39,20 @@ class AggressionOverlay extends Overlay
 			return null;
 		}
 		final String text = plugin.aggressionText();
-		return text == null ? null : SplashOverlay.card(graphics, rows(text, plugin.aggressionTilesText(),
-			plugin.aggressionCalm()), plugin.aggressionCalm() ? SplashOverlay.SAFE : RUNNING);
+		return text == null ? null : card(graphics, rows(text, plugin.aggressionTilesText(),
+			plugin.aggressionCalm()), plugin.aggressionCalm() ? SAFE : RUNNING);
 	}
 
 	/** The card: a header, the state line, then the tiles to the line when known. */
-	static List<SplashOverlay.Row> rows(String text, String tiles, boolean calm)
+	static List<Row> rows(String text, String tiles, boolean calm)
 	{
-		final Color colour = calm ? SplashOverlay.SAFE : RUNNING;
-		final List<SplashOverlay.Row> rows = new ArrayList<>();
-		rows.add(SplashOverlay.Row.header("NPC aggression", null, colour));
-		rows.add(SplashOverlay.Row.text(text, colour, true));
+		final Color colour = calm ? SAFE : RUNNING;
+		final List<Row> rows = new ArrayList<>();
+		rows.add(Row.header("NPC aggression", null, colour));
+		rows.add(Row.text(text, colour, true));
 		if (tiles != null)
 		{
-			rows.add(SplashOverlay.Row.text(tiles, SplashOverlay.PLAIN, false));
+			rows.add(Row.text(tiles, PLAIN, false));
 		}
 		return rows;
 	}

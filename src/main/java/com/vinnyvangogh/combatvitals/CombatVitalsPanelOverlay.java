@@ -11,6 +11,7 @@ import net.runelite.client.hiscore.*;
 import net.runelite.client.ui.overlay.*;
 import net.runelite.client.ui.overlay.tooltip.*;
 
+import static com.vinnyvangogh.combatvitals.SplashOverlay.*;
 import static net.runelite.api.MenuAction.RUNELITE_OVERLAY_CONFIG;
 import static net.runelite.client.ui.overlay.OverlayManager.OPTION_CONFIGURE;
 
@@ -107,19 +108,18 @@ class CombatVitalsPanelOverlay extends Overlay
 			readout.getExactHealth(), readout.getMaxHealth());
 		final Color colour = config.colourGradient()
 			? HealthReadout.colour(fraction, config.healthFullColour(), config.healthMidColour(), config.healthLowColour())
-			: SplashOverlay.SAFE;
+			: SAFE;
 
-		final List<SplashOverlay.Row> rows = new ArrayList<>();
 		final NpcStats npc = config.showNpcStats() ? statsFor(readout.getActor()) : null;
 		if (npc != null)
 		{
 			last = npc;
 		}
-		rows.addAll(rows(readout.getName(), npc != null && npc.combatLevel > 0 ? "Level " + npc.combatLevel : null,
-			text, fraction, colour, npc));
+		final List<Row> rows = rows(readout.getName(), npc != null && npc.combatLevel > 0 ? "Level " + npc.combatLevel : null,
+			text, fraction, colour, npc);
 		addStatComparison(rows, readout);
 
-		return SplashOverlay.card(graphics, rows, colour);
+		return card(graphics, rows, colour);
 	}
 
 	/** After the fight: the last NPC's card, dimmed, with every stat in a tooltip on hover. */
@@ -131,7 +131,7 @@ class CombatVitalsPanelOverlay extends Overlay
 		}
 		final Composite before = graphics.getComposite();
 		graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.75f));
-		final Dimension size = SplashOverlay.card(graphics, likelyRows(last), LIKELY);
+		final Dimension size = card(graphics, likelyRows(last), LIKELY);
 		graphics.setComposite(before);
 		final Point mouse = client.getMouseCanvasPosition();
 		if (mouse != null && getBounds().contains(mouse.getX(), mouse.getY()))
@@ -142,28 +142,28 @@ class CombatVitalsPanelOverlay extends Overlay
 	}
 
 	/** The dimmed card: "Likely next", the name and level, its max hit and weakness. */
-	static List<SplashOverlay.Row> likelyRows(NpcStats s)
+	static List<Row> likelyRows(NpcStats s)
 	{
-		final List<SplashOverlay.Row> rows = new ArrayList<>();
-		rows.add(SplashOverlay.Row.header("Likely next", s.combatLevel > 0 ? "Level " + s.combatLevel : null, LIKELY));
-		rows.add(SplashOverlay.Row.text(s.name, LIKELY, true));
+		final List<Row> rows = new ArrayList<>();
+		rows.add(Row.header("Likely next", s.combatLevel > 0 ? "Level " + s.combatLevel : null, LIKELY));
+		rows.add(Row.text(s.name, LIKELY, true));
 		if (s.maxHit != null)
 		{
-			rows.add(SplashOverlay.Row.pair("Max hit", s.maxHit, SplashOverlay.PLAIN));
+			rows.add(Row.pair("Max hit", s.maxHit, PLAIN));
 		}
 		final String weak = weakness(s);
 		if (weak != null)
 		{
-			rows.add(SplashOverlay.Row.pair("Weakness", weak, SplashOverlay.PLAIN));
+			rows.add(Row.pair("Weakness", weak, PLAIN));
 		}
-		rows.add(SplashOverlay.Row.text("Hover for all stats", MUTED, false));
+		rows.add(Row.text("Hover for all stats", MUTED, false));
 		return rows;
 	}
 
 	/** Every stat row as tooltip lines, "Max hit: 10", for the dimmed card's hover. */
 	static String tooltip(NpcStats s)
 	{
-		final List<SplashOverlay.Row> rows = new ArrayList<>();
+		final List<Row> rows = new ArrayList<>();
 		addNpcRows(rows, s);
 		final StringBuilder out = new StringBuilder(s.name);
 		if (s.combatLevel > 0)
@@ -174,7 +174,7 @@ class CombatVitalsPanelOverlay extends Overlay
 		{
 			out.append("</br>Hitpoints: ").append(s.hitpoints);
 		}
-		for (SplashOverlay.Row r : rows)
+		for (Row r : rows)
 		{
 			out.append("</br>").append(r.text.isEmpty() ? "" : r.text + ": ").append(r.tag);
 		}
@@ -200,63 +200,63 @@ class CombatVitalsPanelOverlay extends Overlay
 	 * @param fraction health from 0 to 1, or negative when unknown (no bar)
 	 * @param npc      the target's wiki stats, or null
 	 */
-	static List<SplashOverlay.Row> rows(String name, String tag, String text, double fraction, Color colour,
+	static List<Row> rows(String name, String tag, String text, double fraction, Color colour,
 		NpcStats npc)
 	{
-		final List<SplashOverlay.Row> rows = new ArrayList<>();
-		rows.add(SplashOverlay.Row.header(name, tag, colour));
-		rows.add(SplashOverlay.Row.text(text, colour, true));
+		final List<Row> rows = new ArrayList<>();
+		rows.add(Row.header(name, tag, colour));
+		rows.add(Row.text(text, colour, true));
 		if (fraction >= 0)
 		{
-			rows.add(SplashOverlay.Row.bar(Math.min(1, fraction), colour));
+			rows.add(Row.bar(Math.min(1, fraction), colour));
 		}
 		if (npc != null)
 		{
-			rows.add(SplashOverlay.Row.divider());
+			rows.add(Row.divider());
 			addNpcRows(rows, npc);
 		}
 		return rows;
 	}
 
-	private static void addNpcRows(List<SplashOverlay.Row> rows, NpcStats s)
+	private static void addNpcRows(List<Row> rows, NpcStats s)
 	{
 		if (s.maxHit != null)
 		{
-			rows.add(SplashOverlay.Row.pair("Max hit", s.maxHit, SplashOverlay.PLAIN));
+			rows.add(Row.pair("Max hit", s.maxHit, PLAIN));
 		}
 		final String attack = s.style == null ? s.speedText()
 			: s.speedText() == null ? s.style : s.style + ", " + s.speedText();
 		if (attack != null)
 		{
-			rows.add(SplashOverlay.Row.pair("Attack", attack, SplashOverlay.PLAIN));
+			rows.add(Row.pair("Attack", attack, PLAIN));
 		}
 		if (s.aggressive != null)
 		{
-			rows.add(SplashOverlay.Row.pair("Aggressive", s.aggressive, SplashOverlay.PLAIN));
+			rows.add(Row.pair("Aggressive", s.aggressive, PLAIN));
 		}
 		if (s.defence != -1)
 		{
-			rows.add(SplashOverlay.Row.pair("Defence level", String.valueOf(s.defence), SplashOverlay.PLAIN));
+			rows.add(Row.pair("Defence level", String.valueOf(s.defence), PLAIN));
 		}
 		if (s.stab != -1 || s.slash != -1 || s.crush != -1)
 		{
-			rows.add(SplashOverlay.Row.pair("Defence", "Stab " + bonus(s.stab) + "  Slash " + bonus(s.slash)
-				+ "  Crush " + bonus(s.crush), SplashOverlay.PLAIN));
+			rows.add(Row.pair("Defence", "Stab " + bonus(s.stab) + "  Slash " + bonus(s.slash)
+				+ "  Crush " + bonus(s.crush), PLAIN));
 		}
 		if (s.magic != -1 || s.ranged != -1)
 		{
-			rows.add(SplashOverlay.Row.pair("", "Magic " + bonus(s.magic) + "  Ranged " + bonus(s.ranged),
-				SplashOverlay.PLAIN));
+			rows.add(Row.pair("", "Magic " + bonus(s.magic) + "  Ranged " + bonus(s.ranged),
+				PLAIN));
 		}
 		final String weak = weakness(s);
 		if (weak != null)
 		{
-			rows.add(SplashOverlay.Row.pair("Weakness", weak, SplashOverlay.SAFE));
+			rows.add(Row.pair("Weakness", weak, SAFE));
 		}
 		final String immune = immunity(s);
 		if (immune != null)
 		{
-			rows.add(SplashOverlay.Row.pair("Immune to", immune, SplashOverlay.WARN));
+			rows.add(Row.pair("Immune to", immune, WARN));
 		}
 	}
 
@@ -293,7 +293,7 @@ class CombatVitalsPanelOverlay extends Overlay
 	 * for the hitpoints lookup. No second request: the same cache entry answers
 	 * both, which is why this costs nothing beyond the panel space.
 	 */
-	private void addStatComparison(List<SplashOverlay.Row> rows, CombatVitalsPlugin.Readout readout)
+	private void addStatComparison(List<Row> rows, CombatVitalsPlugin.Readout readout)
 	{
 		if (!config.showStatComparison())
 		{
@@ -306,8 +306,8 @@ class CombatVitalsPanelOverlay extends Overlay
 			return;
 		}
 
-		rows.add(SplashOverlay.Row.divider());
-		rows.add(SplashOverlay.Row.pair("Skill", "You / Them", SplashOverlay.PLAIN));
+		rows.add(Row.divider());
+		rows.add(Row.pair("Skill", "You / Them", PLAIN));
 
 		for (int i = 0; i < COMBAT_SKILLS.length; i++)
 		{
@@ -323,8 +323,8 @@ class CombatVitalsPanelOverlay extends Overlay
 			final int mine = client.getRealSkillLevel(OWN_SKILLS[i]);
 			final int level = theirs.getLevel();
 
-			rows.add(SplashOverlay.Row.pair(COMBAT_SKILLS[i].getName(), mine + " / " + level,
-				mine == level ? SplashOverlay.PLAIN : (mine > level ? AHEAD : BEHIND)));
+			rows.add(Row.pair(COMBAT_SKILLS[i].getName(), mine + " / " + level,
+				mine == level ? PLAIN : (mine > level ? AHEAD : BEHIND)));
 		}
 	}
 }

@@ -616,11 +616,8 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			return;
 		}
-		if (AlertSounds.migratedFollowNotifications(old) != config.alertFollowNotificationVolume())
-		{
-			configManager.setConfiguration(CombatVitalsConfig.GROUP, AlertSounds.FOLLOW_KEY,
-				AlertSounds.migratedFollowNotifications(old));
-		}
+		configManager.setConfiguration(CombatVitalsConfig.GROUP, AlertSounds.FOLLOW_KEY,
+			AlertSounds.migratedFollowNotifications(old));
 		configManager.unsetConfiguration(CombatVitalsConfig.GROUP, AlertSounds.OLD_FOLLOW_GAME_KEY);
 	}
 
@@ -964,16 +961,12 @@ public class CombatVitalsPlugin extends Plugin
 			SwingUtilities.invokeLater(() -> panel.guides(hidden, closed));
 			return;
 		}
-		if (VitalsSidePanel.TAB_KEY.equals(event.getKey()) || LiveSection.VIEW_KEY.equals(event.getKey()))
+		if (VitalsSidePanel.TAB_KEY.equals(event.getKey()) || LiveSection.VIEW_KEY.equals(event.getKey())
+			|| Walkthrough.SEEN_KEY.equals(event.getKey()))
 		{
-			// The panel wrote its own tab choice; nothing to redraw.
-			log.debug("Sidebar tab {} view {}", config.sidebarTab(), config.sidebarLiveView());
-			return;
-		}
-		if (Walkthrough.SEEN_KEY.equals(event.getKey()))
-		{
-			// The tour closed itself; nothing to redraw.
-			log.debug("Sidebar tour seen at revision {}", config.sidebarTourSeen());
+			// The panel wrote its own tab choice, or the tour closed itself; nothing to redraw.
+			log.debug("Sidebar tab {} view {} tour {}", config.sidebarTab(), config.sidebarLiveView(),
+				config.sidebarTourSeen());
 			return;
 		}
 		SwingUtilities.invokeLater(panel::refresh);

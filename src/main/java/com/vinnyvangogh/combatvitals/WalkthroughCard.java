@@ -83,11 +83,6 @@ final class WalkthroughCard extends Card
 		return isVisible();
 	}
 
-	int step()
-	{
-		return index;
-	}
-
 	private void show(int step)
 	{
 		index = Math.max(0, Math.min(Walkthrough.STEPS.size() - 1, step));

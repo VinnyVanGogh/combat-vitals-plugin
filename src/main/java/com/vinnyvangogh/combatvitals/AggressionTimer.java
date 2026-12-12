@@ -158,10 +158,11 @@ final class AggressionTimer
 		if (edges == null)
 		{
 			List<int[]> out = new ArrayList<>();
-			int minX = newer[0] - RADIUS - (older == null ? 0 : Math.max(0, newer[0] - older[0]));
-			int minY = newer[1] - RADIUS - (older == null ? 0 : Math.max(0, newer[1] - older[1]));
-			int maxX = newer[0] + RADIUS + (older == null ? 0 : Math.max(0, older[0] - newer[0]));
-			int maxY = newer[1] + RADIUS + (older == null ? 0 : Math.max(0, older[1] - newer[1]));
+			int[] o = older == null ? newer : older;
+			int minX = Math.min(newer[0], o[0]) - RADIUS;
+			int minY = Math.min(newer[1], o[1]) - RADIUS;
+			int maxX = Math.max(newer[0], o[0]) + RADIUS;
+			int maxY = Math.max(newer[1], o[1]) + RADIUS;
 			for (int x = minX; x <= maxX; x++)
 			{
 				for (int y = minY; y <= maxY; y++)

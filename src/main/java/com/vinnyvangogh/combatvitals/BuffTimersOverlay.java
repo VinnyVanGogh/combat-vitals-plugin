@@ -6,6 +6,8 @@ import java.util.List;
 import javax.inject.Inject;
 import net.runelite.client.ui.overlay.*;
 
+import static com.vinnyvangogh.combatvitals.SplashOverlay.*;
+
 /**
  * The running buff timers (stamina, antifire, divine potions, teleblock and
  * the rest of {@link BuffTimer}) as a card in the corner, drawn like the
@@ -38,17 +40,17 @@ class BuffTimersOverlay extends Overlay
 			return null;
 		}
 		final List<BuffTimers.Active> active = plugin.buffTimersSnapshot();
-		return active.isEmpty() ? null : SplashOverlay.card(graphics, rows(active), SplashOverlay.SAFE);
+		return active.isEmpty() ? null : card(graphics, rows(active), SAFE);
 	}
 
-	static List<SplashOverlay.Row> rows(List<BuffTimers.Active> active)
+	static List<Row> rows(List<BuffTimers.Active> active)
 	{
-		final List<SplashOverlay.Row> rows = new ArrayList<>();
-		rows.add(SplashOverlay.Row.header("Timers", null, SplashOverlay.SAFE));
+		final List<Row> rows = new ArrayList<>();
+		rows.add(Row.header("Timers", null, SAFE));
 		for (BuffTimers.Active timer : active)
 		{
-			rows.add(SplashOverlay.Row.pair(timer.timer().label(), timer.text(),
-				timer.urgent() ? SplashOverlay.WARN : SplashOverlay.PLAIN));
+			rows.add(Row.pair(timer.timer().label(), timer.text(),
+				timer.urgent() ? WARN : PLAIN));
 		}
 		return rows;
 	}
