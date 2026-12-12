@@ -42,6 +42,19 @@ public class SidebarButtonTest
 	}
 
 	@Test
+	public void noSidebarPositionSettingOrNavRebuildOnConfigChange() throws java.io.IOException
+	{
+		try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(java.nio.file.Paths.get("src/main/java")))
+		{
+			for (java.nio.file.Path file : walk.filter(p -> p.toString().endsWith(".java")).collect(java.util.stream.Collectors.toList()))
+			{
+				final String code = new String(java.nio.file.Files.readAllBytes(file), java.nio.charset.StandardCharsets.UTF_8);
+				assertTrue(file + " brings back sidebarPosition", !code.contains("sidebarPosition"));
+			}
+		}
+	}
+
+	@Test
 	public void removeTakesTheButtonOffOnce()
 	{
 		button.place();

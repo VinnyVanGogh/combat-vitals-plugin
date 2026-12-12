@@ -373,7 +373,6 @@ sidebar.
 | Hide if Opponent Info on | On | Hide this plugin's corner panel while built-in **Opponent Information** is enabled so the two panels do not stack |
 | Show update notes in chat | On | Print a short local `CONSOLE` summary once on the first login after a plugin update (or a one-line welcome on fresh install; shown every login in `--developer-mode`) |
 | Show what's new again | Off | Self-resetting toggle: turn on to print the current version's update notes in chat immediately (or on next login) |
-| Sidebar position (`combat-vitals.sidebarPosition`) | 7 | Where this plugin's sidebar button sits (-99 to 99); lower numbers sit nearer the top. Changing it moves the button at once |
 
 ---
 
