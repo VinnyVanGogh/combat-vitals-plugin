@@ -1907,7 +1907,7 @@ public interface CombatVitalsConfig extends Config
 		name = "Pillar text",
 		description = "While you make things (gems cut, potions, bows), the inventory pillar shows the made count and its hover lists everything made. Inventory free: the slots left, as always.",
 		section = pillarsSection,
-		position = 25
+		position = 26
 	)
 	default PillarTextMode pillarText()
 	{

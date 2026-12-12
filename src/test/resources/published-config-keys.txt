@@ -354,3 +354,5 @@ sidebarPosition int
 showCombatXp boolean
 # 2026-12-10: Prayer above readout (RUNELITE-785).
 showOverheadPrayer boolean
+# 2026-12-11: Pillar text option (RUNELITE-816).
+pillarText PillarTextMode
