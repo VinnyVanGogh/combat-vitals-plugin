@@ -127,6 +127,12 @@ final class SkillingSession
 		return item == null ? null : MadeItems.label(skill, item, made.get(skill).get(item));
 	}
 
+	/** The item made last, or null before the first. */
+	String madeItem(Skill skill)
+	{
+		return madeNow.get(skill);
+	}
+
 	/** The last item's count, or -1 before the first. */
 	int madeCount(Skill skill)
 	{
