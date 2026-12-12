@@ -348,8 +348,7 @@ pillarAutoRanged String
 pillarAutoMagic String
 pillarAutoSkilling String
 pillarUserPresets String
-# 2026-12-10: Configurable sidebar position (RUNELITE-745).
-sidebarPosition int
+# 2026-12-10: sidebarPosition (RUNELITE-745) added then removed again; RuneLite's drag order replaces it.
 # 2026-12-10: Combat XP over you (RUNELITE-785).
 showCombatXp boolean
 # 2026-12-10: Prayer above readout (RUNELITE-785).
