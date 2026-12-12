@@ -45,7 +45,7 @@ public class SidebarOverlaysTest
 		{
 			assertTrue(overlay("showPanel").isSelected());
 			assertFalse(overlay("pillarMode").isSelected());
-			assertFalse(overlay("aggressionAreaLines").isSelected());
+			assertTrue(overlay("aggressionAreaLines").isSelected());
 		});
 	}
 
@@ -78,7 +78,8 @@ public class SidebarOverlaysTest
 			"show all").doClick());
 		assertEquals(Boolean.TRUE, store.get("skillingEnabled", Boolean.class));
 		assertEquals(PillarMode.BOTH, store.get("pillarMode", PillarMode.class));
-		assertEquals(Boolean.FALSE, store.get("aggressionAreaLines", Boolean.class));
+		assertEquals("an extra: Show all leaves it at its default", Boolean.TRUE,
+			store.get("aggressionAreaLines", Boolean.class));
 	}
 
 	@Test

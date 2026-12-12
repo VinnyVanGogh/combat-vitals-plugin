@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Before;
 import org.junit.Test;
 
-/** Building the sidebar panel, and building it again, never writes Follow game volume. */
+/** Building the sidebar panel, and building it again, never writes the follow-volume setting (now Follow RuneLite volume). */
 public class FollowGameVolumePanelTest
 {
 	/** Skip, not fail, where RuneLite's FontManager cannot start (headless sandboxes). */

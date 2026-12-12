@@ -1,0 +1,8 @@
+# The first-run tour (Walkthrough): tab (VitalsSidePanel.Main name, or - to stay), title, text. Raise Walkthrough.REVISION when this changes enough that everyone should see it again.
+-	What this shows	While you fight, a card in the top left shows your target's name, level and health, and for monsters its wiki stats. A readout over the target shows its health in the world. Skilling gets a badge over your head. This tour takes a minute.
+LIVE	Live	What is happening right now: your session, XP per hour and the fight in progress. Open a card to see more.
+OVERLAYS	Overlays	One switch per overlay: the corner card, the readout over the target, the badge, the pillars. Turn off what you do not want.
+GOALS	Goals	Set a target, like a level or an amount of XP, and watch your progress and the time left at your current rate.
+MAX_HIT	Max Hit	Your max hit with the gear you wear now, and what it would be with another style or a different weapon.
+PRESETS	Presets	A whole setup in one click. Each preset shows what it changes before you apply it, and Undo puts it back.
+SETTINGS	Settings	Every setting, in tabs: Combat, Targets, Skilling, Alerts and Look. Alert sounds follow RuneLite's notification volume. Replay this tour any time with Show guides.

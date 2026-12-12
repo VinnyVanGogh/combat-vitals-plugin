@@ -101,43 +101,29 @@ final class AlertSounds
 		return plan.missingFile && hinted.add(type);
 	}
 
-	static final String FOLLOW_KEY = "alertFollowGameVolume";
-	static final String FOLLOW_RESET_KEY = "followGameVolumeReset";
+	/** "Volume: follow RuneLite notifications". */
+	static final String FOLLOW_KEY = "alertFollowNotificationVolume";
+	/** The retired "Follow game volume" key. */
+	static final String OLD_FOLLOW_GAME_KEY = "alertFollowGameVolume";
+	/** The retired marker of main's one-time clear of a stale default-on Follow game volume (RUNELITE-481). */
+	static final String OLD_FOLLOW_RESET_KEY = "followGameVolumeReset";
 
-	/**
-	 * Follow game volume once shipped defaulting on, and RuneLite stored that default as if the
-	 * player had ticked it, so the later default change never reached them. Clears it once; after
-	 * the marker is set the player's own choice is never touched again.
-	 */
-	static void resetStaleFollowGameVolume(ConfigStore store)
+	/** True when RuneLite's notification volume is 0 while following it, so every own alert is silent. */
+	static boolean silentByNotificationVolume(boolean followNotifications, int notificationVolume)
 	{
-		if (Boolean.TRUE.equals(store.get(FOLLOW_RESET_KEY, Boolean.class)))
-		{
-			return;
-		}
-		if (Boolean.TRUE.equals(store.get(FOLLOW_KEY, Boolean.class)))
-		{
-			store.setRaw(FOLLOW_KEY, "false");
-		}
-		store.setRaw(FOLLOW_RESET_KEY, "true");
+		return effectiveVolume(100, followNotifications, notificationVolume) <= 0;
 	}
 
-	/** True when the game's sound effects are muted while following them, so every own alert is silent. */
-	static boolean silentByGameVolume(boolean followGame, int gameVolume)
-	{
-		return effectiveVolume(100, followGame, gameVolume) <= 0;
-	}
-
-	/** The line said, once per client run, when Follow game volume made an alert silent. */
-	static final String SILENT_HINT = PluginName.NAME + ": alerts are silent because game sound is muted"
-		+ " (Follow game volume is on).";
+	/** The line said, once per client run, when following RuneLite's volume made an alert silent. */
+	static final String SILENT_HINT = PluginName.NAME + ": alerts are silent because RuneLite's notification"
+		+ " volume is 0 (Follow RuneLite volume is on).";
 
 	private boolean silentHinted;
 
-	/** Whether to say {@link #SILENT_HINT} now: once while the client runs, never when the game is audible. Client thread only. */
-	boolean shouldHintSilent(boolean followGame, int gameVolume)
+	/** Whether to say {@link #SILENT_HINT} now: once while the client runs, never when RuneLite is audible. Client thread only. */
+	boolean shouldHintSilent(boolean followNotifications, int notificationVolume)
 	{
-		if (!silentByGameVolume(followGame, gameVolume) || silentHinted)
+		if (!silentByNotificationVolume(followNotifications, notificationVolume) || silentHinted)
 		{
 			return false;
 		}
@@ -145,21 +131,32 @@ final class AlertSounds
 		return true;
 	}
 
-	/** The game's sound effects volume runs 0 to 127. */
-	static final int GAME_VOLUME_MAX = 127;
+	/**
+	 * Following RuneLite's notification volume for someone who had set the old
+	 * setting: an explicit off meant they wanted a manual volume, so it stays
+	 * off; anything else takes the new default, on.
+	 */
+	static boolean migratedFollowNotifications(String oldValue)
+	{
+		return !"false".equalsIgnoreCase(oldValue);
+	}
+
+	/** RuneLite's notification volume runs 0 to 100. */
+	static final int NOTIFICATION_VOLUME_MAX = 100;
 
 	/**
-	 * The volume to play at: the alert's own, scaled by the game's sound
-	 * effects volume when following it. 0 means play nothing.
+	 * The volume to play at: the alert's own, scaled by RuneLite's
+	 * notification volume when following it. 0 means play nothing, which is
+	 * what RuneLite's notifications being muted gives.
 	 */
-	static int effectiveVolume(int volume, boolean followGame, int gameVolume)
+	static int effectiveVolume(int volume, boolean followNotifications, int notificationVolume)
 	{
-		if (!followGame)
+		if (!followNotifications)
 		{
 			return volume;
 		}
-		final int game = Math.max(0, Math.min(GAME_VOLUME_MAX, gameVolume));
-		return Math.round(volume * game / (float) GAME_VOLUME_MAX);
+		final int rl = Math.max(0, Math.min(NOTIFICATION_VOLUME_MAX, notificationVolume));
+		return Math.round(volume * rl / (float) NOTIFICATION_VOLUME_MAX);
 	}
 
 	/** Volume 0 to 100 as the gain RuneLite's player takes, in dB, as {@code Notifier} converts it. */

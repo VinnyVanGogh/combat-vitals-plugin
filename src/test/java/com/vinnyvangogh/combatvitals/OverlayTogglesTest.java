@@ -81,7 +81,8 @@ public class OverlayTogglesTest
 	{
 		assertTrue(OverlayToggles.isOn(store, OverlayToggles.find("showPanel")));
 		assertFalse(OverlayToggles.isOn(store, OverlayToggles.find("pillarMode")));
-		assertFalse(OverlayToggles.isOn(store, OverlayToggles.find("aggressionAreaLines")));
+		assertTrue("lines are on by default (Board 2026-12-10)",
+			OverlayToggles.isOn(store, OverlayToggles.find("aggressionAreaLines")));
 	}
 
 	@Test
