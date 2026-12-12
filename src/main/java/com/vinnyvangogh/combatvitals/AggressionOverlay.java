@@ -1,19 +1,22 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.awt.*;
+import java.util.*;
+import java.util.List;
 import javax.inject.Inject;
 import net.runelite.client.ui.overlay.*;
-import net.runelite.client.ui.overlay.components.*;
+
+import static com.vinnyvangogh.combatvitals.SplashOverlay.*;
 
 /**
- * The NPC aggression countdown as a small corner panel: "Aggressive for
- * 9:54", then "NPCs are no longer aggressive here". Text from
- * {@link AggressionTimer#text}; nothing is drawn while the timer is idle or
- * the setting is off.
+ * The NPC aggression card in the corner, drawn like the combat card (never
+ * RuneLite's stock panel): "Aggressive for 9:54" while the timer runs, then
+ * "Not aggressive - cross the line to reset", each with the tiles to the
+ * line. Text from {@link AggressionTimer}; nothing is drawn while it is idle
+ * or the setting is off.
  */
-class AggressionOverlay extends OverlayPanel
+class AggressionOverlay extends Overlay
 {
-	private static final Color CALM = new Color(0, 200, 83);
 	private static final Color RUNNING = new Color(255, 170, 40);
 
 	private final CombatVitalsPlugin plugin;
@@ -26,7 +29,6 @@ class AggressionOverlay extends OverlayPanel
 		this.plugin = plugin;
 		this.config = config;
 		setPosition(OverlayPosition.TOP_LEFT);
-		panelComponent.setBorder(new Rectangle(2, 2, 2, 2));
 	}
 
 	@Override
@@ -37,15 +39,21 @@ class AggressionOverlay extends OverlayPanel
 			return null;
 		}
 		final String text = plugin.aggressionText();
-		if (text == null)
+		return text == null ? null : card(graphics, rows(text, plugin.aggressionTilesText(),
+			plugin.aggressionCalm()), plugin.aggressionCalm() ? SAFE : RUNNING);
+	}
+
+	/** The card: a header, the state line, then the tiles to the line when known. */
+	static List<Row> rows(String text, String tiles, boolean calm)
+	{
+		final Color colour = calm ? SAFE : RUNNING;
+		final List<Row> rows = new ArrayList<>();
+		rows.add(Row.header("NPC aggression", null, colour));
+		rows.add(Row.text(text, colour, true));
+		if (tiles != null)
 		{
-			return null;
+			rows.add(Row.text(tiles, PLAIN, false));
 		}
-		panelComponent.getChildren().add(TitleComponent.builder().text("NPC aggression").build());
-		panelComponent.getChildren().add(LineComponent.builder()
-			.left(text)
-			.leftColor(plugin.aggressionCalm() ? CALM : RUNNING)
-			.build());
-		return super.render(graphics);
+		return rows;
 	}
 }

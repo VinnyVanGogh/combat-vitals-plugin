@@ -327,13 +327,13 @@ public interface CombatVitalsConfig extends Config
 	@ConfigItem(
 		keyName = "aggressionAreaLines",
 		name = "Aggression area lines",
-		description = "Draw the 21x21 area on the ground while the timer runs. Off by default: RuneLite's NPC Aggression Timer plugin draws the same lines.",
+		description = "Draw the edge of the aggression area on the ground, during and after the timer. Cross it to reset the timer.",
 		section = displaySection,
 		position = 8
 	)
 	default boolean aggressionAreaLines()
 	{
-		return false;
+		return true;
 	}
 
 	@ConfigItem(
@@ -411,6 +411,19 @@ public interface CombatVitalsConfig extends Config
 	default boolean showStatComparison()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "showNpcStats",
+		name = "NPC wiki stats",
+		description = "Show the target's wiki stats under its health in the corner card: max hit, attack style "
+			+ "and speed, defence bonuses, weakness and poison immunity. Bundled with the plugin, no lookup.",
+		section = targetSection,
+		position = 100
+	)
+	default boolean showNpcStats()
+	{
+		return true;
 	}
 
 	@ConfigItem(
@@ -3884,15 +3897,17 @@ public interface CombatVitalsConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "alertFollowGameVolume",
-		name = "Follow game volume",
-		description = "Scale the plugin's own alert sounds by the game's sound effects volume, and play nothing while that is muted.",
+		keyName = AlertSounds.FOLLOW_KEY,
+		name = "Follow RuneLite volume",
+		description = "Volume: follow RuneLite notifications. Scales the plugin's own alert sounds by RuneLite's "
+			+ "notification volume (RuneLite settings, Notification volume), and plays nothing while that is 0. "
+			+ "Off, each alert plays at the volume slider you set for it.",
 		section = alertsSection,
 		position = 96
 	)
-	default boolean alertFollowGameVolume()
+	default boolean alertFollowNotificationVolume()
 	{
-		return false;
+		return true;
 	}
 
 	@ConfigItem(
@@ -3970,7 +3985,11 @@ public interface CombatVitalsConfig extends Config
 
 	String LAST_SEEN_VERSION = "lastSeenVersion";
 
-	/** Set once the old default-on Follow game volume was cleared (AlertSounds); never shown. */
+	/**
+	 * Retired with "Follow game volume": set once main's one-time clear of its stale default-on value had run
+	 * (RUNELITE-481). Still published so a saved value is never orphaned; nothing reads it now that the old key
+	 * is migrated to {@link #alertFollowNotificationVolume()}.
+	 */
 	@ConfigItem(
 		keyName = "followGameVolumeReset",
 		name = "",
@@ -4028,6 +4047,46 @@ public interface CombatVitalsConfig extends Config
 	default String sidebarTab()
 	{
 		return "";
+	}
+
+	/**
+	 * Retired: "Follow game volume", replaced by {@link #alertFollowNotificationVolume()}. The key stays
+	 * published so a saved value is never orphaned; only the migration reads it
+	 * ({@code CombatVitalsPlugin.migrateFollowVolume}), then unsets it.
+	 */
+	@ConfigItem(
+		keyName = AlertSounds.OLD_FOLLOW_GAME_KEY,
+		name = "",
+		description = "",
+		hidden = true
+	)
+	default boolean alertFollowGameVolume()
+	{
+		return false;
+	}
+
+	/** Set once "Aggression area lines" was turned on for everyone when it became the default; never shown. */
+	@ConfigItem(
+		keyName = "aggressionLinesDefaulted",
+		name = "",
+		description = "",
+		hidden = true
+	)
+	default boolean aggressionLinesDefaulted()
+	{
+		return false;
+	}
+
+	/** The revision of the first-run tour already seen or skipped ({@link Walkthrough}); written there, never listed. */
+	@ConfigItem(
+		keyName = Walkthrough.SEEN_KEY,
+		name = "",
+		description = "",
+		hidden = true
+	)
+	default int sidebarTourSeen()
+	{
+		return 0;
 	}
 
 	/** Which card the Live tab shows, a {@link LiveSection.View} name; written there, never listed. */

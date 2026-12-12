@@ -1,24 +1,25 @@
 package com.vinnyvangogh.combatvitals;
 
 import java.awt.*;
+import java.util.*;
 import java.util.List;
 import javax.inject.Inject;
 import net.runelite.client.ui.overlay.*;
-import net.runelite.client.ui.overlay.components.*;
+
+import static com.vinnyvangogh.combatvitals.SplashOverlay.*;
 
 /**
  * The running buff timers (stamina, antifire, divine potions, teleblock and
- * the rest of {@link BuffTimer}) as a small corner panel: one line per timer,
+ * the rest of {@link BuffTimer}) as a card in the corner, drawn like the
+ * combat card (never RuneLite's stock panel): one row per timer,
  * "Stamina   1:23", red in its last {@link BuffTimers#URGENT_SECONDS} seconds.
  *
  * Reads the plugin's per-tick snapshot, never the live {@link BuffTimers}, so
  * the render thread does not touch state the client thread is changing.
  * Nothing is drawn while the setting is off or no timer runs.
  */
-class BuffTimersOverlay extends OverlayPanel
+class BuffTimersOverlay extends Overlay
 {
-	private static final Color URGENT = new Color(255, 70, 70);
-
 	private final CombatVitalsPlugin plugin;
 	private final CombatVitalsConfig config;
 
@@ -29,7 +30,6 @@ class BuffTimersOverlay extends OverlayPanel
 		this.plugin = plugin;
 		this.config = config;
 		setPosition(OverlayPosition.TOP_LEFT);
-		panelComponent.setBorder(new Rectangle(2, 2, 2, 2));
 	}
 
 	@Override
@@ -40,20 +40,18 @@ class BuffTimersOverlay extends OverlayPanel
 			return null;
 		}
 		final List<BuffTimers.Active> active = plugin.buffTimersSnapshot();
-		if (active.isEmpty())
-		{
-			return null;
-		}
-		panelComponent.getChildren().add(TitleComponent.builder().text("Timers").build());
+		return active.isEmpty() ? null : card(graphics, rows(active), SAFE);
+	}
+
+	static List<Row> rows(List<BuffTimers.Active> active)
+	{
+		final List<Row> rows = new ArrayList<>();
+		rows.add(Row.header("Timers", null, SAFE));
 		for (BuffTimers.Active timer : active)
 		{
-			final Color colour = timer.urgent() ? URGENT : Color.WHITE;
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left(timer.timer().label())
-				.right(timer.text())
-				.rightColor(colour)
-				.build());
+			rows.add(Row.pair(timer.timer().label(), timer.text(),
+				timer.urgent() ? WARN : PLAIN));
 		}
-		return super.render(graphics);
+		return rows;
 	}
 }

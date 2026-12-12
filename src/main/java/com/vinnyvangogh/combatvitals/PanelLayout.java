@@ -68,7 +68,7 @@ final class PanelLayout
 		"alertVolumeAll", "alertRepeatAll");
 
 	/** Silencing every alert, at the top of the Alerts tab; last in RuneLite's list. */
-	static final Group MUTING = new Group(false, "Muting", "alertMuteSounds", "alertFollowGameVolume");
+	static final Group MUTING = new Group(false, "Muting", "alertMuteSounds", "alertFollowNotificationVolume");
 
 	static final Group REPEATS = new Group(false, "Repeats", "repeatEverySeconds", "repeatMaxMinutes");
 

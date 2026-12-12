@@ -249,6 +249,9 @@ public class CombatVitalsPlugin extends Plugin
 
 	/** When nearby NPCs stop being aggressive: this plugin's own timer, not the base plugin's. */
 	private final AggressionTimer aggression = new AggressionTimer();
+	/** Snapshots of {@link #aggression} for the render thread, set each tick. */
+	private volatile List<int[]> aggressionEdges = Collections.emptyList();
+	private volatile int aggressionTiles;
 	/** The gathering activity of the session, for "Auto-reset on a new activity". */
 	private final SessionActivity sessionActivity = new SessionActivity();
 
@@ -581,6 +584,14 @@ public class CombatVitalsPlugin extends Plugin
 			}
 		});
 
+		migrateFollowVolume();
+		if (!config.aggressionLinesDefaulted())
+		{
+			// Lines became on by default (Board 2026-12-10). RuneLite had stored the old default, off, as if
+			// chosen, so a new default never reaches existing players: turned on once, never again.
+			configManager.setConfiguration(CombatVitalsConfig.GROUP, "aggressionAreaLines", true);
+			configManager.setConfiguration(CombatVitalsConfig.GROUP, "aggressionLinesDefaulted", true);
+		}
 		startSidePanel();
 
 		// Installed or turned on mid-session: no LOGGED_IN is coming, so say it now.
@@ -593,16 +604,31 @@ public class CombatVitalsPlugin extends Plugin
 	}
 
 	/**
+	 * "Follow game volume" became "Volume: follow RuneLite notifications".
+	 * Someone who had set the old one explicitly keeps their choice of
+	 * manual volume; the old key, and the marker of its one-time reset
+	 * (RUNELITE-481), are then dropped.
+	 */
+	private void migrateFollowVolume()
+	{
+		configManager.unsetConfiguration(CombatVitalsConfig.GROUP, AlertSounds.OLD_FOLLOW_RESET_KEY);
+		final String old = configManager.getConfiguration(CombatVitalsConfig.GROUP, AlertSounds.OLD_FOLLOW_GAME_KEY);
+		if (old == null)
+		{
+			return;
+		}
+		configManager.setConfiguration(CombatVitalsConfig.GROUP, AlertSounds.FOLLOW_KEY,
+			AlertSounds.migratedFollowNotifications(old));
+		configManager.unsetConfiguration(CombatVitalsConfig.GROUP, AlertSounds.OLD_FOLLOW_GAME_KEY);
+	}
+
+	/**
 	 * The sidebar panel, built from RuneLite's own description of this
 	 * plugin's settings. RuneLite starts plugins on the Swing thread, where the
 	 * panel is built; its config writes go to the executor.
 	 */
 	private void startSidePanel()
 	{
-		if (!config.followGameVolumeReset())
-		{
-			AlertSounds.resetStaleFollowGameVolume(ConfigStore.of(configManager, Runnable::run));
-		}
 		Map<String, ConfigItemDescriptor> items = new HashMap<>();
 		for (ConfigItemDescriptor d : configManager.getConfigDescriptor(config).getItems())
 		{
@@ -930,10 +956,12 @@ public class CombatVitalsPlugin extends Plugin
 			SwingUtilities.invokeLater(() -> panel.guides(hidden, closed));
 			return;
 		}
-		if (VitalsSidePanel.TAB_KEY.equals(event.getKey()) || LiveSection.VIEW_KEY.equals(event.getKey()))
+		if (VitalsSidePanel.TAB_KEY.equals(event.getKey()) || LiveSection.VIEW_KEY.equals(event.getKey())
+			|| Walkthrough.SEEN_KEY.equals(event.getKey()))
 		{
-			// The panel wrote its own tab choice; nothing to redraw.
-			log.debug("Sidebar tab {} view {}", config.sidebarTab(), config.sidebarLiveView());
+			// The panel wrote its own tab choice, or the tour closed itself; nothing to redraw.
+			log.debug("Sidebar tab {} view {} tour {}", config.sidebarTab(), config.sidebarLiveView(),
+				config.sidebarTourSeen());
 			return;
 		}
 		SwingUtilities.invokeLater(panel::refresh);
@@ -1029,6 +1057,8 @@ public class CombatVitalsPlugin extends Plugin
 				forestryMarks.clear();
 				loginSync.loggingIn();
 				aggression.clear();
+				aggressionEdges = Collections.emptyList();
+				aggressionTiles = 0;
 				opponent = null;
 				combat.clear();
 				readout = null;
@@ -1223,8 +1253,10 @@ public class CombatVitalsPlugin extends Plugin
 		WorldPoint at = self == null ? null : self.getWorldLocation();
 		if (at != null)
 		{
-			aggression.tick(at.getX(), at.getY(), at.getPlane(), client.getWorld());
+			aggression.tick(at.getX(), at.getY(), at.getPlane(), client.getWorld(), client.getTickCount());
 		}
+		aggressionEdges = aggression.edges();
+		aggressionTiles = aggression.tilesToLine();
 	}
 
 	/** Reads the home and minigame teleport cooldowns from the varps, or ends them when the setting is off. */
@@ -1315,10 +1347,22 @@ public class CombatVitalsPlugin extends Plugin
 		return aggression.state(client.getTickCount()) == AggressionTimer.State.CALM;
 	}
 
-	/** The timer while it runs (for the area lines), else null. */
-	AggressionTimer aggressionArea()
+	/** "11 tiles to the line", from the last tick; null while idle. */
+	String aggressionTilesText()
 	{
-		return aggression.state(client.getTickCount()) == AggressionTimer.State.RUNNING ? aggression : null;
+		int tiles = aggressionTiles;
+		return tiles <= 0 ? null : tiles + (tiles == 1 ? " tile" : " tiles") + " to the line";
+	}
+
+	/** The outline of the remembered areas, as the last tick left it: running or not, until it resets. */
+	List<int[]> aggressionEdges()
+	{
+		return aggressionEdges;
+	}
+
+	int aggressionPlane()
+	{
+		return aggression.plane();
 	}
 
 	/** A finished skilling event's line in the chat, when Forestry event alerts are on. */
@@ -3760,13 +3804,12 @@ public class CombatVitalsPlugin extends Plugin
 		{
 			return;
 		}
-		// Read here, on the client thread: preferences are the game's own.
-		boolean follow = config.alertFollowGameVolume();
-		int gameVolume = client.getPreferences().getSoundEffectVolume();
-		int effective = AlertSounds.effectiveVolume(volume, follow, gameVolume);
+		final boolean follow = config.alertFollowNotificationVolume();
+		final int notificationVolume = runeLiteConfig.notificationVolume();
+		final int effective = AlertSounds.effectiveVolume(volume, follow, notificationVolume);
 		if (effective <= 0)
 		{
-			if (alertSounds.shouldHintSilent(follow, gameVolume))
+			if (alertSounds.shouldHintSilent(follow, notificationVolume))
 			{
 				consoleLine(ChatColorType.HIGHLIGHT, AlertSounds.SILENT_HINT);
 			}

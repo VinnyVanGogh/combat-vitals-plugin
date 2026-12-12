@@ -29,58 +29,12 @@ import org.junit.Test;
  */
 public class AlertSoundsTest
 {
-	private static ConfigStore fake(java.util.Map<String, String> m)
-	{
-		return new ConfigStore()
-		{
-			public String raw(String k)
-			{
-				return m.get(k);
-			}
-
-			public void setRaw(String k, String v)
-			{
-				m.put(k, v);
-			}
-
-			public <T> T get(String k, Class<T> t)
-			{
-				return m.containsKey(k) ? t.cast(Boolean.valueOf(m.get(k))) : null;
-			}
-
-			public void set(String k, Object v)
-			{
-				m.put(k, String.valueOf(v));
-			}
-		};
-	}
-
-	@Test
-	public void staleFollowClearedOnceThenPlayerChoiceKept()
-	{
-		final java.util.Map<String, String> m = new java.util.HashMap<>();
-		m.put("alertFollowGameVolume", "true");
-		AlertSounds.resetStaleFollowGameVolume(fake(m));
-		assertEquals("false", m.get("alertFollowGameVolume"));
-		m.put("alertFollowGameVolume", "true");
-		AlertSounds.resetStaleFollowGameVolume(fake(m));
-		assertEquals("true", m.get("alertFollowGameVolume"));
-	}
-
-	@Test
-	public void freshConfigLeftUnset()
-	{
-		final java.util.Map<String, String> m = new java.util.HashMap<>();
-		AlertSounds.resetStaleFollowGameVolume(fake(m));
-		assertEquals(null, m.get("alertFollowGameVolume"));
-	}
-
 	@Test
 	public void silentHintOnlyWhenFollowingAndMuted()
 	{
-		org.junit.Assert.assertTrue(AlertSounds.silentByGameVolume(true, 0));
-		org.junit.Assert.assertFalse(AlertSounds.silentByGameVolume(false, 0));
-		org.junit.Assert.assertFalse(AlertSounds.silentByGameVolume(true, 50));
+		assertTrue(AlertSounds.silentByNotificationVolume(true, 0));
+		assertFalse(AlertSounds.silentByNotificationVolume(false, 0));
+		assertFalse(AlertSounds.silentByNotificationVolume(true, 50));
 	}
 
 	@Test
@@ -91,90 +45,65 @@ public class AlertSoundsTest
 		assertFalse(sounds.shouldHintSilent(true, 60));
 		assertTrue(sounds.shouldHintSilent(true, 0));
 		assertFalse(sounds.shouldHintSilent(true, 0));
-		assertTrue(AlertSounds.SILENT_HINT.contains("game sound is muted"));
+		assertTrue(AlertSounds.SILENT_HINT.contains("notification volume is 0"));
 	}
 
 	@Test
-	public void playerWhoTurnedItOffKeepsItOffAcrossRelogs()
-	{
-		final java.util.Map<String, String> m = new java.util.HashMap<>();
-		m.put("alertFollowGameVolume", "true");
-		AlertSounds.resetStaleFollowGameVolume(fake(m));
-		assertEquals("false", m.get("alertFollowGameVolume"));
-		// Each later start (a relog, a restart) runs the same check against the marker.
-		for (int start = 0; start < 3; start++)
-		{
-			AlertSounds.resetStaleFollowGameVolume(fake(m));
-			assertEquals("false", m.get("alertFollowGameVolume"));
-		}
-	}
-
-	@Test
-	public void pluginUpdateLeavesAChoiceAndMarkerAlone()
-	{
-		// A config that already carries the marker, as after the one-time reset: an update changes neither key.
-		final java.util.Map<String, String> m = new java.util.HashMap<>();
-		m.put("followGameVolumeReset", "true");
-		m.put("alertFollowGameVolume", "true");
-		AlertSounds.resetStaleFollowGameVolume(fake(m));
-		assertEquals("true", m.get("alertFollowGameVolume"));
-		assertEquals("true", m.get("followGameVolumeReset"));
-		m.put("alertFollowGameVolume", "false");
-		AlertSounds.resetStaleFollowGameVolume(fake(m));
-		assertEquals("false", m.get("alertFollowGameVolume"));
-		assertEquals("true", m.get("followGameVolumeReset"));
-	}
-
-	@Test
-	public void noPresetTouchesFollowGameVolume()
+	public void noPresetTouchesFollowVolume()
 	{
 		for (Presets.Preset p : Presets.Preset.values())
 		{
 			assertFalse(p.name(), Presets.values(p).containsKey(AlertSounds.FOLLOW_KEY));
-			assertFalse(p.name(), Presets.values(p).containsKey(AlertSounds.FOLLOW_RESET_KEY));
+			assertFalse(p.name(), Presets.values(p).containsKey(AlertSounds.OLD_FOLLOW_GAME_KEY));
+			assertFalse(p.name(), Presets.values(p).containsKey(AlertSounds.OLD_FOLLOW_RESET_KEY));
 			final PanelFixture.Store store = PanelFixture.store();
-			store.set(AlertSounds.FOLLOW_KEY, true);
+			store.set(AlertSounds.FOLLOW_KEY, false);
 			store.writes.clear();
 			Presets.apply(p, store).restore(store);
 			assertFalse(p.name(), store.writes.contains(AlertSounds.FOLLOW_KEY));
-			assertEquals(p.name(), "true", store.raw(AlertSounds.FOLLOW_KEY));
+			assertEquals(p.name(), "false", store.raw(AlertSounds.FOLLOW_KEY));
 		}
 	}
 
 	@Test
-	public void freshStoreDefaultsOffAndResetLeavesItOff()
+	public void freshStoreFollowsRuneLiteVolume()
 	{
-		final PanelFixture.Store store = PanelFixture.store();
-		assertEquals("false", store.raw(AlertSounds.FOLLOW_KEY));
-		AlertSounds.resetStaleFollowGameVolume(store);
-		assertEquals("false", store.raw(AlertSounds.FOLLOW_KEY));
+		assertEquals("true", PanelFixture.store().raw(AlertSounds.FOLLOW_KEY));
 	}
 
 	@Test
-	public void defaultIsOff()
+	public void defaultIsOn()
 	{
-		org.junit.Assert.assertFalse(((CombatVitalsConfig) new CombatVitalsConfig(){}).alertFollowGameVolume());
+		assertTrue(new CombatVitalsConfig(){}.alertFollowNotificationVolume());
 	}
 
 	@Test
-	public void gameVolumeMuteSilencesOwnSounds()
+	public void mutedNotificationsSilenceOwnSounds()
 	{
 		assertEquals(0, AlertSounds.effectiveVolume(40, true, 0));
 		assertEquals(0, AlertSounds.effectiveVolume(40, true, -5));
 	}
 
 	@Test
-	public void gameVolumeScalesAndClamps()
+	public void notificationVolumeScalesAndClamps()
 	{
-		assertEquals(40, AlertSounds.effectiveVolume(40, true, 127));
+		assertEquals(40, AlertSounds.effectiveVolume(40, true, 100));
 		assertEquals(40, AlertSounds.effectiveVolume(40, true, 500));
-		assertEquals(20, AlertSounds.effectiveVolume(40, true, 64));
+		assertEquals(20, AlertSounds.effectiveVolume(40, true, 50));
 	}
 
 	@Test
 	public void notFollowingKeepsOwnVolume()
 	{
 		assertEquals(40, AlertSounds.effectiveVolume(40, false, 0));
+	}
+
+	@Test
+	public void oldSettingMigrates()
+	{
+		assertEquals(false, AlertSounds.migratedFollowNotifications("false"));
+		assertEquals(true, AlertSounds.migratedFollowNotifications("true"));
+		assertEquals(true, AlertSounds.migratedFollowNotifications(""));
 	}
 
 	private static final Predicate<String> BUNDLED = p -> AlertSounds.class.getResource(p) != null;

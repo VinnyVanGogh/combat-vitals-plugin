@@ -353,5 +353,11 @@ pillarUserPresets String
 showCombatXp boolean
 # 2026-12-10: Prayer above readout (RUNELITE-785).
 showOverheadPrayer boolean
+# 2026-11-20 (merged 2026-12-10): Target card, first-run tour, follow RuneLite volume (RUNELITE-524).
+showNpcStats boolean
+alertFollowNotificationVolume boolean
+sidebarTourSeen int
+# 2026-12-10: aggression lines on by default, turned on once for existing players (RUNELITE-524).
+aggressionLinesDefaulted boolean
 # 2026-12-11: Pillar text option (RUNELITE-816).
 pillarText PillarTextMode

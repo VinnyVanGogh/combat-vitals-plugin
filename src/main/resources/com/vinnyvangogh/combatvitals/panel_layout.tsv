@@ -35,6 +35,7 @@ GROUP	TARGETS	0	Casts left	castsLeft,castsAlways,castsSpell,castsOnlyBelow,casts
 GROUP	TARGETS	0	Splash card and AFK timer	splashLingerSeconds,splashLingerForever,splashAlertStopSoon,splashWarnSeconds,splashAlertStopped
 GROUP	TARGETS	0	Gemstone Crab	gemstoneCrab,gemstoneCrabWarnSeconds,gemstoneCrabArrow,gemstoneCrabAlertSpawn,gemstoneCrabAlertBurrow,gemstoneCrabAlertGo
 GROUP	TARGETS	0	Auto-detect splashing	autoSplash,autoSplashThreshold
+GROUP	TARGETS	0	Target card	showNpcStats
 GROUP	SKILLING	0	Badge	skillingEnabled,skillingHideInCombat
 GROUP	SKILLING	0	Skills	skillingFishing,skillingWoodcutting,skillingMining,skillingThieving,skillingRunecraft,skillingHunter
 GROUP	SKILLING	0	Rows	skillingShowHeader,skillingShowXp,skillingXpDisplay,skillingTimeToLevel,skillingCatches,skillingLockedFish,skillingGearWarning
