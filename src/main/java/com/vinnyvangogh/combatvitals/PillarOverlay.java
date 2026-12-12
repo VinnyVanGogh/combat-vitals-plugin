@@ -127,7 +127,8 @@ class PillarOverlay extends Overlay
 			else
 			{
 				Pillar built = PillarValues.of(source, snapshot, settings);
-				pillar = built != null ? built : emptyTrack(source);
+				// The sack exists only in the Motherlode Mine: elsewhere its pillar is hidden, not an empty track.
+				pillar = built != null ? built : source == PillarSource.SACK ? null : emptyTrack(source);
 				kind = "source:" + source.name();
 			}
 			if (pillar == null)

@@ -405,6 +405,9 @@ public class CombatVitalsPlugin extends Plugin
 	private Map<Integer, Integer> inventoryNow = Collections.emptyMap();
 	private Map<Integer, Integer> inventoryLastTick = Collections.emptyMap();
 
+	/** Motherlode Mine: the sack, from the game's own varbits. */
+	private final MotherlodeSack motherlodeSack = new MotherlodeSack();
+
 	/**
 	 * The NPC the last menu click was on, and the skill its option trains,
 	 * until the interaction it starts takes them. This is what tells a
@@ -2038,6 +2041,10 @@ public class CombatVitalsPlugin extends Plugin
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event)
 	{
+		if (event.getVarbitId() == VarbitID.MOTHERLODE_SACK_TRANSMIT)
+		{
+			motherlodeSack.sackChanged(event.getValue());
+		}
 		if (event.getVarbitId() == Varbits.PYRAMID_PLUNDER_ROOM)
 		{
 			pyramidPlunder.setRoom(event.getValue());
@@ -3261,6 +3268,14 @@ public class CombatVitalsPlugin extends Plugin
 	 */
 	private String inventoryLabel(Skill skill, int free, List<ContainerRow> containers)
 	{
+		if (skill == Skill.MINING)
+		{
+			final String mode = miningModeLabel();
+			if (mode != null)
+			{
+				return mode;
+			}
+		}
 		if (free < 0)
 		{
 			return null;
@@ -3270,6 +3285,22 @@ public class CombatVitalsPlugin extends Plugin
 			: productionInputs.label(skill, inventoryNow);
 		return own != null ? own : ContainerRow.inventoryLabel(free, config.skillingInventoryCount(), containers,
 			config.skillingContainersAsInventory());
+	}
+
+	/**
+	 * The Mining badge's line in the Motherlode Mine, in place of the
+	 * inventory line; null anywhere else.
+	 */
+	private String miningModeLabel()
+	{
+		final Player self = client.getLocalPlayer();
+		if (self == null || !MotherlodeSack.REGIONS.contains(self.getWorldLocation().getRegionID()))
+		{
+			return null;
+		}
+		return motherlodeSack.label(inventoryNow.getOrDefault(ItemID.PAYDIRT, 0),
+			client.getVarbitValue(VarbitID.MOTHERLODE_BIGGERSACK) == 1,
+			inventoryNow.getOrDefault(ItemID.MOTHERLODE_NUGGET, 0));
 	}
 
 	/**
