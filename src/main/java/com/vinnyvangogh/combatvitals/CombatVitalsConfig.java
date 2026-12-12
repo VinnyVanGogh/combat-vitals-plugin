@@ -1150,6 +1150,18 @@ public interface CombatVitalsConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "skillingActionsToLevel",
+		name = "Actions to level",
+		description = "Add how many more actions (or made items) reach the next level to the XP left, e.g. 1,260 xp, ~42 gold rings.",
+		section = skillingSection,
+		position = 11
+	)
+	default boolean skillingActionsToLevel()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "skillingXpDisplay",
 		name = "XP shown as",
 		description = "The XP row as a percentage, the XP left, or both.",

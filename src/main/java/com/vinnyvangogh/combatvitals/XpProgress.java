@@ -52,6 +52,28 @@ final class XpProgress
 	 */
 	String text(XpDisplay display)
 	{
+		return text(display, null);
+	}
+
+	/**
+	 * "~42 gold rings" or "~42 actions": how many more actions reach the target at
+	 * {@code xpPerAction}, rounded up; null with nothing left or no per-action value.
+	 * {@code item} is the made item's singular name, or null for the generic wording.
+	 */
+	static String actionsLeft(long xpLeft, double xpPerAction, String item)
+	{
+		final long n = GoalMath.actionsLeft(xpLeft, xpPerAction);
+		if (n <= 0)
+		{
+			return null;
+		}
+		return "~" + GoalMath.number(n) + " "
+			+ (item == null ? (n == 1 ? "action" : "actions") : MadeItems.plural(item, (int) Math.min(n, Integer.MAX_VALUE)));
+	}
+
+	/** As {@link #text(XpDisplay)}, with {@code actions} (from {@link #actionsLeft}) after the XP left; null leaves it as it was. */
+	String text(XpDisplay display, String actions)
+	{
 		if (nextLevel < 0 && xpLeft <= 0)
 		{
 			return "Lv " + level + ": 200m xp";
@@ -60,7 +82,7 @@ final class XpProgress
 		// Rounded down, so 1 xp short of a level reads 99%, never 100%.
 		final int percent = (int) Math.floor(fraction * 100);
 		final String head = nextLevel > 0 ? "Lv " + level + " -> " + nextLevel : "Lv " + level + " -> 200m";
-		final String left = String.format("%,d xp", xpLeft);
+		final String left = String.format("%,d xp", xpLeft) + (actions == null ? "" : ", " + actions);
 		switch (display)
 		{
 			case PERCENT:
