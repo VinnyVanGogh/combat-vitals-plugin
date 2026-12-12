@@ -25,56 +25,55 @@ public class SidebarButtonTest
 		new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB), panel);
 
 	@Test
-	public void sidebarPositionDefaultsToWhereTheIconSat()
+	public void placeAddsTheButtonAtTheDefaultPriorityKeepingThePanel()
 	{
-		final CombatVitalsConfig config = new CombatVitalsConfig()
-		{
-		};
-		assertEquals(7, config.sidebarPosition());
-		assertEquals(SidebarButton.DEFAULT_PRIORITY, config.sidebarPosition());
-	}
-
-	@Test
-	public void changingThePositionSwapsTheButtonKeepingThePanel()
-	{
-		button.place(7);
+		button.place();
 		final NavigationButton first = button.button();
-		assertEquals(7, first.getPriority());
+		assertEquals(SidebarButton.DEFAULT_PRIORITY, first.getPriority());
+		assertSame(panel, first.getPanel());
+		assertEquals("Tip", first.getTooltip());
 		assertTrue(removed.isEmpty());
 
-		button.place(-3);
+		button.place();
 		assertEquals(1, removed.size());
 		assertSame(first, removed.get(0));
 		assertEquals(2, added.size());
-		final NavigationButton second = button.button();
-		assertNotSame(first, second);
-		assertEquals(-3, second.getPriority());
-		assertSame(panel, second.getPanel());
-		assertEquals("Tip", second.getTooltip());
+		assertNotSame(first, button.button());
+	}
+
+	@Test
+	public void noSidebarPositionSettingOrNavRebuildOnConfigChange() throws java.io.IOException
+	{
+		try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(java.nio.file.Paths.get("src/main/java")))
+		{
+			for (java.nio.file.Path file : walk.filter(p -> p.toString().endsWith(".java")).collect(java.util.stream.Collectors.toList()))
+			{
+				final String code = new String(java.nio.file.Files.readAllBytes(file), java.nio.charset.StandardCharsets.UTF_8);
+				assertTrue(file + " brings back sidebarPosition", !code.contains("sidebarPosition"));
+			}
+		}
 	}
 
 	@Test
 	public void removeTakesTheButtonOffOnce()
 	{
-		button.place(7);
+		button.place();
 		button.remove();
 		button.remove();
 		assertEquals(1, removed.size());
 	}
 
 	@Test
-	public void configChangeThenShutdownLeavesNoNavButton()
+	public void placeAfterRemoveLeavesNoNavButton()
 	{
 		final Set<NavigationButton> toolbar = new HashSet<>();
 		final SidebarButton nav = new SidebarButton(toolbar::add, toolbar::remove, "Tip",
 			new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB), panel);
-		nav.place(7);
+		nav.place();
 		assertEquals(1, toolbar.size());
 
-		// onConfigChanged queues the move; shutDown removes the button before it runs.
-		final Runnable queuedMove = () -> nav.place(-3);
 		nav.remove();
-		queuedMove.run();
+		nav.place();
 
 		assertTrue(toolbar.isEmpty());
 		assertNull(nav.button());

@@ -1915,6 +1915,18 @@ public interface CombatVitalsConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(
+		keyName = "pillarText",
+		name = "Pillar text",
+		description = "While you make things (gems cut, potions, bows), the inventory pillar shows the made count and its hover lists everything made. Inventory free: the slots left, as always.",
+		section = pillarsSection,
+		position = 26
+	)
+	default PillarTextMode pillarText()
+	{
+		return PillarTextMode.MADE;
+	}
+
 	@Alpha
 	@ConfigItem(
 		keyName = "pillarContainerColour",
@@ -3957,19 +3969,6 @@ public interface CombatVitalsConfig extends Config
 	default boolean replayUpdateNotes()
 	{
 		return false;
-	}
-
-	@Range(min = -99, max = 99)
-	@ConfigItem(
-		keyName = "sidebarPosition",
-		name = "Sidebar position",
-		description = "Where this plugin's button sits in RuneLite's sidebar. Lower numbers sit nearer the top.",
-		section = advancedSection,
-		position = 5
-	)
-	default int sidebarPosition()
-	{
-		return 7;
 	}
 
 	/** The last version whose update notes were handled; written by the plugin, never shown. */

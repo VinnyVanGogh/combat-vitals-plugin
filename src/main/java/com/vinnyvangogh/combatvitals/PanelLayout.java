@@ -77,8 +77,7 @@ final class PanelLayout
 
 	/** In the settings list only: the panel says where to find them. */
 	static final List<String> ADVANCED = Collections.unmodifiableList(Arrays.asList(
-		"opponentTimeout", "hideWhenHpHud", "hideWhenStockEnabled", "showUpdateNotes", "replayUpdateNotes",
-		"sidebarPosition"));
+		"opponentTimeout", "hideWhenHpHud", "hideWhenStockEnabled", "showUpdateNotes", "replayUpdateNotes"));
 
 	static
 	{

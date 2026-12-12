@@ -33,16 +33,18 @@ final class InventoryPillar
 		final int empty = skilling.getInventoryFree();
 		final InventoryCount count = config.skillingInventoryCount();
 		final ContainerRow container = config.pillarContainers() ? joined(skilling) : null;
+		final boolean made = skilling.getMadeNumber() != null && config.pillarText() == PillarTextMode.MADE;
 		final Pillar.PillarBuilder pillar = Pillar.builder()
 			.icon(icon)
 			.idle(skilling.isIdle())
-			.tooltip(PillarText.inventoryTooltip(empty, count, skilling.getContainers(), container));
+			.tooltip(made ? skilling.getMadeTooltip()
+				: PillarText.inventoryTooltip(empty, count, skilling.getContainers(), container));
 		if (container == null)
 		{
 			return pillar
 				.fraction(inventoryFill)
 				.colour(colour(inventoryFill, config))
-				.number(PillarText.inventoryNumber(empty, count))
+				.number(made ? skilling.getMadeNumber() : PillarText.inventoryNumber(empty, count))
 				.divisions(InventoryFill.SLOTS)
 				.build();
 		}
@@ -56,7 +58,7 @@ final class InventoryPillar
 			.colour(colour(fill, config))
 			.baseFraction((double) inside / slots)
 			.baseColour(config.pillarContainerColour())
-			.number(Integer.toString(count == InventoryCount.USED ? used : slots - used))
+			.number(made ? skilling.getMadeNumber() : Integer.toString(count == InventoryCount.USED ? used : slots - used))
 			.divisions(slots)
 			.build();
 	}

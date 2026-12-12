@@ -1,6 +1,6 @@
 package com.vinnyvangogh.combatvitals;
 
-import java.util.Arrays;
+import java.util.*;
 import net.runelite.api.Skill;
 
 /**
@@ -110,6 +110,39 @@ final class SkillingSession
 		return actions[i] == 0 ? 0 : (double) (lastXp[i] - baseXp[i]) / actions[i];
 	}
 
+	/** Items made this session per skill, in the order they first appeared ({@link MadeItems}). */
+	private final Map<Skill, Map<String, Integer>> made = new EnumMap<>(Skill.class);
+	private final Map<Skill, String> madeNow = new EnumMap<>(Skill.class);
+
+	void made(Skill skill, String item, int count)
+	{
+		made.computeIfAbsent(skill, s -> new LinkedHashMap<>()).merge(item, count, Integer::sum);
+		madeNow.put(skill, item);
+	}
+
+	/** The item made last, with its count, as "104 sapphires cut"; null before the first. */
+	String madeLabel(Skill skill)
+	{
+		final String item = madeNow.get(skill);
+		return item == null ? null : MadeItems.label(skill, item, made.get(skill).get(item));
+	}
+
+	/** The last item's count, or -1 before the first. */
+	int madeCount(Skill skill)
+	{
+		final String item = madeNow.get(skill);
+		return item == null ? -1 : made.get(skill).get(item);
+	}
+
+	/** Every item made, in order: "104 sapphires", "30 emeralds". */
+	List<String> madeAll(Skill skill)
+	{
+		final List<String> all = new ArrayList<>();
+		made.getOrDefault(skill, Collections.emptyMap())
+			.forEach((item, n) -> all.add(n + " " + MadeItems.plural(item, n)));
+		return all;
+	}
+
 	int actions(Skill skill)
 	{
 		return actions[skill.ordinal()];
@@ -185,6 +218,8 @@ final class SkillingSession
 		Arrays.fill(xpSinceFirst, 0);
 		Arrays.fill(lastGain, 0);
 		Arrays.fill(pausedMillis, 0);
+		made.clear();
+		madeNow.clear();
 		System.arraycopy(lastXp, 0, baseXp, 0, lastXp.length);
 	}
 

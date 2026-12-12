@@ -5,13 +5,12 @@ import java.util.function.Consumer;
 import net.runelite.client.ui.NavigationButton;
 
 /**
- * The plugin's sidebar button. The sidebar sorts buttons by priority, so a
- * new position means taking the button off and putting a rebuilt one on, with
- * the same panel and icon.
+ * The plugin's sidebar button, at a fixed starting priority; RuneLite's own
+ * drag-to-reorder sets where it sits after that.
  */
 final class SidebarButton
 {
-	/** Where the button sat before it was configurable. */
+	/** The button's starting priority. */
 	static final int DEFAULT_PRIORITY = 7;
 
 	private final Consumer<NavigationButton> add;
@@ -34,10 +33,11 @@ final class SidebarButton
 	}
 
 	/**
-	 * Puts the button on the sidebar at this priority, replacing the one already
-	 * there. Does nothing once remove() has run.
+	 * Puts the button on the sidebar, replacing the one already there. Its
+	 * order among the other buttons is RuneLite's: the user drags it. Does
+	 * nothing once remove() has run.
 	 */
-	synchronized void place(int priority)
+	synchronized void place()
 	{
 		if (closed)
 		{
@@ -47,7 +47,7 @@ final class SidebarButton
 		button = NavigationButton.builder()
 			.tooltip(tooltip)
 			.icon(icon)
-			.priority(priority)
+			.priority(DEFAULT_PRIORITY)
 			.panel(panel)
 			.build();
 		add.accept(button);

@@ -400,6 +400,7 @@ public class CombatVitalsPlugin extends Plugin
 
 	/** What one action uses up, for "14 left, done in ~25s". */
 	private final ProductionInputs productionInputs = new ProductionInputs();
+	private final MadeItems madeItems = new MadeItems();
 
 	private final AgilityLaps agilityLaps = new AgilityLaps();
 	private final PyramidPlunder pyramidPlunder = new PyramidPlunder();
@@ -649,7 +650,7 @@ public class CombatVitalsPlugin extends Plugin
 		});
 		navButton = new SidebarButton(clientToolbar::addNavigation, clientToolbar::removeNavigation,
 			VitalsSidePanel.TITLE, VitalsSidePanel.icon(), sidePanel);
-		navButton.place(config.sidebarPosition());
+		navButton.place();
 	}
 
 	/** Says each goal just reached, through the Goal reached notification and the sidebar mute. Client thread. */
@@ -893,12 +894,6 @@ public class CombatVitalsPlugin extends Plugin
 			return;
 		}
 		pillarController.configChanged(event.getKey());
-		if ("sidebarPosition".equals(event.getKey()) && navButton != null)
-		{
-			SidebarButton button = navButton;
-			int priority = config.sidebarPosition();
-			SwingUtilities.invokeLater(() -> button.place(priority));
-		}
 		if ("replayUpdateNotes".equals(event.getKey()) && config.replayUpdateNotes())
 		{
 			clientThread.invoke(this::replayUpdateNotes);
@@ -1129,6 +1124,7 @@ public class CombatVitalsPlugin extends Plugin
 		xpSkilling.clear();
 		xpBadge = false;
 		productionInputs.forget();
+		madeItems.disarm();
 		agilityLaps.clear();
 		pyramidPlunder.clear();
 		buffTimers.clear();
@@ -1902,6 +1898,7 @@ public class CombatVitalsPlugin extends Plugin
 			// The bank's contents arrive when it opens: you stopped on purpose.
 			activityAlerts.banked();
 			productionInputs.rebase();
+			madeItems.disarm();
 			// And change when a basket or barrel is emptied into it, with no chat line needed.
 			containerContents.bankChanged(client.getTickCount());
 			return;
@@ -3027,6 +3024,18 @@ public class CombatVitalsPlugin extends Plugin
 		if (xpSkilling.acted())
 		{
 			productionInputs.action(xpSkilling.skill(), inventoryLastTick, inventoryNow, tick);
+			madeItems.action(xpSkilling.skill(), tick);
+		}
+		if (madeItems.skill() != null && !bankOpen())
+		{
+			madeItems.observe(inventoryLastTick, inventoryNow, tick).forEach((id, n) ->
+			{
+				final String item = itemManager.getItemComposition(id).getName();
+				if (MadeItems.keeps(madeItems.skill(), item))
+				{
+					session.made(madeItems.skill(), item, n);
+				}
+			});
 		}
 		if (xpBadge && skilling.expire(now, timeout(), xpSkilling.working()))
 		{
@@ -3246,6 +3255,9 @@ public class CombatVitalsPlugin extends Plugin
 			.xp(xp)
 			.xpText(config.skillingShowXp() ? xp.text(config.skillingXpDisplay()) : null)
 			.sessionCells(sessionCells(skill, xp, now))
+			.madeNumber(session.madeCount(skill) < 0 ? null : SessionRow.shortNumber(session.madeCount(skill)))
+			.madeTooltip(session.madeCount(skill) < 0 ? null
+				: "Made this session</br>" + String.join("</br>", session.madeAll(skill)))
 			.tickMillis(now)
 			.containerCount(config.skillingInventoryCount());
 
@@ -3463,11 +3475,12 @@ public class CombatVitalsPlugin extends Plugin
 		if (config.skillingBadgeLayout() == BadgeLayout.COMPACT)
 		{
 			return SessionRow.compactCells(skill, session.actions(skill), session.xpPerHour(skill, now),
-				config.skillingSessionCount(), config.skillingRates());
+				config.skillingSessionCount(), config.skillingRates(), session.madeLabel(skill));
 		}
 		return SessionRow.cells(skill, session.actions(skill), session.elapsed(skill, now),
 			session.xpPerHour(skill, now), session.actionsPerHour(skill, now), xp,
-			config.skillingSessionCount(), config.skillingRates(), config.skillingTimeToLevel());
+			config.skillingSessionCount(), config.skillingRates(), config.skillingTimeToLevel(),
+			session.madeLabel(skill));
 	}
 
 	/** The per-skill switches in Skilling badge. A skill without one is always shown. */
