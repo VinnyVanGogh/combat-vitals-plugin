@@ -56,6 +56,52 @@ public class BadgeRowsTest
 	}
 
 	@Test
+	public void actionsLeftRoundsUp()
+	{
+		assertEquals("~42 actions", XpProgress.actionsLeft(1260, 30, null));
+		assertEquals("~43 actions", XpProgress.actionsLeft(1261, 30, null));
+		assertEquals("~1 action", XpProgress.actionsLeft(1, 30, null));
+		assertEquals("~1,000 actions", XpProgress.actionsLeft(30000, 30, null));
+	}
+
+	@Test
+	public void actionsLeftOmittedWithoutAValue()
+	{
+		assertNull(XpProgress.actionsLeft(1260, 0, null));
+		assertNull(XpProgress.actionsLeft(1260, -5, "sapphire"));
+		assertNull(XpProgress.actionsLeft(0, 30, null));
+		assertNull(XpProgress.actionsLeft(-4, 30, null));
+	}
+
+	@Test
+	public void actionsLeftNamesTheMadeItem()
+	{
+		assertEquals("~42 sapphires", XpProgress.actionsLeft(1260, 30, "Sapphire"));
+		assertEquals("~1 sapphire", XpProgress.actionsLeft(20, 30, "Sapphire"));
+		assertEquals("~42 gold rings", XpProgress.actionsLeft(1260, 30, "Gold ring"));
+	}
+
+	@Test
+	public void actionsShowInTheXpRowOnlyWhenGiven()
+	{
+		final XpProgress p = XpProgress.of(Experience.getXpForLevel(71) - 1260);
+		assertEquals(p.text(XpDisplay.XP_LEFT), p.text(XpDisplay.XP_LEFT, null));
+		assertEquals(p.text(XpDisplay.BOTH), p.text(XpDisplay.BOTH, null));
+		assertEquals("Lv 70 -> 71: 1,260 xp, ~42 actions", p.text(XpDisplay.XP_LEFT, "~42 actions"));
+		assertTrue(p.text(XpDisplay.BOTH, "~42 actions").endsWith("(1,260 xp, ~42 actions)"));
+		assertEquals(p.text(XpDisplay.PERCENT), p.text(XpDisplay.PERCENT, "~42 actions"));
+	}
+
+	@Test
+	public void actionsAtTheCaps()
+	{
+		assertEquals("Lv 99: 200m xp", XpProgress.of(Experience.MAX_SKILL_XP).text(XpDisplay.BOTH, "~1 action"));
+		final XpProgress p = XpProgress.of(Experience.getXpForLevel(99));
+		assertEquals(p.text(XpDisplay.BOTH), p.text(XpDisplay.BOTH, "~5 actions"));
+		assertTrue(p.text(XpDisplay.XP_LEFT, "~5 actions").endsWith(", ~5 actions"));
+	}
+
+	@Test
 	public void xpDisplayAt99()
 	{
 		final XpProgress p = XpProgress.of(Experience.getXpForLevel(99) + 1000);

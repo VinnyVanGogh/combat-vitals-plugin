@@ -3209,7 +3209,8 @@ public class CombatVitalsPlugin extends Plugin
 			.colour(skillColour(skill))
 			.header(config.skillingShowHeader())
 			.xp(xp)
-			.xpText(config.skillingShowXp() ? xp.text(config.skillingXpDisplay()) : null)
+			.xpText(config.skillingShowXp() ? xp.text(config.skillingXpDisplay(), config.skillingActionsToLevel()
+				? XpProgress.actionsLeft(xp.getXpLeft(), session.xpPerAction(skill), session.madeItem(skill)) : null) : null)
 			.sessionCells(sessionCells(skill, xp, now))
 			.madeNumber(session.madeCount(skill) < 0 ? null : SessionRow.shortNumber(session.madeCount(skill)))
 			.madeTooltip(session.madeCount(skill) < 0 ? null

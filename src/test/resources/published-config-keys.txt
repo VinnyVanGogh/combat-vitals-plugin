@@ -60,6 +60,7 @@ showPanel boolean
 showPlayerHitpoints boolean
 showStatComparison boolean
 showUpdateNotes boolean
+skillingActionsToLevel boolean
 skillingBadgeLayout BadgeLayout
 skillingBoostNotify Notification
 skillingBoostSource boolean
