@@ -49,6 +49,13 @@ final class SessionRow
 	static List<Cell> cells(Skill skill, int actions, long elapsedMillis, int xpPerHour, int actionsPerHour,
 		XpProgress xp, boolean count, boolean rates, boolean timeToLevel)
 	{
+		return cells(skill, actions, elapsedMillis, xpPerHour, actionsPerHour, xp, count, rates, timeToLevel, null);
+	}
+
+	/** As above; {@code made}, such as "104 sapphires cut", replaces the generic count's words. */
+	static List<Cell> cells(Skill skill, int actions, long elapsedMillis, int xpPerHour, int actionsPerHour,
+		XpProgress xp, boolean count, boolean rates, boolean timeToLevel, String made)
+	{
 		if (!count && !rates)
 		{
 			return Collections.emptyList();
@@ -57,7 +64,8 @@ final class SessionRow
 		final List<Cell> cells = new ArrayList<>(4);
 		if (count)
 		{
-			cells.add(new Cell(Kind.COUNT, count(skill, actions, elapsedMillis)));
+			cells.add(new Cell(Kind.COUNT, made == null ? count(skill, actions, elapsedMillis)
+				: elapsedMillis < 0 ? made : made + " in " + duration(elapsedMillis)));
 		}
 		if (rates)
 		{
@@ -80,10 +88,17 @@ final class SessionRow
 	 */
 	static List<Cell> compactCells(Skill skill, int actions, int xpPerHour, boolean count, boolean rates)
 	{
+		return compactCells(skill, actions, xpPerHour, count, rates, null);
+	}
+
+	/** As above, with the made count's words when {@code made} is set. */
+	static List<Cell> compactCells(Skill skill, int actions, int xpPerHour, boolean count, boolean rates,
+		String made)
+	{
 		final List<Cell> cells = new ArrayList<>(2);
 		if (count)
 		{
-			cells.add(new Cell(Kind.COUNT, count(skill, actions, -1)));
+			cells.add(new Cell(Kind.COUNT, made == null ? count(skill, actions, -1) : made));
 		}
 		if (rates)
 		{
@@ -195,7 +210,7 @@ final class SessionRow
 	}
 
 	/** What was done, after the count: "24 caught". */
-	private static String done(Skill skill)
+	static String done(Skill skill)
 	{
 		return DONE.getOrDefault(skill, "done");
 	}
