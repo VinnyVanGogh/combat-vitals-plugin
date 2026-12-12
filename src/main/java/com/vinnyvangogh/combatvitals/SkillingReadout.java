@@ -109,6 +109,10 @@ final class SkillingReadout
 	@Builder.Default
 	private final InventoryCount containerCount = InventoryCount.FREE;
 
+	/** The item made last, as a short count, and the hover listing everything made; null before the first. */
+	private final String madeNumber;
+	private final String madeTooltip;
+
 	/** The fishing spot or other NPC being worked, or null. */
 	private final NPC spotNpc;
 
