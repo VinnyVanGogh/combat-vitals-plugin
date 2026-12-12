@@ -32,7 +32,7 @@ public class HubRulesTest
 		assertEquals("lines naming javax.sound", new ArrayList<String>(), linesContaining("javax.sound"));
 	}
 
-	/** Keep main Java source under 195k estimated tokens (Hub bot refuses at 200k). */
+	/** Keep main Java source under 195k estimated tokens (Hub bot refuses at 200k; Board 2026-12-10). */
 	@Test
 	public void mainSourceUnderTokenLimit() throws IOException
 	{

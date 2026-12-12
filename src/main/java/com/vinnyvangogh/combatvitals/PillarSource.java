@@ -29,7 +29,9 @@ public enum PillarSource
 	PRAYER_DOSES("Prayer doses", new Color(130, 220, 230), "DOSE"),
 	STAMINA("Stamina doses", new Color(210, 150, 40), "STAM"),
 	BOOST("Stat boost", new Color(190, 90, 200), "BST"),
-	TARGET_HP("Target health", new Color(200, 40, 40), "TGT");
+	TARGET_HP("Target health", new Color(200, 40, 40), "TGT"),
+	/** Motherlode Mine only: drawn nowhere else. */
+	SACK("Pay-dirt sack", new Color(170, 130, 70), "SACK");
 
 	@Getter
 	private final String name;

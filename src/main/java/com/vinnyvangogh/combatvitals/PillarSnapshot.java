@@ -66,6 +66,11 @@ final class PillarSnapshot
 	@Builder.Default private final int targetHp = -1;
 	@Builder.Default private final int targetMax = -1;
 
+	/** Motherlode Mine pay-dirt sack: -1 outside the mine; its capacity; pay-dirt carried. */
+	@Builder.Default private final int sack = -1;
+	@Builder.Default private final int sackCap = 108;
+	private final int paydirt;
+
 	long rune(PillarRune rune)
 	{
 		return runeCounts == null ? -1 : runeCounts[rune.ordinal()];
