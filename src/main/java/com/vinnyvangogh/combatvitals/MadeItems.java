@@ -2,6 +2,7 @@ package com.vinnyvangogh.combatvitals;
 
 import java.util.*;
 import net.runelite.api.Skill;
+import net.runelite.api.gameval.ItemID;
 
 /**
  * What a production skill made, from the inventory: the items that appear
@@ -19,15 +20,44 @@ final class MadeItems
 	private static final Set<String> GEMS = new HashSet<>(Arrays.asList("opal", "jade", "red topaz", "sapphire",
 		"emerald", "ruby", "diamond", "dragonstone", "onyx", "zenyte"));
 
+	/** Only these make things: a potion sip in Agility or a High Alchemy is not a made item. */
+	private static final Set<Skill> MAKING = EnumSet.of(Skill.HERBLORE, Skill.COOKING, Skill.FLETCHING,
+		Skill.CRAFTING, Skill.SMITHING, Skill.MAGIC);
+	private static final String[] MAGIC_MADE = {"plank", " bar", "amulet", "ring", "necklace", "bracelet", "bolts"};
+
 	private Skill skill;
 	private int armedUntil = -1;
 	private boolean consumed;
 
 	void action(Skill skill, int tick)
 	{
+		if (!MAKING.contains(skill))
+		{
+			this.skill = null;
+			disarm();
+			return;
+		}
 		this.skill = skill;
 		armedUntil = tick + WINDOW;
 		consumed = false;
+	}
+
+	/** Magic makes only planks, bars, jewellery and enchanted bolts; every other skill keeps what it made. */
+	static boolean keeps(Skill skill, String item)
+	{
+		if (skill != Skill.MAGIC)
+		{
+			return true;
+		}
+		final String name = item.toLowerCase(Locale.ROOT);
+		for (String made : MAGIC_MADE)
+		{
+			if (name.contains(made))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	Skill skill()
@@ -53,7 +83,7 @@ final class MadeItems
 		for (Map.Entry<Integer, Integer> item : now.entrySet())
 		{
 			final int change = item.getValue() - before.getOrDefault(item.getKey(), 0);
-			if (change > 0)
+			if (change > 0 && item.getKey() != ItemID.COINS)
 			{
 				rises.put(item.getKey(), change);
 			}
@@ -70,7 +100,7 @@ final class MadeItems
 		return rises;
 	}
 
-	/** "104 sapphires cut", "27 ranarr potions (unf) made", "1 maple longbow (u) fletched". */
+	/** "104 sapphires cut", "27 ranarr potions made", "1 maple longbow (u) fletched". */
 	static String label(Skill skill, String item, int count)
 	{
 		return count + " " + plural(item, count) + " " + verb(skill, item);

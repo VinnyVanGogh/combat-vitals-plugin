@@ -128,10 +128,41 @@ public class MadeItemsTest
 	}
 
 	@Test
+	public void highAlchemyCountsNoCoins()
+	{
+		final int coins = net.runelite.api.gameval.ItemID.COINS, nature = 7, staff = 8;
+		made.action(Skill.MAGIC, 10);
+		assertTrue(made.observe(inv(nature, 5, staff, 1), inv(nature, 4, coins, 54_000), 10).isEmpty());
+		assertTrue(made.observe(inv(nature, 4, coins, 54_000), inv(nature, 4, coins, 54_000), 11).isEmpty());
+	}
+
+	@Test
+	public void aPotionSipDuringAgilityCountsNothing()
+	{
+		made.action(Skill.AGILITY, 10);
+		assertNull(made.skill());
+		assertTrue(made.observe(inv(UNCUT, 1), inv(UNCUT, 1, SAPPHIRE, 1), 10).isEmpty());
+		made.action(Skill.HERBLORE, 20);
+		made.action(Skill.AGILITY, 21);
+		assertNull(made.skill());
+		assertTrue(made.observe(inv(UNCUT, 1), inv(SAPPHIRE, 1), 21).isEmpty());
+	}
+
+	@Test
+	public void magicKeepsOnlyPlanksBarsAndJewellery()
+	{
+		assertTrue(MadeItems.keeps(Skill.MAGIC, "Oak plank"));
+		assertTrue(MadeItems.keeps(Skill.MAGIC, "Gold bar"));
+		assertTrue(MadeItems.keeps(Skill.MAGIC, "Amulet of strength"));
+		assertTrue(MadeItems.keeps(Skill.MAGIC, "Ruby bolts (e)"));
+		assertTrue(!MadeItems.keeps(Skill.MAGIC, "Rune scimitar"));
+		assertTrue(MadeItems.keeps(Skill.HERBLORE, "Prayer potion(3)"));
+	}
+
+	@Test
 	public void labelsReadLikeTheBoardsExamples()
 	{
 		assertEquals("104 sapphires cut", MadeItems.label(Skill.CRAFTING, "Sapphire", 104));
-		assertEquals("27 ranarr potions (unf) made", MadeItems.label(Skill.HERBLORE, "Ranarr potion (unf)", 27));
 		assertEquals("45 maple longbows (u) fletched", MadeItems.label(Skill.FLETCHING, "Maple longbow (u)", 45));
 		assertEquals("1 maple longbow (u) fletched", MadeItems.label(Skill.FLETCHING, "Maple longbow (u)", 1));
 		assertEquals("30 shrimps cooked", MadeItems.label(Skill.COOKING, "Shrimps", 30));

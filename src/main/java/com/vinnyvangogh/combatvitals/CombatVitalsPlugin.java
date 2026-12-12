@@ -2985,7 +2985,13 @@ public class CombatVitalsPlugin extends Plugin
 		if (madeItems.skill() != null && !bankOpen())
 		{
 			madeItems.observe(inventoryLastTick, inventoryNow, tick).forEach((id, n) ->
-				session.made(madeItems.skill(), itemManager.getItemComposition(id).getName(), n));
+			{
+				final String item = itemManager.getItemComposition(id).getName();
+				if (MadeItems.keeps(madeItems.skill(), item))
+				{
+					session.made(madeItems.skill(), item, n);
+				}
+			});
 		}
 		if (xpBadge && skilling.expire(now, timeout(), xpSkilling.working()))
 		{
