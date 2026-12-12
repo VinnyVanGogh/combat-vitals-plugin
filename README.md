@@ -22,8 +22,7 @@ version it arrives in.
    or hunt.
 3. **Combat vitals** and **Skilling vitals** have separate master switches at
    the top of the settings.
-4. To move the plugin's sidebar button, change **Sidebar position**
-   (`combat-vitals.sidebarPosition`, default 7) under *Advanced*.
+4. To move the plugin's sidebar button, drag it in RuneLite's sidebar.
 
 Setup, every setting and default, troubleshooting and build commands are in
 [SETUP.md](SETUP.md). What each feature does is in

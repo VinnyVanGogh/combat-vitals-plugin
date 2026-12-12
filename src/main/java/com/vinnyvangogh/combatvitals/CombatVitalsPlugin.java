@@ -623,7 +623,7 @@ public class CombatVitalsPlugin extends Plugin
 		});
 		navButton = new SidebarButton(clientToolbar::addNavigation, clientToolbar::removeNavigation,
 			VitalsSidePanel.TITLE, VitalsSidePanel.icon(), sidePanel);
-		navButton.place(config.sidebarPosition());
+		navButton.place();
 	}
 
 	/** Says each goal just reached, through the Goal reached notification and the sidebar mute. Client thread. */
@@ -867,12 +867,6 @@ public class CombatVitalsPlugin extends Plugin
 			return;
 		}
 		pillarController.configChanged(event.getKey());
-		if ("sidebarPosition".equals(event.getKey()) && navButton != null)
-		{
-			SidebarButton button = navButton;
-			int priority = config.sidebarPosition();
-			SwingUtilities.invokeLater(() -> button.place(priority));
-		}
 		if ("replayUpdateNotes".equals(event.getKey()) && config.replayUpdateNotes())
 		{
 			clientThread.invoke(this::replayUpdateNotes);
