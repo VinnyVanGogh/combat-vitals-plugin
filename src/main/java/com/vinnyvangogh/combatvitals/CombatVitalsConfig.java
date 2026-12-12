@@ -3944,19 +3944,6 @@ public interface CombatVitalsConfig extends Config
 		return false;
 	}
 
-	@Range(min = -99, max = 99)
-	@ConfigItem(
-		keyName = "sidebarPosition",
-		name = "Sidebar position",
-		description = "Where this plugin's button sits in RuneLite's sidebar. Lower numbers sit nearer the top.",
-		section = advancedSection,
-		position = 5
-	)
-	default int sidebarPosition()
-	{
-		return 7;
-	}
-
 	/** The last version whose update notes were handled; written by the plugin, never shown. */
 	@ConfigItem(
 		keyName = LAST_SEEN_VERSION,
